@@ -529,8 +529,14 @@ and is guarded by an acknowledge `Switch` **plus** a `SwipeToConfirm` drag bar s
   `exercise-progress` "Compare" picker. Content scrolls via a child `ScrollView` with its own
   `maxHeight`, independent of the drag gesture.
 - `lib/servingUnits.ts` — **all** serving/unit math (pure, unit-tested): `normalizeUnit` (free-text aliases →
-  canonical), `unitsForFood` (mass units for g foods, volume for ml foods — never crossed, no density data — plus a
-  **household unit** parsed from `servingText` by `householdUnit`: "3 cookies" → `cookie`, perServing 3),
+  canonical), `unitsForFood` (mass units for g foods, volume for ml foods, plus a **household unit** parsed from
+  `servingText` by `householdUnit`: "3 cookies" → `cookie`, perServing 3). Mass↔volume cross only via
+  **`foodDensity(food)`**: the product's own label measure ("2 tbsp (32 g)", sanity-bounded 0.1–2.5 g/ml) first,
+  else **`lib/ingredientDensity.ts`** `densityForName` — a conservative name-matched table of ~85 basic ingredients
+  (butter → cup/tbsp/tsp, oil also ml/fl oz, milk → g/oz). Matching: ordered specific→generic, per-entry excludes,
+  a prepared-food word check on the rest of the name, and "two ingredients named → no guess". `conversionHint`
+  powers the sheet's "1 tbsp ≈ 14.2 g · typical for butter" caption. Values are USDA/King Arthur cup weights,
+  audited against `assets/foods/base-ingredients.json` portions;
   `amountToServings`/`servingsToAmount`/`convertAmount`, `parseAmount` (decimal comma, fractions, `½`),
   `initialSheetEntry` (what the sheet opens at) and `describeLoggedAmount` (Today subtitle). Logs still store one
   `servingQty` multiplier as the nutrition source of truth; `food_logs.entryAmount/entryUnit` record what the user

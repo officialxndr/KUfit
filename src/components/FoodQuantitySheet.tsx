@@ -18,7 +18,7 @@ import { useSettingsStore } from '@/stores/settingsStore';
 import { colors, radius, space, shadow, themedStyles } from '@/theme/tokens';
 import { useMotion } from '@/lib/useMotion';
 import {
-  amountToServings, convertAmount, describeServing, formatAmount, initialSheetEntry,
+  amountToServings, conversionHint, convertAmount, describeServing, formatAmount, initialSheetEntry,
   parseAmount, servingsToAmount, unitLabel, unitsForFood,
 } from '@/lib/servingUnits';
 import type { FoodDetails } from '@/types';
@@ -335,13 +335,16 @@ export function FoodQuantitySheet({
                         </Pressable>
                         {unitMenuOpen && (
                           <View style={styles.unitMenu}>
-                            {availableUnits.map((u) => (
-                              <Pressable key={u} style={styles.unitMenuItem} onPress={() => selectUnit(u)}>
-                                <FsText variant="bodyMedium" style={{ color: u === unit ? colors.primary : colors.text }}>
-                                  {unitLabel(u, 1, food)}
-                                </FsText>
-                              </Pressable>
-                            ))}
+                            {/* Density foods can offer up to ~9 units — scroll rather than run off the sheet. */}
+                            <ScrollView style={{ maxHeight: 258 }} nestedScrollEnabled bounces={false} keyboardShouldPersistTaps="handled">
+                              {availableUnits.map((u) => (
+                                <Pressable key={u} style={styles.unitMenuItem} onPress={() => selectUnit(u)}>
+                                  <FsText variant="bodyMedium" style={{ color: u === unit ? colors.primary : colors.text }}>
+                                    {unitLabel(u, 1, food)}
+                                  </FsText>
+                                </Pressable>
+                              ))}
+                            </ScrollView>
                           </View>
                         )}
                       </View>
@@ -358,6 +361,12 @@ export function FoodQuantitySheet({
                       </Pressable>
                     )}
                   </View>
+
+                  {/* Spoon/cup on a gram food (or grams on an ml food) is a density estimate — say so. */}
+                  {(() => {
+                    const hint = conversionHint(food, unit);
+                    return hint ? <FsText variant="caption" style={styles.convHint}>{hint}</FsText> : null;
+                  })()}
 
                   {/* Live weigh bar — Bluetooth scale drives the grams above (macros update live). */}
                   {weighing && (
@@ -524,6 +533,7 @@ const styles = themedStyles(() => StyleSheet.create({
   // zIndex lifts the whole row (not just the menu) so the open unit dropdown draws over the
   // summary card below — a child's zIndex only orders it among its own siblings.
   qtyRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], marginBottom: space[3], zIndex: 10, elevation: 10 },
+  convHint: { marginTop: -space[2], marginBottom: space[3], color: colors.muted },
   portionWrap: { marginBottom: space[3] },
   portionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   portionChip: {

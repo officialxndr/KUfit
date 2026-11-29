@@ -281,16 +281,20 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
   parse/format. **Never** `new Date(dateStr)` (parses as UTC midnight → renders a day early in US zones) or
   `new Date().toISOString().slice(0,10)` (UTC day → evening entries file under tomorrow). This was a real bug.
 - Screens read from repos in a `useFocusEffect(refresh)` callback so data refreshes on tab focus.
-- **Modal screens** (`presentation: 'modal'` routes in `app/_layout.tsx`) draw **behind the status bar**
-  (edge-to-edge), so their header MUST offset by the top safe-area inset or the title tucks under the
-  clock/battery. Always use the shared **`ModalHeader`** (`src/components/ModalHeader.tsx`) —
+- **Modal screens** (`presentation: 'modal'` routes in `app/_layout.tsx`) draw **behind the status bar
+  on Android** (edge-to-edge), so their header MUST offset by the top safe-area inset there — but on
+  **iOS** a `modal` is a card sheet already below the status bar while `useSafeAreaInsets()` still
+  reports ~59pt, so adding it leaves a big gap (`ModalHeader` applies the inset on Android only). Always use the shared **`ModalHeader`** (`src/components/ModalHeader.tsx`) —
   `<ModalHeader title onClose right? />` — never a hand-rolled header row. One component owns the top
   spacing so modals can't drift (a bespoke header that added `insets.top` and one that didn't is exactly
   how they stopped matching). It renders ✕ · title · optional action + a bottom divider.
 - **Food amounts/units go through `lib/servingUnits.ts`** — never `Number(text)` an amount (`1,5` → NaN) or
   hand-roll unit factors. `servingQty` (multiplier) is the nutrition source of truth; pass the sheet's `entry`
   (`{amount, unit}`) to `addLog`/`updateLog` so the entered unit is kept. Household units key off `servingText`,
-  so persist it whenever a food item is saved.
+  so persist it whenever a food item is saved. Mass↔volume (tbsp of butter, grams of milk) only crosses via
+  `foodDensity` — label measure first, then the name-matched `lib/ingredientDensity.ts` table; pass the food's
+  `name` in any `ServingBasis`. When adding table entries keep them conservative (a wrong density silently mis-logs;
+  a missing one just means grams) and add both a match and a look-alike test.
 - Calorie/macro targets resolve via `resolveTargets(profile)` (active GoalPhase → profile → TDEE). The TDEE
   **base** is the Mifflin formula unless `profile.calorieBasis === 'adaptive'`, in which case `resolveBaseTargets`
   substitutes the cached empirical maintenance (`profile.adaptiveMaintenanceKcal`, refreshed by

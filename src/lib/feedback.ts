@@ -10,13 +10,13 @@ export { FEEDBACK_EMAIL, gatherDiagnostics, type Diagnostics };
  * Bump this whenever there's something new for testers to see. The What's-New sheet
  * shows once per version (tracked in `app_meta`). Keep the list short + tester-focused.
  */
-export const WHATS_NEW_VERSION = '1.0.0-b19';
+export const WHATS_NEW_VERSION = '1.0.0-b20';
 export const WHATS_NEW = {
   title: "What's new to test",
   items: [
-    'Progress photos, rebuilt: take front, side and back photos with a guided camera — a faint "ghost" of your last photo helps you line up, and a 3/5/10s self-timer handles mirror shots. Find it in Health → Body, the Weight tab, or the + button.',
-    'New Photos gallery with first-vs-latest, side-by-side / slider compare, and a timelapse you can scrub through. Optional Face ID lock in Settings → Progress photos, plus a weekly photo reminder.',
-    'Polish: your accent color now shows everywhere, modal headers match, form fields stay above the keyboard, and the workout calendar no longer jumps a month.',
+    'Log basic ingredients by the spoon or cup: butter, oil, flour, sugar, honey, peanut butter, rice, oats, milk and ~80 more now offer tbsp / tsp / cup (and milk-type liquids offer grams). The sheet shows the estimate it uses, e.g. "1 tbsp ≈ 14.2 g".',
+    'Packaged foods whose label lists a spoon or cup serving now get the other spoon sizes too.',
+    'Fixed the big blank space above the title on Add Food and other pop-up screens.',
   ],
 };
 

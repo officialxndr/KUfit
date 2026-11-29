@@ -4,10 +4,12 @@
  * Every logged food stores a single `servingQty` **multiplier** against the food's own
  * serving (`servingSize` + `servingUnit`, e.g. 100 g or 240 ml). The quantity sheet lets
  * the user type an amount in any compatible unit; these helpers convert that to/from the
- * multiplier. Mass and volume never cross (no density data), so a gram-based food offers
- * mass units and an ml-based food offers volume units. Anything else (a "slice", "bar",
- * recipe serving) is serving-only.
+ * multiplier. A gram-based food offers mass units and an ml-based food volume units; the two
+ * cross only when a **density** is known — from the product's own label ("1 tbsp (14 g)") or,
+ * for a recognized basic ingredient, from the table in `ingredientDensity.ts` (butter → tbsp,
+ * milk → g). Anything else (a "slice", "bar", recipe serving) is serving-only.
  */
+import { densityForName } from '@/lib/ingredientDensity';
 
 /** Canonical unit keys the app understands. */
 export type MassUnit = 'g' | 'kg' | 'oz' | 'lb';
@@ -77,6 +79,8 @@ export interface ServingBasis {
   servingUnit: string;
   /** Household serving descriptor ("3 cookies", "2/3 cup", "1 bar") — enables a per-piece unit. */
   servingText?: string | null;
+  /** Food name — looked up in the ingredient-density table ("Butter" → tbsp/cup/tsp). */
+  name?: string | null;
 }
 
 /**
@@ -136,11 +140,58 @@ export function householdUnit(food: ServingBasis): HouseholdUnit | null {
   return { key: singular, perServing: count, singular, plural: pluralize(singular) };
 }
 
-/** Every unit offered for a specific food: its mass/volume units plus any household unit. */
-export function unitsForFood(food: ServingBasis): string[] {
-  const base: string[] = unitsFor(food.servingUnit);
+/** Where a food's mass↔volume conversion comes from. */
+export interface FoodDensity {
+  gPerMl: number;
+  source: 'label' | 'table';
+  /** Table entry label ("butter") — for the "typical for butter" hint. */
+  label?: string;
+  liquid?: boolean;
+}
+
+// Plausible real-food densities. Outside this, label data is wrong (e.g. a "1 tbsp" serving text
+// on a food whose serving size was left at 100 g), so don't extrapolate other units from it.
+const MIN_DENSITY = 0.1;
+const MAX_DENSITY = 2.5;
+
+/**
+ * The g/ml density for converting this food between mass and volume, or null. The product's own
+ * label ("2 tbsp (32 g)" on a gram food) wins over the generic ingredient table.
+ */
+export function foodDensity(food: ServingBasis): FoodDensity | null {
+  const kind = unitKind(food.servingUnit);
+  if (kind === 'serving') return null;
+  const base = servingCanon(food);
+  if (base == null) return null;
   const h = householdUnit(food);
-  return h && !base.includes(h.key) ? [base[0], h.key, ...base.slice(1)] : base;
+  const hu = h ? normalizeUnit(h.key) : null;
+  if (h && hu && hu !== 'serving' && unitKind(hu) !== kind) {
+    const other = h.perServing * UNIT_TO_CANONICAL[hu];
+    const d = kind === 'mass' ? base / other : other / base;
+    if (d >= MIN_DENSITY && d <= MAX_DENSITY) return { gPerMl: d, source: 'label' };
+  }
+  const t = densityForName(food.name);
+  return t ? { gPerMl: t.gPerMl, source: 'table', label: t.label, liquid: t.liquid } : null;
+}
+
+// Extra units a known density unlocks. Solids by the spoon/cup only ("120 ml of flour" is odd);
+// pourables also by ml / fl oz.
+const SOLID_VOLUME_EXTRA: VolumeUnit[] = ['cup', 'tbsp', 'tsp'];
+const LIQUID_VOLUME_EXTRA: VolumeUnit[] = ['cup', 'tbsp', 'tsp', 'ml', 'fl oz'];
+const MASS_EXTRA: MassUnit[] = ['g', 'oz'];
+
+/** Every unit offered for a specific food: its mass/volume units, density units, and any household unit. */
+export function unitsForFood(food: ServingBasis): string[] {
+  let base: string[] = unitsFor(food.servingUnit);
+  const d = foodDensity(food);
+  if (d) {
+    const kind = unitKind(food.servingUnit);
+    const extra = kind === 'mass' ? (d.liquid ? LIQUID_VOLUME_EXTRA : SOLID_VOLUME_EXTRA) : MASS_EXTRA;
+    base = [...base, ...extra.filter((u) => !base.includes(u))];
+  }
+  const h = householdUnit(food);
+  // The household unit sits right after "serving" — it's what the label speaks in.
+  return h ? [base[0], h.key, ...base.slice(1).filter((u) => u !== h.key)] : base;
 }
 
 /** True when `unit` can be used to log this food (so a remembered unit is still valid). */
@@ -154,7 +205,9 @@ export function isUnitValidFor(food: ServingBasis | string | null | undefined, u
   const u = normalizeUnit(unit);
   if (!u) return false;
   if (u === 'serving') return true;
-  return unitKind(servingUnit) === unitKind(u);
+  if (unitKind(servingUnit) === unitKind(u)) return true;
+  // Cross mass↔volume only when the food has a density (string callers have no food to check).
+  return typeof food === 'object' && !!food && unitsForFood(food).includes(u);
 }
 
 /** Size of one serving in canonical units (g or ml), or null when the serving isn't measurable. */
@@ -178,8 +231,23 @@ export function amountToServings(food: ServingBasis, amount: number, unit: strin
   const u = normalizeUnit(unit);
   if (!u || u === 'serving') return amount;
   const base = servingCanon(food);
-  if (base == null || unitKind(food.servingUnit) !== unitKind(u)) return amount;
-  return (amount * UNIT_TO_CANONICAL[u]) / base;
+  const f = base == null ? null : canonFactor(food, u);
+  if (base == null || f == null) return amount;
+  return (amount * f) / base;
+}
+
+/**
+ * How many of the food's canonical units (g or ml) one `u` is: 1 tbsp → 14.79 ml on an ml food,
+ * or 14.2 g on butter (via density). Null when `u` can't be converted for this food.
+ */
+function canonFactor(food: ServingBasis, u: MassUnit | VolumeUnit): number | null {
+  const kind = unitKind(food.servingUnit);
+  const uk = unitKind(u);
+  if (uk === kind) return UNIT_TO_CANONICAL[u];
+  const d = foodDensity(food);
+  if (!d) return null;
+  // Volume unit on a mass food: ml × g/ml = g. Mass unit on a volume food: g ÷ g/ml = ml.
+  return kind === 'mass' ? UNIT_TO_CANONICAL[u] * d.gPerMl : UNIT_TO_CANONICAL[u] / d.gPerMl;
 }
 
 /** Inverse of `amountToServings`: a servings multiplier → the amount in `unit`. */
@@ -190,8 +258,26 @@ export function servingsToAmount(food: ServingBasis, servings: number, unit: str
   const u = normalizeUnit(unit);
   if (!u || u === 'serving') return servings;
   const base = servingCanon(food);
-  if (base == null || unitKind(food.servingUnit) !== unitKind(u)) return servings;
-  return (servings * base) / UNIT_TO_CANONICAL[u];
+  const f = base == null ? null : canonFactor(food, u);
+  if (base == null || f == null) return servings;
+  return (servings * base) / f;
+}
+
+/**
+ * A "1 tbsp ≈ 14 g" hint when `unit` converts through a density (so it's an estimate), else null.
+ * Label-derived densities say "per label"; table ones name the ingredient they assume.
+ */
+export function conversionHint(food: ServingBasis, unit: string): string | null {
+  const u = normalizeUnit(unit);
+  if (!u || u === 'serving' || unitKind(u) === unitKind(food.servingUnit)) return null;
+  const h = householdUnit(food);
+  if (h && unit === h.key) return null; // straight from the label's own serving text
+  const d = foodDensity(food);
+  const f = canonFactor(food, u);
+  if (!d || f == null) return null;
+  const canon = unitKind(food.servingUnit) === 'mass' ? 'g' : 'ml';
+  const amt = f >= 100 ? Math.round(f) : Math.round(f * 10) / 10;
+  return `1 ${u} ≈ ${amt} ${canon} · ${d.source === 'label' ? 'from the label' : `typical for ${d.label}`}`;
 }
 
 /**

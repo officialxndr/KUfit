@@ -8,6 +8,13 @@ Honest status of the rebuild. **Update this when features land or plans change.*
       camera** (ghost overlay of the last photo, 3/5/10 s self-timer, auto-advance through poses, library import with
       date), **timelapse** scrubber, an opt-in **weekly photo reminder**, and an optional **Face ID lock**. Photos are
       downsized to 1440 px on save. Entry points: Health → Body card, Weight header, Health "+", log-weight.
+- [x] **Ingredient densities (log butter by the tbsp)** — `lib/ingredientDensity.ts`: ~85 common basic ingredients
+      (fats/oils, nut butters, flours, sugars/syrups, baking, condiments/dressings, dairy + plant milks, broth/juice,
+      rice/oats/quinoa dry vs cooked, nuts/seeds) unlock cup/tbsp/tsp on gram foods and g/oz on ml foods. A label's own
+      spoon/cup measure wins over the table (and now gives any packaged food the other spoon sizes). The sheet shows the
+      estimate ("1 tbsp ≈ 14.2 g"); past logs never change (servingQty is stored). ~400 name tests incl. look-alikes.
+- [x] **iOS modal header gap** — `ModalHeader` applies the top safe-area inset on Android only (iOS sheets already
+      sit below the status bar), fixing the big blank band above every modal's title.
 - [x] **UI fixes** — accent tints follow the chosen accent (`primaryAlpha`), all modals use `ModalHeader`, forms keep
       fields above the keyboard, workout-history calendar month jump, DST-safe Yesterday/Tomorrow, food list serving
       spacing, unit dropdown layering, Reduce Motion for sheets, and the Dashboard workout reminder's UTC-day bug.

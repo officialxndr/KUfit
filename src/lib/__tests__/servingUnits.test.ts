@@ -133,7 +133,10 @@ describe('logging real foods in different units', () => {
   it('an incompatible unit never yields a silently scaled number', () => {
     // Grams for a slice-based food falls back to servings (the picker never offers it anyway).
     expect(amountToServings(bread, 2, 'g')).toBe(2);
-    expect(amountToServings(milk, 1, 'oz')).toBe(1);
+    // An ml food with no known density can't take ounces of weight…
+    expect(amountToServings({ ...milk, name: 'Kombucha' }, 1, 'oz')).toBe(1);
+    // …but milk is in the ingredient table, so 1 oz by weight ≈ 27.5 ml.
+    expect(amountToServings(milk, 1, 'oz')).toBeCloseTo(28.3495 / 1.031 / 240, 6);
   });
 
   it('zero, negative, NaN and Infinity amounts log nothing', () => {
