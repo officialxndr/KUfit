@@ -296,6 +296,8 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
   accent) and never a solid `colors.bg` behind a row or header, which shows as a dark box. Copy: sentence case, plain words, no "·", em
   dashes or emoji, "–" for empty, no red/green judging.
 - **Responsive**: `lib/useLayout.ts` (`wide` ≥ 600, `tiny` < 350). Never read `Dimensions` at module level.
+- **Color picker**: `components/ColorPickerSheet.tsx` (math in `lib/color.ts`), opened by the rainbow circle in Settings > Look and feel.
+  A drag area inside a sheet takes `SheetDragContext` and calls `blocksExternalGesture(sheet.pan)`, or pulling down on it closes the sheet.
 - **Design tokens**: `src/theme/tokens.ts` + `src/theme/text.ts` (ported from `../FitSelf Design System/colors_and_type.css`).
   Dark-first, one accent (default blue `#5b95ff`), flat, lucide icons, no emoji in UI chrome.
 - **UI kit**: `src/components/ui/index.tsx` (Screen, Card, Button, Badge, Chip, FsText, SectionHeader).

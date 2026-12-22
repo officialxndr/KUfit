@@ -97,7 +97,7 @@ function parseHex(hex: string): [number, number, number] {
 }
 function rgba(hex: string, a: number) { const [r, g, b] = parseHex(hex); return `rgba(${r},${g},${b},${a})`; }
 /** Black or white, whichever reads better on `hex`. */
-function readableOn(hex: string) {
+export function readableOn(hex: string) {
   const [r, g, b] = parseHex(hex).map((c) => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? '#0a0a0b' : '#ffffff';
 }
@@ -161,11 +161,14 @@ const image = (css: string): ViewStyle =>
   (Platform.OS === 'web' ? { backgroundImage: css } : { experimental_backgroundImage: css }) as ViewStyle;
 const isDark = () => (SURFACE_PRESETS[saved.preset] ?? SURFACE_PRESETS[DEFAULT_PRESET]).dark;
 
-/** The accent shining in from the top right corner of a page. */
-export const pageGlow = () => {
+/** The accent (or another color, to try it out) shining in from the top right corner of a page. */
+export const pageGlow = (hex = colors.primary) => {
   const [near, mid] = isDark() ? [0.42, 0.14] : [0.2, 0.07];
-  return image(`radial-gradient(110% 46% at 82% 0%, ${tint(near)} 0%, ${tint(mid)} 48%, ${tint(0)} 100%)`);
+  return image(`radial-gradient(110% 46% at 82% 0%, ${rgba(hex, near)} 0%, ${rgba(hex, mid)} 48%, ${rgba(hex, 0)} 100%)`);
 };
+/** The color picker: every hue in a row, and the white and black laid over the hue in its square. */
+export const hueBar = (turn = 90) => image(`linear-gradient(${turn}deg, #ff0000 0%, #ffff00 16.67%, #00ff00 33.33%, #00ffff 50%, #0000ff 66.67%, #ff00ff 83.33%, #ff0000 100%)`);
+export const hueSquare = () => image('linear-gradient(0deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%), linear-gradient(90deg, rgba(255,255,255,1) 0%, rgba(255,255,255,0) 100%)');
 /** Fill for small controls that sit on the page itself: `surface`, but the glow shows through. */
 export const veil = () => (isDark() ? 'rgba(255,255,255,0.07)' : colors.surface);
 /** A card catching some of that light on its top right edge. */

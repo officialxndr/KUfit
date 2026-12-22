@@ -1,25 +1,22 @@
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import { Check } from 'lucide-react-native';
+import { Check, Plus } from 'lucide-react-native';
 
+import { ColorPickerSheet } from '@/components/ColorPickerSheet';
 import { Button, FsText, SectionHeader } from '@/components/ui';
-import { SwitchRow, TextField } from '@/components/ui/form';
+import { SwitchRow } from '@/components/ui/form';
 import { applyAccentIcon, iconMatchesAccent } from '@/lib/appIcon';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useThemeStore } from '@/stores/themeStore';
-import { ACCENT_PRESETS, colors, radius, space, SURFACE_PRESETS, themedStyles } from '@/theme/tokens';
-
-const HEX_RE = /^#?[0-9a-fA-F]{6}$/;
+import { ACCENT_PRESETS, colors, hueBar, radius, readableOn, space, SURFACE_PRESETS, themedStyles } from '@/theme/tokens';
 
 export function LookPage() {
   const profile = useSettingsStore((s) => s.profile);
   const setProfile = useSettingsStore((s) => s.setProfile);
   const { preset, accent, setPreset, setAccent } = useThemeStore();
   const isCustom = !ACCENT_PRESETS.some((a) => a.key === accent);
-  const [hex, setHex] = useState(isCustom ? accent : '');
+  const [picking, setPicking] = useState(false);
   const [, bump] = useState(0); // the icon button's label depends on native state
-  const hexValid = HEX_RE.test(hex);
-  const full = `#${hex.replace('#', '').toLowerCase()}`;
   const iconMatches = iconMatchesAccent(accent);
 
   return (
@@ -46,18 +43,23 @@ export function LookPage() {
         <SectionHeader title="Color" />
         <View style={styles.dots}>
           {ACCENT_PRESETS.map((a) => (
-            <Pressable key={a.key} onPress={() => { setHex(''); setAccent(a.key); }} accessibilityRole="radio" accessibilityState={{ checked: accent === a.key }} accessibilityLabel={a.label} style={[styles.dot, { backgroundColor: a.hex }]}>
+            <Pressable key={a.key} onPress={() => setAccent(a.key)} accessibilityRole="radio" accessibilityState={{ checked: accent === a.key }} accessibilityLabel={a.label} style={[styles.dot, { backgroundColor: a.hex }]}>
               {accent === a.key && <Check color="#fff" size={20} strokeWidth={3} />}
             </Pressable>
           ))}
+          <Pressable onPress={() => setPicking(true)} accessibilityRole="radio" accessibilityState={{ checked: isCustom }} accessibilityLabel="Your own color" style={[styles.dot, { backgroundColor: colors.surface }, hueBar(135)]}>
+            <View style={[styles.own, { backgroundColor: isCustom ? colors.primary : colors.bg }]}>
+              {isCustom ? <Check color={readableOn(colors.primary)} size={16} strokeWidth={3} /> : <Plus color={colors.text} size={16} />}
+            </View>
+          </Pressable>
         </View>
-        <View style={styles.hex}>
-          <View style={[styles.dot, { backgroundColor: hexValid ? full : colors.surface }]}>{isCustom && <Check color="#fff" size={20} strokeWidth={3} />}</View>
-          <View style={{ flex: 1 }}>
-            <TextField value={hex} onChangeText={setHex} placeholder="Your own, like #ff7a59" autoCapitalize="none" autoCorrect={false} accessibilityLabel="Custom color" />
-          </View>
-          <Button small title="Use" onPress={() => hexValid && setAccent(full)} disabled={!hexValid} />
-        </View>
+        <ColorPickerSheet
+          visible={picking}
+          start={colors.primary}
+          onClose={() => setPicking(false)}
+          // A new color repaints the whole page, so let the sheet slide away first.
+          onPick={(hex) => { setPicking(false); setTimeout(() => setAccent(hex), 230); }}
+        />
         {Platform.OS === 'ios' && (
           <Button
             variant="soft"
@@ -82,7 +84,7 @@ const styles = themedStyles(() => StyleSheet.create({
   themes: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   theme: { flexGrow: 1, flexBasis: '45%', maxWidth: 240, borderRadius: radius.lg, borderWidth: 2, padding: space[4], gap: space[2] },
   bit: { height: 10, borderRadius: 5 },
-  dots: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  dot: { width: 42, height: 42, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
-  hex: { flexDirection: 'row', alignItems: 'center', gap: space[3], marginTop: space[3] },
+  dots: { flexDirection: 'row', gap: 7 },
+  dot: { flex: 1, maxWidth: 42, aspectRatio: 1, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
+  own: { position: 'absolute', top: 6, left: 6, right: 6, bottom: 6, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
 }));
