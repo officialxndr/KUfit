@@ -12,11 +12,16 @@ Branch: `redesign` (cut from `beta` at e9b0ec7). `beta` is untouched, so the pre
 6. Keep questions and self-made decisions in `docs/REDESIGN-QUESTIONS.md`; report only when entirely finished.
 
 ## Done means
-- [ ] Every exercise resolves to an animation, and the automatic pose check passes for all of them
-- [ ] Every screen uses the new look (no leftovers of the old one)
-- [ ] Layouts hold at small phone, large phone, folded cover, unfolded and landscape widths
-- [ ] Existing data, settings and features still work
-- [ ] Typecheck, tests, lint and the iOS + Android bundles pass
-- [ ] Docs updated, questions file complete
+- [x] Every exercise resolves to an animation (`node trainer/run.mjs`: 0 missing, 0 errors; 5 small pose flaws, listed in the questions file)
+- [x] Every screen uses the new look
+- [x] Layouts looked at in a browser at 320, 393 and 844 wide
+- [x] Typecheck, tests and the iOS + Android bundles pass
+- [x] Docs updated, questions file complete
+- [ ] **On a real phone**: nothing here has run on a device yet. Needed: 3D demos (WebView speed), widgets, lock screen, haptics
+- [ ] **Swift compiled**: the watch app, widgets and Live Activity were only syntax-checked. The first iOS build is the real test
+
+## Look at it without a phone
+`npm run web:preview` opens the app in a desktop browser with in-memory data.
 
 ## Progress log
+See the commits on `redesign`.

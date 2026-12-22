@@ -17,11 +17,11 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
 > Expo APIs change between versions (e.g. `expo-file-system` split out a `/legacy` API).
 
 ## Architecture
-- **Navigation shell**: `src/navigation/` — the main app area is one custom screen (`AppShell`),
-  not a tab bar: a top section switcher (`AppHeader` — tap the title for a dropdown, or swipe it
-  vertically to flip sections) + contextual bottom bar (`BottomNav`) with a
-  center "+" multi-action FAB (`QuickActionsSheet`), all driven by `config.ts`. `(tabs)/index.tsx`
-  just renders `AppShell`.
+- **Navigation shell**: `src/navigation/` is one custom screen (`AppShell`), not a tab bar. `BottomNav`: the four
+  sections (Today / Food / Train / Body; internal keys are still `dashboard/food/workout/health`) around a
+  center "+" (`QuickActionsSheet`). `AppHeader`: section title + its sub-tabs as words, goals and profile
+  buttons. From 600pt wide the bar becomes a side rail and screens use two `Columns`. All driven by
+  `config.ts`. `(tabs)/index.tsx` just renders `AppShell`.
 - **Screens**: section bodies are content fragments in `src/screens/*` (no `Screen` wrapper — the
   shell owns the scroll/header/bottom bar). Standalone routes/modals stay in `src/app/**`
   (expo-router, file-based).
@@ -132,7 +132,7 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
   mid-workout, so it won't clobber the rest-timer notification). Persisted store is **version 2** (migrates
   the old uniform `frequency/weekdays` shape). Notifications need a dev build; banners work in Expo Go.
 - **iOS widgets** (`targets/widget/` + `src/lib/widget.ts`): **four** WidgetKit/SwiftUI widgets users pick
-  from — **Food** (calorie *ring* with remaining in the center + themed macro bars + weight/body-fat),
+  from — **Food** (calories left, meals as blocks, macro bars; resets itself after midnight via the snapshot's `day`),
   **Workout** (next/last workout, this-week sessions + sets + volume + a 7-day volume bar sparkline),
   **Health** (weight, body-fat %/lean/fat mass, weekly trend, goal), and a combined **Overview** (all three;
   **Medium + Large**, the Large adding a 7-day volume sparkline). Food/Workout/Health support Small + Medium
@@ -195,9 +195,9 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
   starting from the **watch** is the other reliable foregrounding path. Needs a paid team + a physical watch
   (App Groups/HealthKit signing; no simulator).
   **Watch UI** (`targets/watch/Views.swift`): the set-entry screen is **steppers + Digital Crown** (no keypad)
-  — big value with **−/+** that step **weight by 5, reps by 1**, snapped to clean whole numbers (`snapped()`);
+  — big light value with **−/+** that step **weight by 5, reps by 1**, snapped to clean whole numbers (`snapped()`);
   the crown uses **`sensitivity: .high`** so a partial turn moves several detents (`.low` needed a near-full
-  revolution per step). One **Next/Done** button; **Finish (✓) / Discard (✗) live in the nav toolbar** (stay
+  revolution per step). One **Next/Log set** button; **Finish (✓) / Discard (✗) live in the nav toolbar** (stay
   visible during rest).
   The **rest screen** is the screen *content* (not an overlay, so the toolbar stays): a ring with the countdown
   centered, a **Next set** button below it, **solid black** background. The watch **mirrors the phone's focused
@@ -209,9 +209,9 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
   re-firing rest. The watch's live HR-based
   calories also show in the **phone** session header (`watchLiveCalories()`).
 - **Per-accent app icon** (`lib/appIcon.ts` + `expo-alternate-app-icons` config plugin): the iOS app icon
-  background follows the chosen accent. Preset accents (violet/sky/emerald/amber/rose) have pre-generated icons
+  background follows the chosen accent. Preset accents (blue/violet/sky/emerald/amber/rose) have pre-generated icons
   (white logo on the accent — `scripts/gen-accent-icons.mjs`, output `assets/icons/accent-*.png`, registered as
-  alternate icons via the plugin in `app.json`); **indigo (default) + any custom hex keep the polished brand
+  alternate icons via the plugin in `app.json`); **indigo + any custom hex keep the polished brand
   `icon.png`**. The icon is **opt-in, not automatic** — changing accents does NOT swap the icon (that would
   fire iOS's alert on every experiment); the user taps **"Match app icon to accent"** in Settings → Appearance,
   which calls `applyAccentIcon` → our native `HaleLiveActivity.setAppIcon`. That **suppresses iOS's "you changed
@@ -265,8 +265,23 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
   **stable `exerciseDbId`** (never localId — that's per-device). `addPresetTemplate` resolves via
   `WorkoutRepo.getExerciseByDbId` and `saveTemplate`s a real, user-owned template (the preset is only a
   seed). Entry: the "Pre-set templates" card above Exercise Library → `app/preset-templates.tsx` modal.
-- **Design**: `src/theme/tokens.ts` + `src/theme/text.ts` (ported from `../FitSelf Design System/colors_and_type.css`).
-  Dark-first, one indigo accent (`#6366f1`), flat, lucide icons, no emoji in UI chrome.
+- **3D trainer** (`trainer/` → `assets/trainer/trainer.html`): one self-contained three.js page in a WebView
+  (`components/trainer/Trainer3D.tsx`, wrapped by `ExerciseDemo`, which falls back to the GIF). Moves are
+  written against body landmarks, so changing the figure doesn't break them. `trainer/src/classify*.js` maps
+  every exercise name/equipment to a move. **After editing `trainer/` or adding exercises:**
+  `node trainer/run.mjs` (must report `missing 0`), then `node trainer/build.mjs`. `trainer/figure.mjs`
+  re-renders the still figure behind the measurements. The face is an invented character: keep it so.
+- **Settings and goals**: `screens/SettingsView.tsx` is a searchable index; each page is
+  `screens/settings/*Page.tsx`, routed by `app/settings/[page].tsx`. Goals live at `/goals?tab=weight|food|training`.
+- **Look (Mono)**: near-black, one accent used for data, solid light pill for the main action, giant light
+  numbers with a plain caption, hairline `Row` lists instead of stacked cards. The full accent panel
+  (`LoudPanel`) is for wins only. Build from `components/mono` (Hero, Blocks, Meter, StatTile, Columns,
+  AreaChart…), `components/ui` and `components/ui/form`. Font is Fredoka via `components/ui/Text`: import
+  `Text`/`TextInput` from there, never from react-native. Copy: sentence case, plain words, no "·", em
+  dashes or emoji, "–" for empty, no red/green judging.
+- **Responsive**: `lib/useLayout.ts` (`wide` ≥ 600, `tiny` < 350). Never read `Dimensions` at module level.
+- **Design tokens**: `src/theme/tokens.ts` + `src/theme/text.ts` (ported from `../FitSelf Design System/colors_and_type.css`).
+  Dark-first, one accent (default blue `#5b95ff`), flat, lucide icons, no emoji in UI chrome.
 - **UI kit**: `src/components/ui/index.tsx` (Screen, Card, Button, Badge, Chip, FsText, SectionHeader).
 
 ## Conventions
@@ -400,6 +415,8 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
   entitlement). `npm run ios:free` / `prebuild:ios:free` for the stripped build; default keeps HealthKit.
 
 ## Verify
+- Desktop look: `npm run web:preview` (http://localhost:8090, in-memory data, no native features)
+- Tests: `npx jest`; exercises: `node trainer/run.mjs`
 - Typecheck: `npx tsc --noEmit`
 - Headless bundle (catches import/resolution errors, no device needed):
   `npx expo export --platform ios --output-dir /tmp/x`

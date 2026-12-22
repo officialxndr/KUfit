@@ -9,6 +9,7 @@ backup + giving a local LLM access to the data over MCP.
 ## Docs in this folder
 - **README.md** (this file) — overview, setup, running, seeding, building.
 - **[ARCHITECTURE.md](./ARCHITECTURE.md)** — how the app is wired: data layer, stores, routing, theming, the two ported features (Open Food Facts search, ExerciseDB media).
+- **[REDESIGN-QUESTIONS.md](./REDESIGN-QUESTIONS.md)** — open questions and choices from the 1.1.0 redesign.
 - **[ROADMAP.md](./ROADMAP.md)** — what's built vs. what's still planned. Keep this current.
 - **[LAUNCH.md](./LAUNCH.md)** — go-to-market reference: App Store/Play deployment, pre-submission checklist, marketing, listing copy, store analytics, and the tip-jar setup.
 - **[IAP-TipJar.md](./IAP-TipJar.md)** — the iOS "Buy the dev a coffee" StoreKit tip jar: App Store Connect setup, local testing, troubleshooting.
@@ -19,13 +20,13 @@ backup + giving a local LLM access to the data over MCP.
 > `../CLAUDE.md` so future sessions follow it.
 
 ## What's built today
-- **Navigation shell**: top section switcher + contextual bottom nav with a center "+" multi-action
-  FAB; sections have sub-tabs. A first-run **onboarding wizard** sets up the profile (units, height in ft/in
+- **Navigation shell**: four sections at the bottom around a center "+"; each section's pages are tabs at
+  the top. Wide screens get a side rail and two columns. A first-run **onboarding wizard** sets up the profile (units, height in ft/in
   or cm, a year → month → day birthday picker, and a **Preferences** step: confetti preview, U.S. Navy
   body-fat, active-calorie source). Haptics throughout.
 - **Local-first data layer**: SQLite (`src/lib/db.ts`) + repositories. Schema mirrors the server's
   Prisma models (`localId`/`serverId`/`syncStatus`) so a future sync stays 1:1.
-- **Food**: per-day log (date nav) with calorie ring + macro bars; Open Food Facts search; barcode
+- **Food**: per-day log (date nav) with meal blocks + macro bars; Open Food Facts search; barcode
   scanning; **on-device nutrition-label OCR** (snap a label to auto-fill a food); custom foods;
   tap-to-edit servings; a bundled **base-ingredient database** (~95 common whole foods with full
   OFF-style detail, offline); **recipes** (builder + log serving); a date-range **Stats** tab
@@ -115,6 +116,8 @@ npx expo run:ios          # builds + installs a dev client on a simulator/device
 
 ## Verifying without a device
 ```bash
+npm run web:preview                                # the app in a desktop browser (in-memory data)
+node trainer/run.mjs                               # every exercise has a 3D movement
 npx tsc --noEmit                                   # types
 npx expo export --platform ios --output-dir /tmp/x # full Metro bundle (catches import errors)
 ```

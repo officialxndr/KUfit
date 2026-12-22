@@ -502,12 +502,19 @@ and is guarded by an acknowledge `Switch` **plus** a `SwipeToConfirm` drag bar s
   Wrapped by **`AttachmentDropdown`** (cable-only; auto-hides otherwise), **`PerArmDropdown`** (Both /
   L-first / R-first), and **`LoadDropdown`** (Total / Per side ×2) — used inline under the exercise name
   in `session.tsx`, in `template/new.tsx`, and in the exercise detail "Logging defaults" card.
-- `app/guide.tsx` + `lib/guideContent.ts` — searchable in-app **Feature guide** (Settings → Help):
+- `app/guide.tsx` + `lib/guideContent.ts` — searchable in-app **How it works** guide (Settings → How it works):
   ~12 hand-written sections filtered live across title/body/keywords/tips.
 - `components/MuscleMap.tsx` — anatomical front/back body (`react-native-body-highlighter`) shaded by
   weekly sets vs target (Stats tab).
 - `components/MonthCalendar.tsx` — month grid with marked/selected days (Workout history).
-- `components/LineChart.tsx` — multi-series SVG line chart with a labelled y-axis (exercise reports).
+- `components/mono/*` — the redesign's building blocks: `Hero` (giant number), `Blocks` (the day as meal
+  blocks), `Meter`, `MacroRow`, `Ticks`, `Bars`, `StatTile`/`TileGrid`, `PlanCard`, `LoudPanel` (wins only),
+  `Columns` (two columns when wide), `AreaChart`, `WeekStrip`, `SearchField`, `HeatGrid`.
+- `components/ui/form.tsx` — `FormPage`, `NumberTile`, `NumberRow`, `NameInput`, `TextField`, `SwitchRow`, `ChoiceRow`.
+- `components/trainer/Trainer3D.tsx` + `components/ExerciseDemo.tsx` — the 3D exercise demo (WebView page
+  built from `trainer/`), with the GIF as fallback and a 3D/Clip switch.
+- `components/BodyFigure.tsx` — the still figure with the measured spots around it (Body → Measure).
+- `components/session/*` — `SwapSheet` (ranked by `lib/alternatives.ts`), `WarmupSheet` + `PlateBar` (`lib/plates.ts`).
 - `components/ActivitySuggestions.tsx` — MET-based "how to hit it" options (`lib/activities.ts`).
 - `components/SwipeToDelete.tsx` — standard swipe-left → red Delete + confirm for user logs
   (food items, weight entries, measurements, history). Built on gesture-handler `ReanimatedSwipeable`;
@@ -596,13 +603,11 @@ and is guarded by an acknowledge `Switch` **plus** a `SwipeToConfirm` drag bar s
 ## Navigation shell (`src/navigation`)
 The main app area is **not** an expo-router tab bar — it's a single custom shell
 (`AppShell.tsx`) recreated from the design mock (`FitSelf Design System/ui_kits/app`):
-- **`AppHeader`** — top section switcher (tap the title for a dropdown over
-  Dashboard/Food/Workout/Health/Settings, **or swipe the title vertically** — up = next, down = previous,
-  clamped at the ends — via a `PanResponder` that only claims clearly-vertical drags so taps still open the
-  menu; the chevron is `ChevronsUpDown` to hint it) + profile shortcut.
-- **`BottomNav`** — contextual bottom bar: a section's sub-tabs (or the launcher on Settings) split
-  around a center "+" FAB. **Hidden on Settings** (reached/left via the header).
-- **`QuickActionsSheet`** — section-specific quick actions opened by the FAB.
+- **`AppHeader`** — the section's title (the date on Today), its sub-tabs as plain words, and the goals and
+  profile buttons.
+- **`BottomNav`** — the four sections, always in the same place, around the center "+". At 600pt and wider it
+  is a side rail. **Hidden on Settings**.
+- **`QuickActionsSheet`** — section-specific quick actions opened by the "+".
 - **`config.ts`** — `SECTIONS`, per-section `SECTION_TABS`, `LAUNCHER`, `FAB_ACTIONS`.
 - **Exiting modal routes back to the shell** — routes pushed over `(tabs)` (`session`,
   `workout-summary`, `template/new`) set the target section on `navStore` then **`router.back()`** (pop
@@ -614,15 +619,9 @@ shell provides the scroll area, header, and bottom bar. Each still reads on focu
 `useFocusEffect`. Sub-tabs: Dashboard (Overview/**Reports**), Food (Today/Recipes/Search/**Stats**),
 Workout (Library/History/Exercises/**Stats**), Health (Weight/Body/Measure/**Stats**) — each section's
 **Stats** tab is the far-right sub-tab, consistently named, and shares the `DateRangeBar` controls (Food
-Stats = `FoodTrends`, Workout Stats = `WorkoutStats`, Health Stats = `HealthTrends`). Goals editing is
-unified: `components/GoalsEditor.tsx` is the single editor, opened as `GoalsEditorModal` from the **gear
-`rightAction`** on `AppHeader` — now on **all** of Dashboard/Food/Workout/Health (the goal button was
-previously missing on Dashboard, where goals lived in a sub-tab; that inconsistency is gone). The editor
-floats the **current section's group to the top** (`focusSection`; Dashboard passes through to the default
-order). **Goal Phases & Cycles renders as a sub-page *inside* the goals modal** via
-`components/GoalPhasesPanel.tsx` (an internal `view` state swaps the modal body; a "‹ Goals" back arrow
-returns) — it is **not** a pushed route, because an RN `Modal` left mounted over a pushed route renders
-above it and swallows all touches (which previously locked the header).
+Stats = `FoodTrends`, Workout Stats = `WorkoutStats`, Health Stats = `HealthTrends`). Goals are one page,
+`app/goals.tsx` (`/goals?tab=weight|food|training`, `components/GoalsEditor.tsx`), opened from the target button
+in `AppHeader` on the tab that fits the section.
 - **Shared date-window controls** (`lib/useDateRange.ts` + `components/DateRangeBar.tsx`) — used by
   **Dashboard Reports** and all three section **Stats** tabs (`FoodTrends` / `WorkoutStats` / `HealthTrends`)
   so they behave identically and recompute for the same selected window. `useDateRange(initial)` owns the
@@ -642,7 +641,7 @@ above it and swallows all touches (which previously locked the header).
   end; ETA + pace via `computeStats` only on the current period). Body-fat/lean/fat/BMI/FFMI via
   `bodyComposition.ts`. The **`MuscleMap` balance covers the whole window with a target scaled to its
   length** (`12 sets/wk × weeks`), so the colour fade reads consistently from a week to a year. Reuses
-  `AnimatedNumber`/`GrowBar`/`MacroBars`/`LineChart`/`MuscleMap`; "see detailed" rows route via
+  the `components/mono` kit and `MuscleMap`; "see detailed" rows route via
   `setSection` into the Food / Workout **Stats** tabs and Health.
 - **`screens/HealthTrends.tsx`** (Health → Stats) adds a **Body fat** card alongside the weight/measurement
   deltas: start / current / change over the window + a bar **sparkline**. Each weigh-in's body fat comes
@@ -650,10 +649,8 @@ above it and swallows all touches (which previously locked the header).
   from the last *measured* baseline — same priority as the Body subview), giving a continuous series; if no
   weigh-in yields one it falls back to a **U.S. Navy** series computed from the window's tape measurements.
   The card labels its method (Measured / Estimated / U.S. Navy). The weight card's 4th cell is a weekly rate.
-- **Settings search** — `SettingsView` renders a search bar that filters which section cards show via a
-  per-section keyword map (`T`, with synonyms). Built on the `Card` `hidden` prop (returns null) so each
-  section guards in one line; shows an empty-state when nothing matches and hides the version footer
-  (the 7×-tap dev unlock) while searching.
+- **Settings** — `SettingsView` is an index of rows with a search over keywords. Each row opens a small page
+  from `screens/settings/` through `app/settings/[page].tsx`. Tapping the version 7× reveals the developer page.
 
 ## Routing (`src/app`, expo-router, file-based)
 - `(tabs)/` — a single `index` route rendering `AppShell`; `_layout.tsx` is a plain Stack (the
@@ -673,7 +670,7 @@ above it and swallows all touches (which previously locked the header).
 - `session` — full-screen active workout → on finish routes to `workout-summary` **unless**
   `profile.showWorkoutSummary` is off, in which case it returns straight to Workout history (a `finishing`
   ref guards the inactive-redirect so the summary shows when enabled); both return to the shell via `navStore`.
-- `workout-summary` — full-screen post-workout summary with the liquid-wave animation. The stats body
+- `workout-summary` — full-screen post-workout summary (accent panel when there are records). The stats body
   (duration/calories/volume/sets/exercises grid + PR callout + heart-rate panel) lives in the shared
   `components/WorkoutSummaryBody.tsx`, reused by the History detail sheet (`WorkoutSummarySheet`) so the
   two stay in sync — add a stat once and it shows in both. The full screen adds the weekly-goal nudge;
@@ -694,7 +691,7 @@ Motion). When `animate` is false, animated components render their final state i
   (bar chart columns grow from baseline; Dashboard + WorkoutStats), `Confetti` (dependency-free reanimated
   burst for big wins), `Skeleton` (shimmer for async surfaces, e.g. food search).
 - **Where used:** `BottomNav` (sliding active-tab indicator via onLayout + icon pop + FAB "+"→"×"),
-  `CalorieRing` (animated `strokeDashoffset` sweep + `interpolateColor`), `MacroBar` / `LineChart`
+  `Meter` / `Blocks` / `AreaChart`
   (width / stroke-dash draw-on), `DashboardOverview` (count-up weight, growing week bars, pulsing streak
   flame, goal-weight confetti), `workout-summary` (PR confetti + weekly-target pop), `ReminderBanner`
   (entrance + pulse), `FoodToday` (reanimated `entering`/`exiting`/`LinearTransition` on log rows).
@@ -730,7 +727,7 @@ on the fill). Rest dividers are tappable to set a **per-set** rest override.
 **Bottom sheets:** any bottom-anchored pop-up should use `components/BottomSheet.tsx` (or, for the
 food/recipe editor, `FoodQuantitySheet`) rather than a raw `Modal` + `flex-end` view, so drag-to-
 dismiss and the fade backdrop stay consistent. Centered dialogs/popovers (rest-timer & notes in
-`session.tsx`, the `AppHeader` section dropdown, the calendar pickers, the nutrient picker) are
+`session.tsx`, the calendar pickers, the nutrient picker) are
 intentionally **not** bottom sheets and keep their `animationType="fade"` modals.
 
 ## Theming (`src/theme`)
@@ -738,8 +735,8 @@ intentionally **not** bottom sheets and keep their `animationType="fade"` modals
 - `text.ts` — the semantic type scale (`type.display`, `type.h1`, …); colour-free, so not themed.
 - `src/components/ui/index.tsx` — primitives: `Screen`, `Card`, `Button`, `Badge`, `Chip`,
   `FsText`, `SectionHeader`. Dark-first, one accent, lucide icons, no emoji in chrome.
-- **Runtime themes (Settings → Appearance).** A theme is a **surface preset** (Charcoal/Slate/Mocha/
-  **Light**) plus an **accent** (6 presets or a custom `#hex`). `colors`/`tintBg`/`shadow` are
+- **Runtime themes (Settings → Appearance).** A theme is a **surface preset** (Mono, stored as `charcoal`/Slate/Mocha/
+  **Light**) plus an **accent** (7 presets or a custom `#hex`). `colors`/`tintBg`/`shadow` are
   **mutable** and rebuilt in place by `applyTheme()`; the choice persists to SQLite (`app_meta` key
   `theme`) and is re-applied **synchronously at module load**, so the first paint is themed. To make
   the ~50 existing `StyleSheet.create` blocks react without per-file hooks, each is wrapped in
@@ -812,7 +809,7 @@ intentionally **not** bottom sheets and keep their `animationType="fade"` modals
   `etaFor` delegates to `projectDateFor`, so ladder/scrubber/customs share identical date math.
   `heartRate.ts` (pure HR helpers for workouts: `summarizeHeartRate` → avg/min/max, `downsample` for
   storage/charting, `maxHeartRate(age) = 220 − age`, and `zoneBreakdown` for the 5-zone time-in-zone
-  bars). Consumed by `components/HeartRatePanel.tsx` (stats + `LineChart` + zone bars) on the workout
+  bars). Consumed by `components/HeartRatePanel.tsx` (stats + `AreaChart` + zone bars) on the workout
   summary + history sheet; HR is captured in `session.tsx` (live poll of `getLatestHeartRate`, and a
   `getHeartRateSamples` window read on finish → `WorkoutRepo.setSessionHeartRate`).
 
@@ -845,7 +842,7 @@ In the goal editors, Daily Calories is the **anchor** and protein/carbs/fat are 
 the current ratio when calories change; `rebalanceMacro` pins the edited macro and re-weights the
 other two to keep the same calorie total; `macrosFromRatio`/`presetMacros` apply a `MACRO_PRESETS`
 split; `activePresetKey` drives the preset chips' highlight + Custom state. Each returns whole grams
-summing to the goal (carbs absorbs rounding). `FoodGoals`/`GoalsEditor` call these in the stepper
+summing to the goal (carbs absorbs rounding). `GoalsEditor` calls these in the stepper
 `onCommit`s and write all affected `*Target` fields together, so the macro total can never disagree
 with calories. **Per-macro lock** (`profile.lockedMacro`): each of `rescaleToCalories`/`rebalanceMacro`/
 `presetMacros` takes an optional `locked` macro — `distributeLocked` keeps that macro's grams fixed and
@@ -858,7 +855,7 @@ always-visible **Custom** chip.
   are gated by `profile.showCoachingNudges` — a harm-reduction switch. Gated in `DashboardOverview`,
   `HealthWeight`, `workout-summary`.
 - **Safety warnings** (`targets.warning` / `safeRateWarning`) are **always** shown via the shared
-  `components/GoalWarning.tsx` card across `HealthGoals`, `GoalsEditor`, `GoalPhasesPanel`, `FoodGoals`,
+  `components/GoalWarning.tsx` card across `GoalsEditor`, `GoalPhasesPanel`,
   and the dashboard — independent of the coaching toggle, never blocking.
 
 ## Ported feature 1 — Open Food Facts search (`src/lib/foodSearch.ts`)
@@ -896,7 +893,7 @@ Faithful port of `../../apps/api/src/routes/food.ts`, run client-side:
   with `filter: { date: { startDate, endDate } }` — **not** `from`/`to` (those are ignored and return
   all recent samples). See `getActiveEnergyBurned` in `lib/health.ts`. JS changes to how the native
   module is *called* hot-reload; only adding/removing the native module needs a prebuild.
-- Charts: built on `react-native-svg` directly (`LineChart`, weekly/volume bars, weight trend).
+- Charts: built on `react-native-svg` directly (`AreaChart`, weekly/volume bars, weight trend).
   `react-native-gifted-charts` is installed if richer charts are wanted later.
 - Muscle map: `react-native-body-highlighter` (SVG-only, rides on `react-native-svg` — no native
   rebuild). Slugs are mapped from our `Exercise.muscleGroup` body-part values.

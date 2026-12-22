@@ -22,6 +22,10 @@ you, and the donation setup. See also **[PRIVACY.md](./PRIVACY.md)**.
   The `--local` build compiles on your Mac and **requires `fastlane`** (`brew install fastlane` — the system
   Ruby 2.6 is too old for `gem install`). Cloud builds (drop `--local`) also work but consume EAS build credits.
 - Android: `eas build -p android --profile production` → `eas submit -p android`.
+- **No Mac needed:** `eas build -p ios --profile production` (cloud), then `eas submit -p ios --latest`.
+- **1.1.0 needs a full build**, not `eas update`: it adds a native part (the WebView for 3D demos).
+- Android submit isn't configured yet: it needs the Play account, a service-account key in `eas.json`, and a
+  first `.aab` uploaded by hand.
 - Beta first: **TestFlight** (iOS) + Play **internal testing**.
 - **Tester feedback:** rely on **TestFlight's built-in feedback** — testers screenshot → send a note, and
   crashes are auto-collected, all landing in **App Store Connect → TestFlight → Feedback**. In-app
