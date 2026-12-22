@@ -52,7 +52,7 @@ function OnPhone() {
             key={m.id}
             first={i === 0}
             title={m.label}
-            sub={`${m.description} ${isModelReady(m) ? `Uses ${(modelDiskBytes(m) / 1e9).toFixed(1)} GB.` : `${m.sizeLabel} download.`}`}
+            sub={`${m.description} ${isModelReady(m) ? `Uses ${(modelDiskBytes(m) / 1e9).toFixed(1)} GB.` : `Downloads ${m.sizeLabel}.`}`}
             selected={profile.aiModelId === m.id}
             onPress={() => setProfile({ aiModelId: m.id })}
           />

@@ -51,24 +51,24 @@ export function describePace(deltaKcal: number, goalDirection: 'lose' | 'gain'):
 
   if (mag > SUSTAINABLE_DELTA) {
     return {
-      title: 'Goal Pace Unrealistic',
+      title: 'That’s too fast',
       message: behind
-        ? `Reaching your goal on time would need an unsafe ${deltaKcal > 0 ? 'cut' : 'surplus'} of over ${SUSTAINABLE_DELTA.toLocaleString()} cal/day. Push your target date out or adjust the goal.`
-        : "You're well clear of your goal pace — no need to push this hard.",
+        ? `Making your date would mean ${deltaKcal > 0 ? 'cutting' : 'adding'} over ${SUSTAINABLE_DELTA.toLocaleString()} calories a day. Pick a later date or a closer goal.`
+        : 'You’re well ahead of your goal. No need to push this hard.',
       realistic: false,
     };
   }
 
-  const amount = `~${mag} cal/day`;
+  const amount = `about ${mag} calories a day`;
   if (behind) {
     return {
-      title: 'Slightly Behind',
+      title: 'Slightly behind',
       message: deltaKcal > 0 ? `Cut ${amount} to stay on track` : `Eat ${amount} more to stay on track`,
       realistic: true,
     };
   }
   return {
-    title: 'Ahead of Pace',
+    title: 'Ahead of pace',
     message: deltaKcal < 0
       ? `You could eat ${amount} more and stay on track`
       : `You could cut ${amount} and still hit your goal`,
@@ -89,7 +89,7 @@ export function goalDateStat(
   const target = stats?.goalTargetDate ?? null;
   const showTarget = target != null && (mode === 'target' || eta == null);
   return {
-    label: showTarget ? 'Goal date' : 'Goal ETA',
+    label: showTarget ? 'Goal date' : 'On pace for',
     value: (showTarget ? target : eta) ?? '—',
     canToggle: eta != null && target != null,
   };
@@ -111,10 +111,10 @@ export function activeCaloriesForDisplay(profile: Profile): number {
 /** Non-blocking caution for a calorie target that's unsafely low. */
 function lowCalorieWarning(cal: number, bmr: number | null): string | null {
   if (bmr != null && cal < bmr) {
-    return 'This calorie goal is below your BMR — the energy your body needs at rest. A higher intake is usually safer.';
+    return 'That’s less than your body burns lying still. Eating a bit more is usually safer.';
   }
   if (cal < MIN_SAFE_CALORIES) {
-    return `This calorie goal is under ${MIN_SAFE_CALORIES} kcal/day, which is very low. Consider a smaller deficit.`;
+    return `Under ${MIN_SAFE_CALORIES.toLocaleString()} calories a day is very low. Try a slower pace.`;
   }
   return null;
 }

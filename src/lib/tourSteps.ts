@@ -1,8 +1,3 @@
-import {
-  Sparkles, Compass, Plus, LayoutDashboard, UtensilsCrossed, Flame, Dumbbell, Trophy,
-  HeartPulse, Scale, BarChart2, Settings, Target, ScanLine, Search, Ruler, Bell, ShieldCheck,
-  type LucideIcon,
-} from 'lucide-react-native';
 import type { SectionKey } from '@/navigation/config';
 
 /**
@@ -20,7 +15,6 @@ export interface TourStep {
   section: SectionKey;
   subTab?: string;
   scroll?: number;
-  icon: LucideIcon;
   title: string;
   body: string;
   /** Shown only in the Advanced tour (and in this page's own replay). */
@@ -30,7 +24,6 @@ export interface TourStep {
 export interface TourPage {
   key: string;
   label: string;
-  icon: LucideIcon;
   steps: TourStep[];
 }
 
@@ -41,153 +34,53 @@ export type TourTier = 'basic' | 'advanced';
 
 export const TOUR_PAGES: TourPage[] = [
   {
-    key: 'welcome', label: 'Getting started', icon: Sparkles,
+    key: 'welcome', label: 'Getting around',
     steps: [
-      {
-        section: 'dashboard', subTab: 'overview', icon: Sparkles,
-        title: 'Welcome to Hale',
-        body: "A quick tour of what's here. Skip anytime, and replay any part later from Settings → Help.",
-      },
-      {
-        section: 'dashboard', subTab: 'overview', icon: Compass,
-        title: 'Getting around',
-        body: 'Tap the title up top to switch sections (Dashboard, Food, Workout, Health, Settings). The bottom bar switches the sub-tabs within a section.',
-      },
-      {
-        section: 'dashboard', subTab: 'overview', icon: Plus,
-        title: 'Quick add',
-        body: 'The + in the bottom bar is your fast lane — log food, log your weight, or start a workout from anywhere.',
-      },
+      { section: 'dashboard', subTab: 'overview', title: 'This is Today', body: 'What’s left to eat, your meals, and what to train next. Each meal is a block that grows with its calories.' },
+      { section: 'dashboard', subTab: 'overview', title: 'Four places', body: 'Today, Food, Train and Body live at the bottom. The words under the title switch between each one’s pages.' },
+      { section: 'dashboard', subTab: 'overview', title: 'The plus button', body: 'The quickest way to log food, weigh in or start a workout, wherever you are.' },
     ],
   },
   {
-    key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard,
+    key: 'dashboard', label: 'Today',
     steps: [
-      {
-        section: 'dashboard', subTab: 'overview', scroll: 360, icon: LayoutDashboard,
-        title: 'Your day at a glance',
-        body: 'Calories & macros up top, then your week, weight trend and recent workouts as you scroll.',
-      },
-      {
-        section: 'dashboard', subTab: 'overview', icon: Target, advanced: true,
-        title: 'Goals in one place',
-        body: 'The gear (top-right) opens your goals — calories, macros, a weight or body-fat target, and your TDEE/maintenance — all together.',
-      },
-      {
-        section: 'dashboard', subTab: 'reports', scroll: 280, icon: BarChart2, advanced: true,
-        title: 'Reports',
-        body: 'A cross-domain digest. Pick any week, month, year or custom range and scroll for nutrition, training and body trends.',
-      },
+      { section: 'dashboard', subTab: 'overview', title: 'Set your goals', body: 'The target at the top holds everything you’re aiming for: weight, calories, macros and workouts a week.', advanced: true },
+      { section: 'dashboard', subTab: 'reports', title: 'The bigger picture', body: 'Stats puts food, training and weight side by side for any week, month or year.', advanced: true },
     ],
   },
   {
-    key: 'food', label: 'Food', icon: UtensilsCrossed,
+    key: 'food', label: 'Food',
     steps: [
-      {
-        section: 'food', subTab: 'today', icon: UtensilsCrossed,
-        title: 'Food',
-        body: "The calorie ring and macro bars track today against your targets. Workout burn is added back in once you've enabled it.",
-      },
-      {
-        section: 'food', subTab: 'today', scroll: 330, icon: Flame,
-        title: 'Logging meals',
-        body: 'Tap + on a meal to add by search or barcode. Swipe a row to remove it.',
-      },
-      {
-        section: 'food', subTab: 'today', icon: ScanLine, advanced: true,
-        title: 'Scan a label',
-        body: "Adding a custom food? Snap its nutrition label and Hale reads the numbers off it for you.",
-      },
-      {
-        section: 'food', subTab: 'recipes', icon: UtensilsCrossed, advanced: true,
-        title: 'Recipes',
-        body: 'Build a recipe once, then log the whole thing — or a single serving — in a tap.',
-      },
-      {
-        section: 'food', subTab: 'search', icon: Search, advanced: true,
-        title: 'Search & favorites',
-        body: 'Search the Open Food Facts database, scan barcodes, and star foods you eat often for one-tap logging.',
-      },
-      {
-        section: 'food', subTab: 'trends', scroll: 120, icon: BarChart2, advanced: true,
-        title: 'Nutrition trends',
-        body: 'Calories and macros over any window — and add custom nutrient goals like fiber or sodium.',
-      },
+      { section: 'food', subTab: 'today', title: 'Log a meal', body: 'Tap a meal to add to it by search or barcode. Swipe a food left to remove it.' },
+      { section: 'food', subTab: 'today', title: 'Let the camera do it', body: 'Making a new food? Take a photo of the label and the numbers fill in. With AI switched on, it can guess a whole plate.', advanced: true },
+      { section: 'food', subTab: 'recipes', title: 'Cook once, log in a tap', body: 'Put a recipe together, then log a serving whenever you eat it. Whole meals can be saved the same way.', advanced: true },
+      { section: 'food', subTab: 'search', title: 'Your regulars', body: 'Star the foods you eat often and they stay at hand.', advanced: true },
+      { section: 'food', subTab: 'trends', title: 'How it’s going', body: 'Calories and macros over time, plus any nutrient you want to watch.', advanced: true },
     ],
   },
   {
-    key: 'workout', label: 'Workout', icon: Dumbbell,
+    key: 'workout', label: 'Train',
     steps: [
-      {
-        section: 'workout', subTab: 'library', icon: Dumbbell,
-        title: 'Workouts',
-        body: 'Start from a template or routine, or go empty. During a session you log sets with rest timers and ghost values from last time.',
-      },
-      {
-        section: 'workout', subTab: 'history', icon: Trophy,
-        title: 'History & PRs',
-        body: 'Finished workouts land here with a calendar and per-session summaries — and new personal bests are flagged automatically.',
-      },
-      {
-        section: 'workout', subTab: 'exercises', icon: Dumbbell, advanced: true,
-        title: 'Exercise library',
-        body: '~440 exercises with animated demos. Long-press one in a picker to peek its details before adding it.',
-      },
-      {
-        section: 'workout', subTab: 'stats', scroll: 120, icon: BarChart2, advanced: true,
-        title: 'Training stats',
-        body: 'Volume, frequency, muscle balance and PR history over any date range.',
-      },
+      { section: 'workout', subTab: 'library', title: 'Pick a workout', body: 'Start one of yours, take a ready-made one, or begin with an empty page. Last time’s numbers are waiting, and rest starts by itself.' },
+      { section: 'workout', subTab: 'exercises', title: 'See how it’s done', body: 'Every exercise has a 3D demo you can turn around, with the muscles it works lit up.' },
+      { section: 'workout', subTab: 'history', title: 'What you’ve done', body: 'Every workout ends up here. New personal bests are marked for you.', advanced: true },
+      { section: 'workout', subTab: 'stats', title: 'Is it adding up?', body: 'Weight lifted, sets per muscle and records, over any stretch of time.', advanced: true },
     ],
   },
   {
-    key: 'health', label: 'Health', icon: HeartPulse,
+    key: 'health', label: 'Body',
     steps: [
-      {
-        section: 'health', subTab: 'weight', icon: HeartPulse,
-        title: 'Health',
-        body: 'Log weigh-ins and watch the trend, pace and goal ETA. Body measurements (including the Renpho tape) are a tap away.',
-      },
-      {
-        section: 'health', subTab: 'body', icon: Scale,
-        title: 'Body composition',
-        body: 'Body-fat %, lean & fat mass, BMI and FFMI — estimated from your weigh-ins, a DEXA baseline, or the U.S. Navy tape method.',
-      },
-      {
-        section: 'health', subTab: 'measure', icon: Ruler, advanced: true,
-        title: 'Measurements & tape',
-        body: 'Track waist, arms and more with a body-diagram guide — or connect a Renpho Bluetooth tape to log them automatically.',
-      },
-      {
-        section: 'health', subTab: 'body', icon: Target, advanced: true,
-        title: 'DEXA & body-fat goals',
-        body: 'Log a DEXA scan for a true 3-compartment breakdown, and set a target body-fat % — Hale shows the weight that gets you there.',
-      },
-      {
-        section: 'health', subTab: 'trends', scroll: 120, icon: BarChart2, advanced: true,
-        title: 'Health trends',
-        body: 'Body-fat and per-site measurement trends over any window.',
-      },
+      { section: 'health', subTab: 'weight', title: 'Weigh in', body: 'The thick line is your real trend, without the daily ups and downs. The dotted part is where you’re heading.' },
+      { section: 'health', subTab: 'measure', title: 'Get the tape out', body: 'Tap a ring on the figure to log that spot. A Renpho Bluetooth tape fills it in for you.' },
+      { section: 'health', subTab: 'body', title: 'What you’re made of', body: 'Body fat, muscle and more, from a DEXA scan, calipers or just a tape measure.', advanced: true },
+      { section: 'health', subTab: 'trends', title: 'Slow changes', body: 'Weight, body fat and every measurement over months.', advanced: true },
     ],
   },
   {
-    key: 'settings', label: 'Settings', icon: Settings,
+    key: 'settings', label: 'Settings',
     steps: [
-      {
-        section: 'settings', icon: Settings,
-        title: 'Make it yours',
-        body: 'Set goals, profile, themes and motion in Settings — and replay this tour anytime from the Help card.',
-      },
-      {
-        section: 'settings', icon: Bell, advanced: true,
-        title: 'Reminders',
-        body: 'Schedule weigh-in, meal or workout reminders → local notifications plus dashboard banners.',
-      },
-      {
-        section: 'settings', icon: ShieldCheck, advanced: true,
-        title: 'Private & yours',
-        body: 'Everything stays on your device. Export a backup or wipe your data anytime — no account, no cloud required.',
-      },
+      { section: 'settings', title: 'Make it yours', body: 'Your photo at the top opens Settings: colors, units, reminders, and this tour again.' },
+      { section: 'settings', title: 'Keep a backup', body: 'Everything lives on this phone. Save a backup file now and then, under Your data.', advanced: true },
     ],
   },
 ];

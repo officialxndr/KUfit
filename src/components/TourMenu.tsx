@@ -1,11 +1,11 @@
-import { Modal, View, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { X, Zap, Compass, ChevronRight } from 'lucide-react-native';
+import { View } from 'react-native';
 
-import { FsText } from '@/components/ui';
+import { BottomSheet } from '@/components/BottomSheet';
+import { Button, Chip, FsText, SectionHeader } from '@/components/ui';
 import { useTourStore } from '@/stores/tourStore';
-import { TOUR_PAGES, tourStepsFor, BASIC_STEP_COUNT, ADVANCED_STEP_COUNT } from '@/lib/tourSteps';
+import { TOUR_PAGES, BASIC_STEP_COUNT, ADVANCED_STEP_COUNT } from '@/lib/tourSteps';
 import { haptic } from '@/lib/haptics';
-import { colors, radius, space, themedStyles, tint } from '@/theme/tokens';
+import { colors, space } from '@/theme/tokens';
 
 /**
  * The tour chooser. Lets the user pick a **Basic** (essentials) or **Advanced** (every
@@ -21,76 +21,23 @@ export function TourMenu() {
   const run = (tier: 'basic' | 'advanced', pageKey?: string) => { haptic.tap(); startTour(tier, pageKey); };
 
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
-      <Pressable style={styles.backdrop} onPress={close}>
-        <Pressable style={styles.card} onPress={(e) => e.stopPropagation()}>
-          <View style={styles.header}>
-            <FsText variant="h2">Take a tour</FsText>
-            <Pressable onPress={close} hitSlop={10}><X color={colors.text} size={24} /></Pressable>
+    <BottomSheet visible={open} onClose={close}>
+      <FsText variant="display">Want a look around?</FsText>
+      <FsText variant="body" style={{ color: colors.muted, marginTop: space[1], marginBottom: space[4] }}>
+        A walk through the real screens. Leave whenever you like.
+      </FsText>
+      <Button title={`Quick tour, ${BASIC_STEP_COUNT} stops`} onPress={() => run('basic')} />
+      <Button title={`Show me everything, ${ADVANCED_STEP_COUNT} stops`} variant="soft" onPress={() => run('advanced')} style={{ marginTop: space[2], backgroundColor: colors.surfaceHigh }} />
+      {showPages ? (
+        <View style={{ marginTop: space[5] }}>
+          <SectionHeader title="Just one part" />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+            {TOUR_PAGES.map((p) => <Chip key={p.key} label={p.label} onPress={() => run('advanced', p.key)} />)}
           </View>
-          <FsText variant="caption" style={{ marginBottom: space[3] }}>
-            A guided walkthrough on the real screens. Skip or step back anytime.
-          </FsText>
-
-          <ScrollView style={{ maxHeight: 460 }} showsVerticalScrollIndicator={false}>
-            <Pressable style={styles.tier} onPress={() => run('basic')}>
-              <View style={styles.tierIcon}><Compass color={colors.primary} size={20} /></View>
-              <View style={{ flex: 1 }}>
-                <FsText variant="cardTitle">Basic tour</FsText>
-                <FsText variant="caption">The essentials to get going · {BASIC_STEP_COUNT} steps</FsText>
-              </View>
-              <ChevronRight color={colors.muted} size={20} />
-            </Pressable>
-
-            <Pressable style={styles.tier} onPress={() => run('advanced')}>
-              <View style={styles.tierIcon}><Zap color={colors.primary} size={20} /></View>
-              <View style={{ flex: 1 }}>
-                <FsText variant="cardTitle">Advanced tour</FsText>
-                <FsText variant="caption">Every feature, across all sections · {ADVANCED_STEP_COUNT} steps</FsText>
-              </View>
-              <ChevronRight color={colors.muted} size={20} />
-            </Pressable>
-
-            {showPages && (
-              <>
-                <FsText variant="overline" style={{ color: colors.muted, marginTop: space[3], marginBottom: space[2] }}>
-                  Or jump to a section
-                </FsText>
-                {TOUR_PAGES.map((p) => {
-                  const Icon = p.icon;
-                  const count = tourStepsFor('advanced', p.key).length;
-                  return (
-                    <Pressable key={p.key} style={styles.pageRow} onPress={() => run('advanced', p.key)}>
-                      <Icon color={colors.text} size={18} />
-                      <FsText variant="bodyMedium" style={{ flex: 1 }}>{p.label}</FsText>
-                      <FsText variant="caption" style={{ marginRight: space[2] }}>{count}</FsText>
-                      <ChevronRight color={colors.muted} size={18} />
-                    </Pressable>
-                  );
-                })}
-              </>
-            )}
-          </ScrollView>
-        </Pressable>
-      </Pressable>
-    </Modal>
+        </View>
+      ) : (
+        <Button title="No thanks" variant="ghost" onPress={close} style={{ marginTop: space[1] }} />
+      )}
+    </BottomSheet>
   );
 }
-
-const styles = themedStyles(() => StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: space[4] },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4], borderWidth: 1, borderColor: colors.border },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space[2] },
-  tier: {
-    flexDirection: 'row', alignItems: 'center', gap: space[3],
-    backgroundColor: colors.surfaceHigh, borderRadius: radius.md, padding: space[3], marginBottom: space[2],
-  },
-  tierIcon: {
-    width: 40, height: 40, borderRadius: radius.full,
-    backgroundColor: tint(0.12), alignItems: 'center', justifyContent: 'center',
-  },
-  pageRow: {
-    flexDirection: 'row', alignItems: 'center', gap: space[3],
-    paddingVertical: space[3], borderBottomWidth: 1, borderBottomColor: colors.border,
-  },
-}));

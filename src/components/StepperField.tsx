@@ -3,7 +3,7 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import { TextInput } from '@/components/ui/Text';
 import { Plus, Minus } from 'lucide-react-native';
 
-import { FsText } from '@/components/ui';
+import { FsText, IconButton } from '@/components/ui';
 import { colors, radius, space, themedStyles } from '@/theme/tokens';
 
 /**
@@ -19,6 +19,8 @@ export function StepperField({
   max = 100000,
   unit,
   decimals = 0,
+  big,
+  note,
 }: {
   value: number;
   onCommit: (n: number) => void;
@@ -28,6 +30,9 @@ export function StepperField({
   unit?: string;
   /** Decimal places to show and keep. */
   decimals?: number;
+  /** The main number on a page: giant, buttons at the edges, `note` underneath. */
+  big?: boolean;
+  note?: string;
 }) {
   const shown = String(Number(value.toFixed(decimals)));
   const [text, setText] = useState(shown);
@@ -42,6 +47,33 @@ export function StepperField({
     setText(String(clamp(n)));
   };
   const bump = (d: number) => onCommit(clamp(value + d));
+
+  if (big) {
+    return (
+      <View style={{ alignItems: 'center' }}>
+        <View style={styles.bigRow}>
+          <IconButton icon={Minus} label="Less" size={56} onPress={() => bump(-step)} />
+          <View style={styles.bigValue}>
+            <TextInput
+              value={text}
+              onChangeText={setText}
+              onEndEditing={commit}
+              onBlur={commit}
+              onSubmitEditing={commit}
+              keyboardType={decimals ? 'decimal-pad' : 'number-pad'}
+              selectTextOnFocus
+              returnKeyType="done"
+              accessibilityLabel={note ?? unit}
+              style={[styles.bigInput, { width: Math.max(text.length, 1) * 39 + 12 }]}
+            />
+            {!!unit && <FsText variant="h2" style={{ color: colors.muted }}>{unit}</FsText>}
+          </View>
+          <IconButton icon={Plus} label="More" size={56} onPress={() => bump(step)} />
+        </View>
+        {!!note && <FsText variant="body" style={{ color: colors.muted, textAlign: 'center' }}>{note}</FsText>}
+      </View>
+    );
+  }
 
   return (
     <View style={styles.row}>
@@ -70,6 +102,9 @@ export function StepperField({
 }
 
 const styles = themedStyles(() => StyleSheet.create({
+  bigRow: { flexDirection: 'row', alignItems: 'center', width: '100%' },
+  bigValue: { flex: 1, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 4 },
+  bigInput: { color: colors.text, fontSize: 68, fontWeight: '300', textAlign: 'center', paddingVertical: 0, paddingHorizontal: 0, flexShrink: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   btn: {
     width: 38,

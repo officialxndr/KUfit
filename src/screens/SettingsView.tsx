@@ -13,7 +13,6 @@ import { openSupportFlow } from '@/lib/iap';
 import { ageFromBirthDate } from '@/lib/targets';
 import { cmToFeetInches } from '@/lib/units';
 import { useDevStore } from '@/stores/devStore';
-import { useNavStore } from '@/stores/navStore';
 import { useRemindersStore } from '@/stores/remindersStore';
 import { useServerStore } from '@/stores/serverStore';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -36,7 +35,6 @@ export function SettingsView() {
   const router = useRouter();
   const profile = useSettingsStore((s) => s.profile);
   const setProfile = useSettingsStore((s) => s.setProfile);
-  const setSection = useNavStore((s) => s.setSection);
   const preset = useThemeStore((s) => s.preset);
   const accent = useThemeStore((s) => s.accent);
   const reminders = useRemindersStore((s) => s.reminders);
@@ -55,7 +53,7 @@ export function SettingsView() {
     {
       title: 'Tracking',
       items: [
-        { key: 'goals', title: 'Goals', words: 'goals goal weight target calorie calories macro macros protein carbs fat phase tdee maintenance activity level', open: () => setSection('dashboard', 'goals') },
+        { key: 'goals', title: 'Goals', words: 'goals goal weight target calorie calories macro macros protein carbs fat phase tdee maintenance activity level', open: () => router.push('/goals') },
         { key: 'health', title: healthPlatformLabel, value: health.isAvailable() ? onOff(profile.healthWeightSync) : undefined, words: 'health apple healthkit health connect steps active calories watch import weight burned', open: go('health') },
         { key: 'bodyfat', title: 'Body fat', value: profile.navyBodyFatEnabled ? 'Tape estimate on' : 'Measured only', words: 'body composition fat navy estimate dexa lean mass percentage tape measurement', open: go('bodyfat') },
         { key: 'water', title: 'Water', value: onOff(profile.trackWater), words: 'water hydration drink fluid glass bottle daily goal ml oz track', open: go('water') },

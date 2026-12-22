@@ -37,7 +37,6 @@ import { HealthTrends } from '@/screens/HealthTrends';
 import { HealthBody } from '@/screens/HealthBody';
 import { HealthMeasure } from '@/screens/HealthMeasure';
 import { SettingsView } from '@/screens/SettingsView';
-import { GoalsEditorModal } from '@/components/GoalsEditor';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { registerMainScroll, emitMainScrollNearEnd } from '@/lib/appScroll';
 import { todayLocal } from '@/lib/date';
@@ -60,7 +59,6 @@ export function AppShell() {
   // Remount the shell when the theme changes so every style/colour recomputes.
   const themeVersion = useThemeStore((s) => s.version);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [goalsOpen, setGoalsOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   // Expose the main scroll so the feature tour can scroll a section into view.
@@ -182,7 +180,7 @@ export function AppShell() {
         onTab={setSubTab}
         onOpenProfile={() => setSection('settings')}
         onBack={() => setSection(cameFrom.current)}
-        rightAction={section !== 'settings' ? { icon: Target, onPress: () => setGoalsOpen(true), label: 'Goals' } : undefined}
+        rightAction={section !== 'settings' ? { icon: Target, onPress: () => router.push({ pathname: '/goals', params: { tab: section === 'food' ? 'food' : section === 'workout' ? 'training' : 'weight' } }), label: 'Goals' } : undefined}
       />
 
       <ScrollView
@@ -215,8 +213,6 @@ export function AppShell() {
         onAction={handleFabAction}
         onClose={() => setSheetOpen(false)}
       />
-
-      <GoalsEditorModal visible={goalsOpen} onClose={() => setGoalsOpen(false)} focusSection={section} />
 
       <FeatureTour />
       <TourMenu />

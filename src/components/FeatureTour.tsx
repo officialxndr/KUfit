@@ -10,7 +10,7 @@ import { scrollMainTo } from '@/lib/appScroll';
 import { useMotion } from '@/lib/useMotion';
 import { DURATION, EASE } from '@/theme/motion';
 import { haptic } from '@/lib/haptics';
-import { colors, radius, space, shadow, themedStyles, tint } from '@/theme/tokens';
+import { colors, space, shadow, themedStyles } from '@/theme/tokens';
 
 /**
  * The guided feature tour overlay. Rendered once at the top of `AppShell`; shows
@@ -44,7 +44,6 @@ export function FeatureTour() {
   if (!active || steps.length === 0) return null;
 
   const s = steps[step];
-  const Icon = s.icon;
   const isLast = step === steps.length - 1;
   const finish = () => {
     useTourStore.getState().stop();
@@ -58,31 +57,19 @@ export function FeatureTour() {
 
       <View style={[styles.cardWrap, { bottom: insets.bottom + 70 }]} pointerEvents="box-none">
         <Animated.View entering={animate ? SlideInDown.duration(DURATION.base).easing(EASE.standard) : undefined} style={styles.card}>
-          <Animated.View key={step} entering={animate ? FadeIn.duration(DURATION.base) : undefined}>
-            <View style={styles.iconWrap}><Icon color={colors.primary} size={22} /></View>
-            <FsText variant="h2" style={{ marginTop: space[3] }}>{s.title}</FsText>
-            <FsText variant="body" style={{ marginTop: space[2], color: colors.muted, lineHeight: 20 }}>{s.body}</FsText>
-          </Animated.View>
-
-          {/* Page label + progress bar — scales to long (Advanced) tours where a dot row wouldn't. */}
-          <View style={styles.progress}>
-            <View style={styles.progressHead}>
-              <FsText variant="overline" style={{ color: colors.primary }}>{s.page}</FsText>
-              <FsText variant="caption">{step + 1} / {steps.length}</FsText>
-            </View>
-            <View style={styles.track}>
-              <View style={[styles.fill, { width: `${((step + 1) / steps.length) * 100}%` }]} />
-            </View>
+          <View style={styles.bars}>
+            {steps.map((_, i) => <View key={i} style={[styles.bar, i <= step && { backgroundColor: colors.primary }]} />)}
           </View>
-
+          <Animated.View key={step} entering={animate ? FadeIn.duration(DURATION.base) : undefined}>
+            <FsText variant="caption">{s.page}</FsText>
+            <FsText variant="h1" style={{ marginTop: 2 }}>{s.title}</FsText>
+            <FsText variant="body" style={{ marginTop: space[1], color: colors.muted }}>{s.body}</FsText>
+          </Animated.View>
           <View style={styles.actions}>
-            <Pressable onPress={() => { haptic.tap(); finish(); }} hitSlop={10}>
-              <FsText variant="bodyMedium" style={{ color: colors.muted }}>Skip</FsText>
-            </Pressable>
-            <View style={{ flexDirection: 'row', gap: space[2] }}>
-              {step > 0 && <Button title="Back" variant="ghost" onPress={() => { haptic.tap(); back(); }} />}
-              <Button title={isLast ? 'Done' : 'Next'} onPress={() => { haptic.tap(); isLast ? finish() : next(); }} />
-            </View>
+            <Button small title={isLast ? 'Close' : 'Skip'} variant="ghost" onPress={() => { haptic.tap(); finish(); }} />
+            <View style={{ flex: 1 }} />
+            {step > 0 && <Button small title="Back" variant="soft" onPress={() => { haptic.tap(); back(); }} style={{ backgroundColor: colors.border }} />}
+            <Button small title={isLast ? 'Done' : 'Next'} onPress={() => { haptic.tap(); if (isLast) finish(); else next(); }} />
           </View>
         </Animated.View>
       </View>
@@ -91,22 +78,9 @@ export function FeatureTour() {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  cardWrap: { position: 'absolute', left: space[4], right: space[4], alignItems: 'stretch' },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: space[4],
-    ...shadow.pop,
-  },
-  iconWrap: {
-    width: 44, height: 44, borderRadius: radius.full,
-    backgroundColor: tint(0.12), alignItems: 'center', justifyContent: 'center',
-  },
-  progress: { marginTop: space[4], marginBottom: space[4] },
-  progressHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-  track: { height: 4, borderRadius: radius.full, backgroundColor: colors.border, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: radius.full, backgroundColor: colors.primary },
-  actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  cardWrap: { position: 'absolute', left: space[3], right: space[3], alignItems: 'center' },
+  card: { width: '100%', maxWidth: 480, backgroundColor: colors.surfaceHigh, borderRadius: 28, padding: 20, ...shadow.pop },
+  bars: { flexDirection: 'row', gap: 4, marginBottom: space[4] },
+  bar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.border },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: space[2], marginTop: space[4] },
 }));

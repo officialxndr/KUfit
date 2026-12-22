@@ -17,7 +17,7 @@ import { useSettingsStore } from '@/stores/settingsStore';
 import { useNavStore } from '@/stores/navStore';
 import { toDisplay, toKg, formatWeight, UNIT_LABELS } from '@/lib/units';
 import { CHART, EASE } from '@/theme/motion';
-import { colors, radius, space, tintBg, themedStyles } from '@/theme/tokens';
+import { colors, radius, space, themedStyles } from '@/theme/tokens';
 import type { UnitSystem } from '@/types';
 import { todayLocal } from '@/lib/date';
 
@@ -67,8 +67,8 @@ export function MilestoneProgressCard({ compact = false }: { compact?: boolean }
         </View>
         <FsText variant="caption" style={{ marginTop: space[2] }}>
           {noGoal
-            ? 'Set a goal weight (the target icon up top) to see milestones on the way there.'
-            : 'Log at least two weigh-ins to project your milestones.'}
+            ? 'Set a goal weight with the target button up top to see the steps on the way.'
+            : 'Weigh in twice and this shows when you’ll hit each step.'}
         </FsText>
       </Card>
     );
@@ -168,10 +168,10 @@ export function MilestoneProgressCard({ compact = false }: { compact?: boolean }
 
   // ── Full (Weight tab) ──
   const basisItems = [
-    { key: 'phase', label: 'Goal phase start' },
-    { key: 'earliest', label: 'Earliest log' },
+    { key: 'phase', label: 'Start of this phase' },
+    { key: 'earliest', label: 'First weigh-in' },
     { key: 'peak', label: direction === 'lose' ? 'Highest weight' : 'Lowest weight' },
-    { key: 'custom', label: 'Custom…' },
+    { key: 'custom', label: 'My own' },
   ];
   const basisLabel = basisItems.find((i) => i.key === profile.milestoneStartBasis)?.label ?? 'Start';
 
@@ -205,7 +205,7 @@ export function MilestoneProgressCard({ compact = false }: { compact?: boolean }
         railValue: Math.round(wDisp * 10) / 10 as number | null,
         fraction: posOf(wDisp) as number | null,
         reached,
-        primary: c.label ? `${c.label} · ${showW(wDisp)}` : showW(wDisp),
+        primary: c.label ? `${c.label}, ${showW(wDisp)}` : showW(wDisp),
         secondary: reached ? (eta ? `Reached ${shortDate(eta)}` : 'Reached') : eta ? fmtDate(eta) : 'No trend yet',
       };
     }
@@ -219,8 +219,8 @@ export function MilestoneProgressCard({ compact = false }: { compact?: boolean }
       railValue: projected != null ? Math.round(projected * 10) / 10 : null,
       fraction: projected != null ? posOf(projected) : null,
       reached: false,
-      primary: c.label ? `${c.label} · ${shortDate(d)}` : fmtDate(d),
-      secondary: past ? 'Past date' : projected != null ? `~${showW(projected)}` : 'No trend yet',
+      primary: c.label ? `${c.label}, ${shortDate(d)}` : fmtDate(d),
+      secondary: past ? 'Already passed' : projected != null ? `About ${showW(projected)}` : 'No trend yet',
     };
   });
 
@@ -292,8 +292,8 @@ export function MilestoneProgressCard({ compact = false }: { compact?: boolean }
       {activeRate != null && Math.abs(activeRate) >= 0.05 && (
         <FsText variant="caption" style={{ marginTop: space[2] }}>
           {byGoalDate
-            ? `${activeRate < 0 ? 'Lose' : 'Gain'} ~${fmtVal(Math.round(Math.abs(activeRate) * 10) / 10)} ${label}a week to hit ${stats.goalTargetDate}`
-            : `${activeRate < 0 ? 'Losing' : 'Gaining'} ~${fmtVal(Math.round(Math.abs(activeRate) * 10) / 10)} ${label}a week`}
+            ? `${activeRate < 0 ? 'Losing' : 'Gaining'} about ${fmtVal(Math.round(Math.abs(activeRate) * 10) / 10)} ${label} a week gets you there by ${stats.goalTargetDate}`
+            : `${activeRate < 0 ? 'Losing' : 'Gaining'} about ${fmtVal(Math.round(Math.abs(activeRate) * 10) / 10)} ${label} a week`}
         </FsText>
       )}
 
@@ -321,14 +321,14 @@ export function MilestoneProgressCard({ compact = false }: { compact?: boolean }
             ? (m.isGoal ? 'Reached' : reachedAt ? fmtDate(reachedAt) : 'Reached')
             : m.etaDate
               ? `${fmtDate(m.etaDate)}${m.weeksAway != null ? `, ${Math.max(1, Math.round(m.weeksAway))} wk` : ''}`
-              : '—';
+              : '–';
           return (
             <View key={`${m.value}-${i}`} style={[styles.row, m.isGoal && styles.goalRow]}>
               <View style={styles.rowLeft}>
                 {m.reached
                   ? <Check color={colors.success} size={14} />
                   : <View style={[styles.dot, m.isGoal && { backgroundColor: colors.primary }]} />}
-                <FsText variant="bodyMedium" style={m.isGoal ? { color: colors.primary, fontWeight: '700' } : undefined}>
+                <FsText variant="bodyMedium" style={m.isGoal ? { color: colors.primary } : undefined}>
                   {fmtVal(m.value)} {label}{m.isGoal ? ' goal' : ''}
                 </FsText>
               </View>
@@ -350,15 +350,8 @@ export function MilestoneProgressCard({ compact = false }: { compact?: boolean }
       {/* Custom milestones — user-set target weights + dates/events */}
       <View style={{ marginTop: space[4] }}>
         <View style={styles.headRow}>
-          <FsText variant="cardTitle" style={{ fontSize: 15 }}>Your milestones</FsText>
-          <Pressable
-            onPress={() => router.push('/custom-milestone')}
-            hitSlop={8}
-            style={{ marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 4 }}
-          >
-            <Plus color={colors.primary} size={16} />
-            <FsText variant="caption" style={{ color: colors.primary, fontWeight: '600' }}>Add</FsText>
-          </Pressable>
+          <FsText variant="cardTitle">Your own</FsText>
+          <Button small variant="soft" icon={Plus} title="Add" onPress={() => router.push('/custom-milestone')} style={{ marginLeft: 'auto', backgroundColor: colors.surfaceHigh }} />
         </View>
         {customs.length === 0 ? (
           <FsText variant="caption" style={{ color: colors.muted, marginTop: space[2] }}>
@@ -368,7 +361,7 @@ export function MilestoneProgressCard({ compact = false }: { compact?: boolean }
           customs.map((c) => (
             <Pressable key={c.id} onPress={() => router.push(`/custom-milestone?id=${c.id}`)} style={styles.row}>
               <View style={styles.rowLeft}>
-                <View style={[styles.dot, { backgroundColor: colors.warning, borderColor: colors.warning }]} />
+                <View style={[styles.dot, { backgroundColor: colors.text, borderColor: colors.text }]} />
                 <FsText variant="bodyMedium">{c.primary}</FsText>
               </View>
               <FsText variant="caption" style={{ color: c.reached ? colors.success : colors.muted }}>{c.secondary}</FsText>
@@ -521,7 +514,7 @@ function MarkerRail({ items }: { items: { value: number; fraction: number; tone:
   return (
     <View style={styles.rail} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {items.map((m, i) => {
-        const color = m.tone === 'goal' ? colors.primary : m.tone === 'reached' ? colors.success : m.tone === 'custom' ? colors.warning : colors.muted;
+        const color = m.tone === 'goal' ? colors.primary : m.tone === 'reached' ? colors.success : m.tone === 'custom' ? colors.text : colors.muted;
         // Clamp the end markers to the edges so their labels don't clip off the card.
         const pos = m.fraction <= 0.001
           ? { left: 0, alignItems: 'flex-start' as const }
@@ -555,7 +548,7 @@ const styles = themedStyles(() => StyleSheet.create({
   scrubTip: { position: 'absolute', left: 0, bottom: 22, width: 110, alignItems: 'center' },
   scrubTipBubble: {
     backgroundColor: colors.surfaceHigh, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 4,
-    alignItems: 'center', borderWidth: 1, borderColor: colors.border,
+    alignItems: 'center',
   },
   endLabels: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
   rail: { position: 'relative', height: 28, marginTop: 5 },
@@ -566,7 +559,7 @@ const styles = themedStyles(() => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingVertical: space[2], borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border,
   },
-  goalRow: { borderBottomWidth: 0, backgroundColor: tintBg.primary, borderRadius: radius.sm, paddingHorizontal: space[3], marginTop: 4 },
+  goalRow: { borderBottomWidth: 0 },
   rowLeft: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   dot: { width: 8, height: 8, borderRadius: 4, borderWidth: 1.5, borderColor: colors.muted },
 }));

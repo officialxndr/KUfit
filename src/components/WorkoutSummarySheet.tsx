@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, Modal } from 'react-native';
-import { TextInput } from '@/components/ui/Text';
-import { X, Pencil, Plus } from 'lucide-react-native';
+import { View, StyleSheet, Pressable, ScrollView } from 'react-native';
+import { Pencil, Plus } from 'lucide-react-native';
 
-import { FsText, Card, Badge, Button } from '@/components/ui';
+import { FsText, Badge, Button } from '@/components/ui';
+import { NumberTile } from '@/components/ui/form';
 import { BottomSheet } from '@/components/BottomSheet';
 import { WorkoutSummaryBody } from '@/components/WorkoutSummaryBody';
 import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
 import { formatWeight, toDisplay, toKg, UNIT_LABELS } from '@/lib/units';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, space, themedStyles } from '@/theme/tokens';
 import type { UnitSystem, WorkoutSession, SessionExercise } from '@/types';
 
 type EditTarget = { setId: string; weight: string; reps: string; deleteIds: string[] | null };
@@ -51,7 +51,7 @@ export function WorkoutSummarySheet({ session, unit, onClose, onEdited }: {
   };
   const saveEdit = () => {
     if (!target) return;
-    const w = parseFloat(target.weight);
+    const w = parseFloat(target.weight.replace(',', '.'));
     const r = parseInt(target.reps, 10);
     workoutRepo.updateSet(target.setId, {
       weightKg: Number.isFinite(w) && w >= 0 ? toKg(w, unit) : undefined,
@@ -79,15 +79,12 @@ export function WorkoutSummarySheet({ session, unit, onClose, onEdited }: {
         <>
           <View style={styles.head}>
             <View style={{ flex: 1 }}>
-              <FsText variant="h2" numberOfLines={1}>{s.name}</FsText>
-              <FsText variant="caption">
-                {new Date(s.startedAt).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
+              <FsText variant="h1" numberOfLines={2}>{s.name}</FsText>
+              <FsText variant="body" style={{ color: colors.muted }}>
+                {new Date(s.startedAt).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}
               </FsText>
             </View>
-            <Pressable onPress={() => setEditing((v) => !v)} hitSlop={10} style={{ marginRight: space[3] }}>
-              <FsText variant="bodyMedium" style={{ color: colors.primary }}>{editing ? 'Done' : 'Edit'}</FsText>
-            </Pressable>
-            <Pressable onPress={close} hitSlop={10}><X color={colors.text} size={24} /></Pressable>
+            <Button small variant={editing ? 'primary' : 'soft'} title={editing ? 'Done' : 'Edit'} onPress={() => setEditing((v) => !v)} />
           </View>
 
           {/* One scroll region for the whole body: flexShrink lets it fill the sheet's capped
@@ -95,71 +92,41 @@ export function WorkoutSummarySheet({ session, unit, onClose, onEdited }: {
           <ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space[2] }}>
             <WorkoutSummaryBody session={s} />
 
-            <FsText variant="overline" style={{ marginTop: space[4], marginBottom: space[2] }}>Exercises</FsText>
             {s.exercises.map((e) => (
-              <Card key={e.id} style={{ marginBottom: space[2] }}>
-                <FsText variant="bodyMedium" style={{ marginBottom: space[1] }}>{e.exercise.name}</FsText>
+              <View key={e.id} style={{ marginTop: space[5] }}>
+                <FsText variant="cardTitle" style={{ marginBottom: space[1] }}>{e.exercise.name}</FsText>
                 {e.sets.map((st, i) => (
-                  editing ? (
-                    <Pressable key={st.id} style={styles.setRow} onPress={() => openEdit(e, st)}>
-                      <FsText variant="caption" style={{ width: 44 }}>Set {st.setNumber}{st.side ? ` ${st.side}` : ''}</FsText>
-                      <FsText variant="caption" style={{ flex: 1 }}>{formatWeight(st.weightKg, unit)} × {st.reps}</FsText>
-                      <Pencil color={colors.muted} size={14} />
-                    </Pressable>
-                  ) : (
-                    <View key={st.id} style={styles.setRow}>
-                      <FsText variant="caption" style={{ width: 44 }}>Set {st.setNumber}{st.side ? ` ${st.side}` : ''}</FsText>
-                      <FsText variant="caption" style={{ flex: 1 }}>{formatWeight(st.weightKg, unit)} × {st.reps}</FsText>
-                      {st.isPersonalBest && <Badge label="PR" tone="warning" />}
-                    </View>
-                  )
-                ))}
-                {editing && (
-                  <Pressable style={styles.addRow} onPress={() => addSet(e)} hitSlop={6}>
-                    <Plus color={colors.primary} size={14} />
-                    <FsText variant="caption" style={{ color: colors.primary }}>Add set</FsText>
+                  <Pressable key={st.id} disabled={!editing} style={[styles.setRow, i > 0 && styles.line]} onPress={() => openEdit(e, st)}>
+                    <FsText variant="body" style={{ width: 44, color: colors.muted }}>{st.setNumber}{st.side ?? ''}</FsText>
+                    <FsText variant="body" style={{ flex: 1 }}>{formatWeight(st.weightKg, unit)} × {st.reps}</FsText>
+                    {st.isPersonalBest && !editing && <Badge label="Best" tone="primary" />}
+                    {editing && <Pencil color={colors.muted} size={16} />}
                   </Pressable>
-                )}
-              </Card>
+                ))}
+                {editing && <Button small variant="soft" icon={Plus} title="Add a set" onPress={() => addSet(e)} style={{ alignSelf: 'flex-start', marginTop: space[2], backgroundColor: colors.surfaceHigh }} />}
+              </View>
             ))}
           </ScrollView>
         </>
       )}
 
-      {/* Edit-set editor */}
-      <Modal visible={!!target} transparent animationType="fade" onRequestClose={() => setTarget(null)}>
-        <Pressable style={styles.backdrop} onPress={() => setTarget(null)}>
-          <Pressable style={styles.editCard} onPress={(e) => e.stopPropagation()}>
-            <FsText variant="cardTitle" style={{ marginBottom: space[3] }}>Edit set</FsText>
-            <View style={{ flexDirection: 'row', gap: space[3] }}>
-              <View style={{ flex: 1, gap: 6 }}>
-                <FsText variant="caption">Weight ({UNIT_LABELS[unit].weight})</FsText>
-                <TextInput value={target?.weight ?? ''} onChangeText={(t) => setTarget((n) => (n ? { ...n, weight: t } : n))} keyboardType="decimal-pad" style={styles.numInput} />
-              </View>
-              <View style={{ flex: 1, gap: 6 }}>
-                <FsText variant="caption">Reps</FsText>
-                <TextInput value={target?.reps ?? ''} onChangeText={(t) => setTarget((n) => (n ? { ...n, reps: t } : n))} keyboardType="number-pad" style={styles.numInput} />
-              </View>
-            </View>
-            <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[3] }}>
-              {target?.deleteIds && <View style={{ flex: 1 }}><Button title={target.deleteIds.length > 1 ? 'Delete round' : 'Delete'} variant="ghost" onPress={removeSet} /></View>}
-              <View style={{ flex: 1 }}><Button title="Save" onPress={saveEdit} /></View>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <BottomSheet visible={!!target} onClose={() => setTarget(null)}>
+        <FsText variant="h1" style={{ marginBottom: space[4] }}>Fix this set</FsText>
+        <View style={{ flexDirection: 'row', gap: space[2] }}>
+          <NumberTile label="Weight" unit={UNIT_LABELS[unit].weight} value={target?.weight ?? ''} onChangeText={(t) => setTarget((n) => (n ? { ...n, weight: t } : n))} size={44} style={{ backgroundColor: colors.surfaceHigh }} />
+          <NumberTile label="Reps" value={target?.reps ?? ''} onChangeText={(t) => setTarget((n) => (n ? { ...n, reps: t } : n))} keyboardType="number-pad" size={44} style={{ backgroundColor: colors.surfaceHigh }} />
+        </View>
+        <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[4] }}>
+          {target?.deleteIds && <Button title={target.deleteIds.length > 1 ? 'Delete both sides' : 'Delete'} variant="soft" onPress={removeSet} style={{ flex: 1 }} />}
+          <Button title="Save" onPress={saveEdit} style={{ flex: 1 }} />
+        </View>
+      </BottomSheet>
     </BottomSheet>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space[3] },
-  setRow: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingVertical: 4 },
-  addRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6, marginTop: 2 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: space[6] },
-  editCard: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4] },
-  numInput: {
-    backgroundColor: colors.surfaceHigh, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12,
-    color: colors.text, fontSize: 16, textAlign: 'center', fontVariant: ['tabular-nums'],
-  },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space[3], marginBottom: space[4] },
+  setRow: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 44 },
+  line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
 }));

@@ -13,9 +13,9 @@ export interface MacroRatio {
 }
 
 export const MACRO_PRESETS: MacroRatio[] = [
-  { key: 'moderate', label: 'Moderate Carb', protein: 30, carbs: 35, fat: 35 },
-  { key: 'lower', label: 'Lower Carb', protein: 40, carbs: 20, fat: 40 },
-  { key: 'higher', label: 'Higher Carb', protein: 30, carbs: 50, fat: 20 },
+  { key: 'moderate', label: 'Moderate carb', protein: 30, carbs: 35, fat: 35 },
+  { key: 'lower', label: 'Lower carb', protein: 40, carbs: 20, fat: 40 },
+  { key: 'higher', label: 'Higher carb', protein: 30, carbs: 50, fat: 20 },
 ];
 
 export interface Macros { protein: number; carbs: number; fat: number }

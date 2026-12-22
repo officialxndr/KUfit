@@ -26,7 +26,7 @@ export function safeRateWarning(
   const rateKg = (currentWeightKg - goalWeightKg) / weeks; // positive = losing
   if (rateKg <= MAX_SAFE_RATE_KG) return null;
   const rateStr = unitSystem === 'IMPERIAL' ? `${(rateKg * KG_TO_LB).toFixed(1)} lb` : `${rateKg.toFixed(2)} kg`;
-  return `This pace is about ${rateStr}/week — above the doctor-recommended max of ~2 lb (0.9 kg) per week. Consider a later goal date to lose weight more gradually.`;
+  return `That’s about ${rateStr} a week. Doctors suggest staying under 2 lb (0.9 kg), so a later date would be easier on you.`;
 }
 
 const ACTIVITY_MULTIPLIERS: Record<ActivityLevel, number> = {
@@ -39,10 +39,10 @@ const ACTIVITY_MULTIPLIERS: Record<ActivityLevel, number> = {
 
 export const ACTIVITY_DESCRIPTIONS: Record<ActivityLevel, string> = {
   SEDENTARY: 'Desk job, little exercise',
-  LIGHT: 'Light exercise 1–3 days/week',
-  MODERATE: 'Exercise 3–5 days/week',
-  ACTIVE: 'Hard exercise 6–7 days/week',
-  VERY_ACTIVE: 'Physical job + training',
+  LIGHT: 'Light exercise 1 to 3 days a week',
+  MODERATE: 'Exercise 3 to 5 days a week',
+  ACTIVE: 'Hard exercise 6 or 7 days a week',
+  VERY_ACTIVE: 'Physical job plus training',
 };
 
 export interface TDEEInputs {
@@ -126,7 +126,7 @@ export function calcGoalCalories(params: {
 
   let warning: string | null = null;
   if (target < bmr) {
-    warning = 'This timeline requires eating below your BMR — the energy your body needs at rest. Consider extending your goal date.';
+    warning = 'Making that date means eating less than your body burns lying still. Try a later one.';
     target = Math.round(bmr);
   } else {
     warning = safeRateWarning(currentWeightKg, goalWeightKg, goalDate, unitSystem);

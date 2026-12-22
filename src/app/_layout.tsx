@@ -138,6 +138,7 @@ export default function RootLayout() {
           <Stack.Screen name="workout-summary" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
           <Stack.Screen name="template/new" options={{ presentation: 'modal' }} />
           <Stack.Screen name="recipe/new" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="goals" options={{ presentation: 'modal' }} />
           <Stack.Screen name="goal-phases" options={{ presentation: 'modal' }} />
           <Stack.Screen name="exercise-reports" options={{ presentation: 'modal' }} />
           <Stack.Screen name="exercise-progress" options={{ presentation: 'modal' }} />

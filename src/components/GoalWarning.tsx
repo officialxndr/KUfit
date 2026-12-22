@@ -12,9 +12,9 @@ import { colors, space } from '@/theme/tokens';
 export function GoalWarning({ message, style }: { message?: string | null; style?: object }) {
   if (!message) return null;
   return (
-    <Card outlined style={{ marginBottom: space[3], flexDirection: 'row', gap: space[2], alignItems: 'flex-start', ...style }}>
-      <AlertTriangle color={colors.warning} size={16} style={{ marginTop: 1 }} />
-      <FsText variant="caption" style={{ color: colors.warning, flex: 1 }}>{message}</FsText>
+    <Card style={{ marginBottom: space[3], flexDirection: 'row', gap: space[2], alignItems: 'flex-start', ...style }}>
+      <AlertTriangle color={colors.warning} size={18} style={{ marginTop: 2 }} />
+      <FsText variant="body" style={{ flex: 1 }}>{message}</FsText>
     </Card>
   );
 }

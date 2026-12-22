@@ -1,10 +1,12 @@
 import { View } from 'react-native';
-import { HeartPulse } from 'lucide-react-native';
 
 import { Card, FsText } from '@/components/ui';
-import { LineChart } from '@/components/LineChart';
+import { AreaChart } from '@/components/mono';
 import { maxHeartRate, zoneBreakdown } from '@/lib/heartRate';
-import { colors, radius, space } from '@/theme/tokens';
+import { colors, radius, space, tint } from '@/theme/tokens';
+
+/** Easier zones are quieter, harder ones closer to the full accent. */
+const zoneShade = (i: number) => tint(Math.min(1, 0.28 + i * 0.18));
 
 /**
  * Heart-rate look-back for a finished workout: avg/min/max, an HR-over-time line,
@@ -30,47 +32,29 @@ export function HeartRatePanel({
 
   return (
     <Card style={{ gap: space[3], ...style }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <HeartPulse color={colors.danger} size={16} />
-        <FsText variant="cardTitle">Heart Rate</FsText>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+        <View style={{ flex: 1 }}>
+          <FsText variant="caption">Average heart rate</FsText>
+          <FsText variant="display">{Math.round(avg)}</FsText>
+        </View>
+        <FsText variant="body" style={{ color: colors.muted, marginBottom: 6 }}>{[min != null && `low ${Math.round(min)}`, max != null && `high ${Math.round(max)}`].filter(Boolean).join(', ')}</FsText>
       </View>
 
-      <View style={{ flexDirection: 'row' }}>
-        <HrStat label="Avg" value={avg} />
-        <HrStat label="Max" value={max} />
-        <HrStat label="Min" value={min} />
-      </View>
-
-      {samples && samples.length >= 2 && (
-        <LineChart
-          series={[{ points: samples, color: colors.danger }]}
-          height={130}
-          format={(n) => `${Math.round(n)}`}
-        />
-      )}
+      {samples && samples.length >= 2 && <AreaChart points={samples.map((y) => ({ y }))} height={110} bleed={18} />}
 
       {zones && (
         <View style={{ gap: space[2] }}>
-          {zones.map((z) => (
+          {zones.map((z, i) => (
             <View key={z.key} style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
               <FsText variant="caption" style={{ width: 96 }}>{z.label}</FsText>
               <View style={{ flex: 1, height: 8, borderRadius: radius.full, backgroundColor: colors.surfaceHigh, overflow: 'hidden' }}>
-                <View style={{ width: `${Math.round(z.pct * 100)}%`, height: '100%', backgroundColor: z.color, borderRadius: radius.full }} />
+                <View style={{ width: `${Math.round(z.pct * 100)}%`, height: '100%', backgroundColor: zoneShade(i), borderRadius: radius.full }} />
               </View>
-              <FsText variant="caption" style={{ width: 34, textAlign: 'right' }}>{Math.round(z.pct * 100)}%</FsText>
+              <FsText variant="caption" style={{ width: 40, textAlign: 'right' }}>{Math.round(z.pct * 100)}%</FsText>
             </View>
           ))}
         </View>
       )}
     </Card>
-  );
-}
-
-function HrStat({ label, value }: { label: string; value: number | null }) {
-  return (
-    <View style={{ flex: 1, alignItems: 'center' }}>
-      <FsText variant="stat">{value != null ? Math.round(value) : '—'}</FsText>
-      <FsText variant="caption">{label} bpm</FsText>
-    </View>
   );
 }
