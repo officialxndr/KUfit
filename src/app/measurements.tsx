@@ -5,15 +5,15 @@ import { Bluetooth } from 'lucide-react-native';
 
 import { ModalHeader } from '@/components/ModalHeader';
 import { TapeMeasureView } from '@/components/TapeMeasureView';
-import { Button, FsText, Row } from '@/components/ui';
-import { TextInput } from '@/components/ui/Text';
+import { Button, FsText } from '@/components/ui';
+import { NumberRow } from '@/components/ui/form';
 import { shortDate, todayLocal } from '@/lib/date';
 import { haptic } from '@/lib/haptics';
 import { siteReadings, SITES, type SiteKey } from '@/lib/measureSites';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { inchesToCm } from '@/lib/units';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { colors, PAGE_PADDING, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, PAGE_PADDING, space, themedStyles } from '@/theme/tokens';
 import type { BodyMeasurement } from '@/types';
 
 /** Log today's measurements, by hand or straight from the Bluetooth tape. */
@@ -23,7 +23,6 @@ export default function MeasurementsScreen() {
 
   const [vals, setVals] = useState<Partial<Record<SiteKey, string>>>({});
   const [entries, setEntries] = useState<BodyMeasurement[]>([]);
-  const [focus, setFocus] = useState<SiteKey | null>(null);
   const [tape, setTape] = useState(false);
 
   const refresh = useCallback(() => setEntries(healthRepo.getMeasurements()), []);
@@ -49,23 +48,15 @@ export default function MeasurementsScreen() {
         <Button title="Use a Renpho tape" icon={Bluetooth} variant="soft" onPress={() => setTape(true)} style={{ marginBottom: space[4] }} />
         <FsText variant="caption" style={{ marginBottom: space[1] }}>In {imperial ? 'inches' : 'centimeters'}. Fill in as many as you like.</FsText>
         {SITES.map((s, i) => (
-          <Row
+          <NumberRow
             key={s.key}
             first={i === 0}
-            title={s.label}
-            sub={focus === s.key ? s.hint : last[s.key] ? `${show(last[s.key].cm)} on ${shortDate(last[s.key].date)}` : undefined}
-            right={
-              <TextInput
-                value={vals[s.key] ?? ''}
-                onChangeText={(t) => setVals((v) => ({ ...v, [s.key]: t }))}
-                onFocus={() => setFocus(s.key)}
-                keyboardType="decimal-pad"
-                placeholder={last[s.key] ? show(last[s.key].cm) : '–'}
-                placeholderTextColor={colors.muted}
-                accessibilityLabel={s.label}
-                style={[styles.input, focus === s.key && { borderColor: colors.primary }]}
-              />
-            }
+            label={s.label}
+            hint={s.hint}
+            note={last[s.key] ? `${show(last[s.key].cm)} on ${shortDate(last[s.key].date)}` : undefined}
+            value={vals[s.key] ?? ''}
+            placeholder={last[s.key] ? show(last[s.key].cm) : '–'}
+            onChangeText={(t) => setVals((v) => ({ ...v, [s.key]: t }))}
           />
         ))}
       </ScrollView>
@@ -76,8 +67,4 @@ export default function MeasurementsScreen() {
 const styles = themedStyles(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   body: { paddingHorizontal: PAGE_PADDING, paddingTop: space[2], paddingBottom: 80, width: '100%', maxWidth: 720, alignSelf: 'center' },
-  input: {
-    width: 104, height: 48, textAlign: 'center', fontSize: 22, color: colors.text,
-    backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.surface, paddingVertical: 0,
-  },
 }));

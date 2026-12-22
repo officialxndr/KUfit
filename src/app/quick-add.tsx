@@ -1,14 +1,13 @@
 import { useState } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { TextInput } from '@/components/ui/Text';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { X } from 'lucide-react-native';
 
 import { FsText, Button } from '@/components/ui';
+import { FormPage, NameInput, NumberTile } from '@/components/ui/form';
 import { foodRepo } from '@/lib/repositories/FoodRepo';
 import { useNavStore } from '@/stores/navStore';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, space, themedStyles } from '@/theme/tokens';
 import type { MealType } from '@/types';
 import { todayLocal } from '@/lib/date';
 
@@ -30,7 +29,7 @@ export default function QuickAdd() {
   const [carbs, setCarbs] = useState('');
   const [fat, setFat] = useState('');
 
-  const num = (v: string) => (v.trim() === '' ? 0 : Number(v) || 0);
+  const num = (v: string) => (v.trim() === '' ? 0 : Number(v.replace(',', '.')) || 0);
   const cal = num(calories);
   const canSave = cal > 0;
 
@@ -48,67 +47,27 @@ export default function QuickAdd() {
   };
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <View style={styles.header}>
-        <FsText variant="h2">Quick add</FsText>
-        <Pressable onPress={() => router.back()} hitSlop={10}><X color={colors.text} size={24} /></Pressable>
+    <FormPage title={`Quick add to ${MEAL_LABEL[meal].toLowerCase()}`} onClose={() => router.back()} footer={<Button title="Add" onPress={save} disabled={!canSave} />}>
+      <View style={styles.hero}>
+        <TextInput
+          value={calories} onChangeText={setCalories} placeholder="0" placeholderTextColor={colors.border} keyboardType="number-pad"
+          autoFocus accessibilityLabel="Calories" maxLength={5} style={styles.heroInput}
+        />
+        <FsText variant="h2" style={{ color: colors.muted }}>calories</FsText>
       </View>
-      <FsText variant="caption" style={{ paddingHorizontal: space[4], marginBottom: space[3] }}>
-        Log calories without picking a food — to {MEAL_LABEL[meal]}.
-      </FsText>
-
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: space[4], paddingBottom: space[6], gap: space[3] }} keyboardShouldPersistTaps="handled">
-          <Field label="Name (optional)">
-            <TextInput value={name} onChangeText={setName} placeholder="e.g. Restaurant lunch" placeholderTextColor={colors.muted} style={styles.input} autoFocus returnKeyType="next" />
-          </Field>
-          <Field label="Calories">
-            <TextInput value={calories} onChangeText={setCalories} placeholder="0" placeholderTextColor={colors.muted} keyboardType="number-pad" style={styles.input} />
-            <FsText variant="caption" style={styles.suffix}>kcal</FsText>
-          </Field>
-
-          <FsText variant="overline" style={{ marginTop: space[2] }}>Macros (optional)</FsText>
-          <View style={{ flexDirection: 'row', gap: space[2] }}>
-            <Macro label="Protein" value={protein} onChange={setProtein} />
-            <Macro label="Carbs" value={carbs} onChange={setCarbs} />
-            <Macro label="Fat" value={fat} onChange={setFat} />
-          </View>
-        </ScrollView>
-
-        <View style={styles.footer}>
-          <Button title="Add to log" onPress={save} disabled={!canSave} />
-        </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
-  );
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <View style={{ gap: 6 }}>
-      <FsText variant="caption">{label}</FsText>
-      <View style={styles.fieldRow}>{children}</View>
-    </View>
-  );
-}
-
-function Macro({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  return (
-    <View style={{ flex: 1, gap: 6 }}>
-      <FsText variant="caption">{label}</FsText>
-      <View style={styles.fieldRow}>
-        <TextInput value={value} onChangeText={onChange} placeholder="0" placeholderTextColor={colors.muted} keyboardType="decimal-pad" style={styles.input} />
-        <FsText variant="caption" style={styles.suffix}>g</FsText>
+      <NameInput value={name} onChangeText={setName} placeholder="Name it" style={{ fontSize: 24 }} returnKeyType="done" />
+      <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[3] }}>
+        <NumberTile label="Protein" value={protein} onChangeText={setProtein} unit="g" size={28} style={styles.tile} />
+        <NumberTile label="Carbs" value={carbs} onChangeText={setCarbs} unit="g" size={28} style={styles.tile} />
+        <NumberTile label="Fat" value={fat} onChangeText={setFat} unit="g" size={28} style={styles.tile} />
       </View>
-    </View>
+      <FsText variant="caption" style={{ marginTop: space[2] }}>Only the calories are needed.</FsText>
+    </FormPage>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space[4], paddingVertical: space[3] },
-  fieldRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surfaceHigh, borderRadius: radius.md, paddingHorizontal: 14 },
-  input: { flex: 1, color: colors.text, paddingVertical: 12, fontSize: 15 },
-  suffix: { color: colors.muted },
-  footer: { paddingHorizontal: space[4], paddingTop: space[2], paddingBottom: space[4] },
+  hero: { flexDirection: 'row', alignItems: 'baseline', gap: space[2] },
+  heroInput: { flex: 1, minWidth: 0, color: colors.text, fontSize: 100, letterSpacing: -3, paddingVertical: 0, paddingHorizontal: 0 },
+  tile: { paddingHorizontal: 14 },
 }));

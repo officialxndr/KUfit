@@ -6,7 +6,7 @@ import { BodyFigure } from '@/components/BodyFigure';
 import { ModalHeader } from '@/components/ModalHeader';
 import { Columns } from '@/components/mono';
 import { Button, FsText, SectionHeader, Segmented } from '@/components/ui';
-import { TextInput } from '@/components/ui/Text';
+import { NumberTile } from '@/components/ui/form';
 import { haptic } from '@/lib/haptics';
 import { SITES } from '@/lib/measureSites';
 import {
@@ -15,7 +15,7 @@ import {
 import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { UNIT_LABELS, inchesToCm } from '@/lib/units';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { colors, PAGE_PADDING, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, PAGE_PADDING, space, themedStyles } from '@/theme/tokens';
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 const FRAME_LABEL: Record<Frame, string> = { small: 'Small frame', medium: 'Medium frame', large: 'Large frame' };
@@ -78,8 +78,8 @@ export default function Proportions() {
           left={
             <View>
               <View style={{ flexDirection: 'row', gap: space[2] }}>
-                <Field label="Wrist" value={wrist} unit={unit} onChangeText={(t) => { setWrist(t); setSaved(false); }} onEndEditing={persist} autoFocus={!wrist} />
-                <Field label="Ankle, optional" value={ankle} unit={unit} onChangeText={(t) => { setAnkle(t); setSaved(false); }} onEndEditing={persist} />
+                <NumberTile size={40} label="Wrist" value={wrist} unit={unit} onChangeText={(t) => { setWrist(t); setSaved(false); }} onEndEditing={persist} autoFocus={!wrist} />
+                <NumberTile size={40} label="Ankle, optional" value={ankle} unit={unit} onChangeText={(t) => { setAnkle(t); setSaved(false); }} onEndEditing={persist} />
               </View>
               <FsText variant="caption" style={{ marginTop: space[3], marginBottom: space[4] }}>
                 {frame ? `${FRAME_LABEL[frame]}. ` : ''}Measure just above the wrist bone. Your wrist is almost all bone, so it says how big your frame is. An ankle makes the leg sizes more exact.
@@ -108,26 +108,7 @@ export default function Proportions() {
   );
 }
 
-function Field({ label, value, unit, onChangeText, onEndEditing, autoFocus = false }: {
-  label: string; value: string; unit: string; onChangeText: (t: string) => void; onEndEditing: () => void; autoFocus?: boolean;
-}) {
-  return (
-    <View style={styles.field}>
-      <FsText variant="caption">{label}</FsText>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
-        <TextInput
-          value={value} onChangeText={onChangeText} onEndEditing={onEndEditing} autoFocus={autoFocus}
-          placeholder="–" placeholderTextColor={colors.muted} keyboardType="decimal-pad" accessibilityLabel={label} style={styles.input}
-        />
-        <FsText variant="cardTitle" style={{ color: colors.muted }}>{unit}</FsText>
-      </View>
-    </View>
-  );
-}
-
 const styles = themedStyles(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   body: { paddingHorizontal: PAGE_PADDING, paddingTop: space[2], paddingBottom: 80, width: '100%', maxWidth: 900, alignSelf: 'center' },
-  field: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.lg, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 8 },
-  input: { flex: 1, minWidth: 0, color: colors.text, fontSize: 40, paddingVertical: 2 },
 }));

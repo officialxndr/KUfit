@@ -52,18 +52,17 @@ export function CrashScreen({ error, retry }: ErrorBoundaryProps) {
       <ScrollView contentContainerStyle={styles.body}>
         <Text style={[styles.title, { color: colors.text }]}>Something went wrong</Text>
         <Text style={[styles.lead, { color: colors.muted }]}>
-          This screen hit an unexpected error. Your data is safe — it’s stored on your phone and
-          nothing was lost.
+          This screen ran into an error. Your data is safe on your phone, nothing was lost.
         </Text>
 
-        <Pressable style={[styles.btn, { backgroundColor: colors.primary }]} onPress={() => retry().catch(() => {})}>
-          <Text style={styles.btnText}>Try again</Text>
+        <Pressable style={[styles.btn, { backgroundColor: colors.text }]} onPress={() => retry().catch(() => {})}>
+          <Text style={[styles.btnText, { color: colors.bg }]}>Try again</Text>
         </Pressable>
-        <Pressable style={[styles.btn, styles.ghost, { borderColor: colors.border }]} onPress={restart}>
+        <Pressable style={[styles.btn, { backgroundColor: colors.surfaceHigh }]} onPress={restart}>
           <Text style={[styles.btnText, { color: colors.text }]}>Restart Hale</Text>
         </Pressable>
-        <Pressable style={[styles.btn, styles.ghost, { borderColor: colors.border }]} onPress={report}>
-          <Text style={[styles.btnText, { color: colors.primary }]}>Email the developer</Text>
+        <Pressable style={[styles.btn, { backgroundColor: colors.surfaceHigh }]} onPress={report}>
+          <Text style={[styles.btnText, { color: colors.text }]}>Email the developer</Text>
         </Pressable>
 
         <Pressable onPress={() => setShowDetails((v) => !v)} hitSlop={8} style={{ marginTop: 24 }}>
@@ -83,13 +82,12 @@ export function CrashScreen({ error, retry }: ErrorBoundaryProps) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  body: { flexGrow: 1, justifyContent: 'center', padding: 24 },
-  title: { fontSize: 24, fontWeight: '700', textAlign: 'center' },
-  lead: { fontSize: 15, lineHeight: 21, textAlign: 'center', marginTop: 12, marginBottom: 28 },
-  btn: { borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 10 },
-  ghost: { backgroundColor: 'transparent', borderWidth: 1 },
+  body: { flexGrow: 1, justifyContent: 'center', padding: 20, width: '100%', maxWidth: 520, alignSelf: 'center' },
+  title: { fontSize: 36, lineHeight: 42 },
+  lead: { fontSize: 15, lineHeight: 21, marginTop: 10, marginBottom: 24 },
+  btn: { borderRadius: 27, minHeight: 54, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   btnText: { fontSize: 16, fontWeight: '600', color: '#ffffff' },
   detailsToggle: { textAlign: 'center', fontSize: 13, textDecorationLine: 'underline' },
-  details: { marginTop: 12, padding: 12, borderRadius: 10, borderWidth: 1 },
+  details: { marginTop: 12, padding: 12, borderRadius: 16, borderWidth: 1 },
   mono: { fontFamily: 'Menlo', fontSize: 12 },
 });

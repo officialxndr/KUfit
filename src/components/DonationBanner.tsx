@@ -1,11 +1,11 @@
-import { View, StyleSheet, Pressable } from 'react-native';
+import { View, Pressable } from 'react-native';
 import { Coffee, X } from 'lucide-react-native';
 
 import { Card, FsText, Button } from '@/components/ui';
 import { useDonationStore, shouldShowDonationPrompt } from '@/stores/donationStore';
 import { openSupportFlow } from '@/lib/iap';
 import { haptic } from '@/lib/haptics';
-import { colors, space, themedStyles, tint } from '@/theme/tokens';
+import { colors, space } from '@/theme/tokens';
 
 /**
  * Gentle, dismissible "buy the dev a coffee" nudge on the Dashboard. Renders nothing unless
@@ -18,32 +18,20 @@ export function DonationBanner() {
 
   return (
     <Card style={{ marginBottom: space[3] }}>
-      <View style={styles.head}>
-        <View style={styles.iconWrap}><Coffee color={colors.primary} size={18} /></View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
+        <Coffee color={colors.primary} size={26} strokeWidth={1.6} />
         <View style={{ flex: 1 }}>
-          <FsText variant="bodyMedium">Enjoying Hale?</FsText>
-          <FsText variant="caption">It's free forever, no ads — an optional coffee keeps it that way.</FsText>
+          <FsText variant="cardTitle">Enjoying Hale?</FsText>
+          <FsText variant="caption">It’s free, without ads. A coffee keeps it that way.</FsText>
         </View>
-        <Pressable onPress={() => { haptic.tap(); s.dismissForever(); }} hitSlop={8}>
-          <X color={colors.muted} size={16} />
+        <Pressable onPress={() => { haptic.tap(); s.dismissForever(); }} hitSlop={12} accessibilityRole="button" accessibilityLabel="Don’t show again">
+          <X color={colors.muted} size={18} />
         </Pressable>
       </View>
       <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[3] }}>
-        <View style={{ flex: 1 }}>
-          <Button title="Buy me a coffee" onPress={() => { haptic.tap(); openSupportFlow(); }} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Button title="Maybe later" variant="ghost" onPress={() => { haptic.tap(); s.remindLater(); }} />
-        </View>
+        <Button small title="Buy me a coffee" onPress={() => { haptic.tap(); openSupportFlow(); }} />
+        <Button small title="Maybe later" variant="ghost" onPress={() => { haptic.tap(); s.remindLater(); }} />
       </View>
     </Card>
   );
 }
-
-const styles = themedStyles(() => StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  iconWrap: {
-    width: 34, height: 34, borderRadius: 17,
-    backgroundColor: tint(0.12), alignItems: 'center', justifyContent: 'center',
-  },
-}));

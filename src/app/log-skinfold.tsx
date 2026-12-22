@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
-import { View, StyleSheet, Pressable, Alert, ScrollView } from 'react-native';
-import { TextInput } from '@/components/ui/Text';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Alert, View } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { FsText, Button, Chip } from '@/components/ui';
-import { ModalHeader } from '@/components/ModalHeader';
+import { FsText, Button, Segmented } from '@/components/ui';
+import { Hero } from '@/components/mono';
+import { FormPage, NumberRow } from '@/components/ui/form';
 import { DateField } from '@/components/DateField';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { syncBodyFatGoalWeight } from '@/lib/goalWeight';
@@ -20,10 +19,11 @@ import {
   type SkinfoldFolds,
 } from '@/lib/skinfold';
 import { haptic } from '@/lib/haptics';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import { todayLocal } from '@/lib/date';
 
 const today = todayLocal;
+const num = (s: string) => Number(s.trim().replace(',', '.'));
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
 type StoredSkinfold = { method: SkinfoldMethod; sex: SkinfoldSex; folds: SkinfoldFolds };
@@ -37,7 +37,6 @@ type StoredSkinfold = { method: SkinfoldMethod; sex: SkinfoldSex; folds: Skinfol
  */
 export default function LogSkinfold() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const profile = useSettingsStore((s) => s.profile);
   const unit = profile.unitSystem;
   const wLabel = UNIT_LABELS[unit].weight;
@@ -72,7 +71,7 @@ export default function LogSkinfold() {
   // Age drives the JP regression. Prefer the profile's birth date; fall back to a manual field.
   const profileAge = ageFromBirthDate(profile.birthDate);
   const [ageInput, setAgeInput] = useState('');
-  const age = profileAge ?? (ageInput.trim() ? Number(ageInput) : null);
+  const age = profileAge ?? (ageInput.trim() ? num(ageInput) : null);
 
   const sites = sex ? SKINFOLD_SITES[method][sex] : [];
   const setFold = (site: string, v: string) => setFolds((f) => ({ ...f, [site]: v }));
@@ -80,7 +79,7 @@ export default function LogSkinfold() {
   const foldsNum = useMemo<SkinfoldFolds>(() => {
     const o: SkinfoldFolds = {};
     for (const site of sites) {
-      const v = Number(folds[site]);
+      const v = num(folds[site] ?? '');
       if (folds[site]?.trim() && Number.isFinite(v) && v > 0) o[site] = v;
     }
     return o;
@@ -90,14 +89,14 @@ export default function LogSkinfold() {
   const bf = sex ? skinfoldBodyFat(method, sex, foldsNum, age) : null;
 
   const save = () => {
-    if (!sex) return Alert.alert('Pick a sex', 'Skinfold formulas are sex-specific — choose Male or Female.');
+    if (!sex) return Alert.alert('Pick a formula', 'The formula differs between men and women.');
     if (age == null || !(age > 0)) return Alert.alert('Age needed', 'Set your birth date in Settings, or enter your age below.');
-    const w = Number(weight);
+    const w = num(weight);
     if (!w || w <= 0) return Alert.alert('Enter a weight', 'A weight is required to log the reading.');
     if (!date) return Alert.alert('Pick a date', 'Choose the date of your measurement.');
     const value = skinfoldBodyFat(method, sex, foldsNum, age);
     if (value == null) {
-      return Alert.alert('Enter every fold', `Enter a value in mm for each of the ${sites.length} sites.`);
+      return Alert.alert('Fill in every spot', `The formula needs all ${sites.length} folds.`);
     }
     healthRepo.logSkinfold({
       date,
@@ -111,139 +110,32 @@ export default function LogSkinfold() {
   };
 
   return (
-    <View style={styles.screen}>
-      <ModalHeader
-        title={editing ? 'Edit skinfold' : 'Log skinfold'}
-        onClose={() => router.back()}
-        right={<Pressable onPress={save} hitSlop={10}><FsText variant="bodyMedium" style={{ color: colors.success }}>Save</FsText></Pressable>}
+    <FormPage title={editing ? 'Edit calipers' : 'Calipers'} onClose={() => router.back()} footer={<Button title={editing ? 'Save' : 'Save body fat'} onPress={save} />}>
+      <Hero
+        value={bf != null ? round1(bf).toFixed(1) : '–'}
+        suffix={bf != null ? '%' : undefined}
+        caption="body fat"
+        captionMuted={bf == null ? 'Fill in every spot to see it' : 'Give or take 3 to 4%'}
+        side={foldSumMm > 0 ? [{ label: 'All folds', value: `${round1(foldSumMm)} mm` }] : undefined}
       />
+      <Segmented value={method} onChange={setMethod} options={[{ key: 'JP3', label: '3 spots' }, { key: 'JP7', label: '7 spots' }]} />
+      <Segmented value={sex ?? ''} onChange={(k) => setSex(k as SkinfoldSex)} options={[{ key: 'MALE', label: 'Male formula' }, { key: 'FEMALE', label: 'Female formula' }]} style={{ marginTop: space[2] }} />
 
-      <ScrollView
-        contentContainerStyle={{ padding: space[4], paddingBottom: insets.bottom + space[8] }}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="interactive"
-        automaticallyAdjustKeyboardInsets
-      >
-        <FsText variant="caption" style={{ marginBottom: space[4] }}>
-          Pinch each site with your calipers and enter the reading in millimetres. We compute body fat with
-          the Jackson–Pollock formula (density → Siri) — an estimate of ±~3–4%, so keep your technique
-          consistent between readings.
-        </FsText>
-
-        <Label text="Method" />
-        <View style={styles.chipRow}>
-          <Chip label="3-site" selected={method === 'JP3'} onPress={() => setMethod('JP3')} />
-          <Chip label="7-site" selected={method === 'JP7'} onPress={() => setMethod('JP7')} />
-        </View>
-
-        <Label text="Sex (formula basis)" />
-        <View style={styles.chipRow}>
-          <Chip label="Male" selected={sex === 'MALE'} onPress={() => setSex('MALE')} />
-          <Chip label="Female" selected={sex === 'FEMALE'} onPress={() => setSex('FEMALE')} />
-        </View>
-        {!profileSex && (
-          <FsText variant="caption" style={{ color: colors.muted, marginBottom: space[3] }}>
-            The 3-site sites differ by sex, so pick the formula that matches you.
-          </FsText>
-        )}
-
-        <Label text="Date" />
-        <View style={{ marginBottom: space[4] }}>
-          <DateField value={date} onChange={(v) => setDate(v ?? today())} placeholder="Select date" maxYear={new Date().getFullYear()} />
-        </View>
-
-        <Label text={`Weight (${wLabel})`} />
-        <Field value={weight} onChangeText={setWeight} placeholder="Current weight" suffix={wLabel} />
-
-        {profileAge != null ? (
-          <FsText variant="caption" style={{ color: colors.muted, marginBottom: space[4] }}>
-            Using age {profileAge} from your birth date.
-          </FsText>
-        ) : (
-          <>
-            <Label text="Age (years)" />
-            <Field value={ageInput} onChangeText={setAgeInput} placeholder="e.g. 30" suffix="yr" keyboardType="decimal-pad" />
-          </>
-        )}
-
-        {sites.length === 0 ? (
-          <FsText variant="caption" style={{ color: colors.muted, marginTop: space[2] }}>
-            Pick a sex above to choose the fold sites.
-          </FsText>
-        ) : (
-          sites.map((site) => (
-            <View key={site}>
-              <Label text={`${SKINFOLD_SITE_INFO[site].label} (mm)`} />
-              <Field value={folds[site] ?? ''} onChangeText={(v) => setFold(site, v)} placeholder="e.g. 12" suffix="mm" />
-              <FsText variant="caption" style={{ color: colors.muted, marginTop: -space[2], marginBottom: space[4] }}>
-                {SKINFOLD_SITE_INFO[site].hint}
-              </FsText>
-            </View>
-          ))
-        )}
-
-        <View style={styles.result}>
-          <FsText variant="caption" style={{ color: colors.muted }}>Estimated body fat</FsText>
-          <FsText variant="stat" style={{ color: bf != null ? colors.primary : colors.muted }}>
-            {bf != null ? `${round1(bf)}%` : '—'}
-          </FsText>
-          <FsText variant="caption" style={{ color: colors.muted }}>
-            {method === 'JP3' ? 'Jackson–Pollock 3-site' : 'Jackson–Pollock 7-site'} · Siri
-            {foldSumMm > 0 ? ` · Σ ${round1(foldSumMm)} mm` : ''}
-          </FsText>
-        </View>
-
-        <Button title={editing ? 'Save reading' : 'Log body fat'} onPress={save} style={{ marginTop: space[6] }} />
-      </ScrollView>
-    </View>
+      <View style={{ marginTop: space[4] }}>
+        {sites.length === 0
+          ? <FsText variant="body">Pick a formula to see where to pinch.</FsText>
+          : sites.map((site, i) => (
+            <NumberRow key={site} first={i === 0} label={SKINFOLD_SITE_INFO[site].label} note={SKINFOLD_SITE_INFO[site].hint} value={folds[site] ?? ''} onChangeText={(v) => setFold(site, v)} unit="mm" />
+          ))}
+        <NumberRow label="Weight" value={weight} onChangeText={setWeight} unit={wLabel} />
+        {profileAge == null && <NumberRow label="Age" value={ageInput} onChangeText={setAgeInput} unit="yr" />}
+      </View>
+      <View style={{ marginTop: space[3] }}>
+        <DateField value={date} onChange={(v) => setDate(v ?? today())} placeholder="Pick a date" maxYear={new Date().getFullYear()} />
+      </View>
+      <FsText variant="caption" style={{ marginTop: space[3] }}>
+        Uses the Jackson–Pollock formula{profileAge != null ? ` and your age, ${profileAge}` : ''}. Pinch the same way each time so your numbers compare.
+      </FsText>
+    </FormPage>
   );
 }
-
-function Label({ text }: { text: string }) {
-  return <FsText variant="caption" style={{ marginBottom: 6 }}>{text}</FsText>;
-}
-
-function Field({
-  value, onChangeText, placeholder, suffix, autoFocus = false, keyboardType = 'decimal-pad',
-}: {
-  value: string;
-  onChangeText: (t: string) => void;
-  placeholder: string;
-  suffix: string;
-  autoFocus?: boolean;
-  keyboardType?: 'decimal-pad' | 'numbers-and-punctuation';
-}) {
-  return (
-    <View style={[styles.field, { marginBottom: space[4] }]}>
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={colors.muted}
-        keyboardType={keyboardType}
-        autoFocus={autoFocus}
-        style={styles.input}
-      />
-      <FsText variant="bodyMedium" style={{ color: colors.muted }}>{suffix}</FsText>
-    </View>
-  );
-}
-
-const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: space[4], paddingBottom: space[3],
-    borderBottomWidth: 1, borderBottomColor: colors.border,
-  },
-  chipRow: { flexDirection: 'row', gap: space[2], marginBottom: space[4] },
-  field: {
-    flexDirection: 'row', alignItems: 'center', gap: space[2],
-    backgroundColor: colors.surfaceHigh, borderRadius: radius.md, paddingHorizontal: 14,
-  },
-  input: { flex: 1, color: colors.text, paddingVertical: 14, fontSize: 18 },
-  result: {
-    marginTop: space[4], padding: space[4], gap: space[1],
-    backgroundColor: colors.surfaceHigh, borderRadius: radius.lg, alignItems: 'center',
-  },
-}));

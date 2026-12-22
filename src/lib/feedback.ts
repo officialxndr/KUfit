@@ -10,15 +10,15 @@ export { FEEDBACK_EMAIL, gatherDiagnostics, type Diagnostics };
  * Bump this whenever there's something new for testers to see. The What's-New sheet
  * shows once per version (tracked in `app_meta`). Keep the list short + tester-focused.
  */
-export const WHATS_NEW_VERSION = '1.0.0-b13';
-export const WHATS_NEW = {
-  title: "What's new to test",
+export const WHATS_NEW_VERSION = '1.1.0-b14';
+export const WHATS_NEW: { title: string; items: { title: string; text: string }[] } = {
+  title: 'A new Hale',
   items: [
-    'Profile photo sticks: it no longer disappears after an app update.',
-    'Per-day calorie budget: burned calories are now counted for the day they happened (incl. Apple Health), instead of today\'s burn showing on every day.',
-    'Pick your next routine workout: tap the "Next:" chip on a routine to choose which one comes next.',
-    'Overview → Stats: the consistency card is now a GitHub-style grid — each day greys→greens as you log weight, food, and a workout. A weight loss now shows a minus sign.',
-    'Training Volume chart now has numbers (a scale + date range), and food-search foods with grams no longer show wild calorie totals (a bad OpenFoodFacts serving-size bug). Measurement goal input no longer hides behind the keyboard.',
+    { title: 'A whole new look', text: 'Darker, calmer, with one big number per screen. Sections are at the bottom now, and their pages are along the top.' },
+    { title: 'See every exercise in 3D', text: 'Turn it, slow it down, and watch the working muscles light up. It works offline.' },
+    { title: 'More to train with', text: '51 common machines and exercises were added.' },
+    { title: 'Swap, warm up, load up', text: 'In a workout you can swap an exercise, get warm-up sets, and see which plates to put on the bar.' },
+    { title: 'Measurements on a body', text: 'Tap a spot on the figure in Body to see how it changes.' },
   ],
 };
 

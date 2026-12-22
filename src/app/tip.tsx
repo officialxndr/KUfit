@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react';
 import { View, StyleSheet, Pressable, ScrollView, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { X, Coffee } from 'lucide-react-native';
+import { Coffee } from 'lucide-react-native';
 
 import { FsText, Button } from '@/components/ui';
+import { ModalHeader } from '@/components/ModalHeader';
+import { LoudPanel } from '@/components/mono';
 import { Confetti } from '@/components/anim/Confetti';
 import { useTipJar, tipJarSupported, type TipTier } from '@/lib/iap';
 import { useDonationStore } from '@/stores/donationStore';
 import { openSupport } from '@/lib/support';
 import { useMotion } from '@/lib/useMotion';
 import { haptic } from '@/lib/haptics';
-import { colors, radius, space, themedStyles, tint } from '@/theme/tokens';
+import { colors, PAGE_PADDING, radius, space, themedStyles } from '@/theme/tokens';
 
 /**
  * "Buy the dev a coffee" — the native StoreKit tip jar (iOS). Reached from the Dashboard
@@ -21,28 +22,20 @@ import { colors, radius, space, themedStyles, tint } from '@/theme/tokens';
 export default function TipScreen() {
   const router = useRouter();
   return (
-    <SafeAreaView style={styles.screen} edges={[]}>
-      <View style={styles.header}>
-        <FsText variant="h2">Buy the dev a coffee</FsText>
-        <Pressable onPress={() => router.back()} hitSlop={10}>
-          <X color={colors.text} size={24} />
-        </Pressable>
-      </View>
+    <View style={styles.screen}>
+      <ModalHeader title="Buy the dev a coffee" onClose={() => router.back()} />
       {tipJarSupported ? <TipJarBody /> : <UnsupportedBody />}
-    </SafeAreaView>
+    </View>
   );
 }
 
 function Intro() {
   return (
     <>
-      <View style={styles.brand}>
-        <Coffee color={colors.primary} size={34} />
-      </View>
-      <FsText variant="bodyMedium" style={styles.lead}>
-        Hale is free — no ads, no account, nothing behind a paywall. If it’s useful to you, you can
-        buy me a coffee to support development. Totally optional, and it unlocks nothing — everything
-        stays free for everyone.
+      <Coffee color={colors.primary} size={72} strokeWidth={1.2} />
+      <FsText variant="display" style={{ marginTop: space[4] }}>Hale is free, and stays free</FsText>
+      <FsText variant="body" style={{ color: colors.muted, marginTop: space[3] }}>
+        No ads, no account, nothing locked away. If it’s useful to you, a coffee helps me keep building it. It’s optional and unlocks nothing.
       </FsText>
     </>
   );
@@ -73,17 +66,15 @@ function TipJarBody() {
     return (
       <View style={styles.center}>
         {confetti && <Confetti />}
-        <View style={styles.brand}>
-          <Coffee color={colors.primary} size={40} />
-        </View>
-        <FsText variant="display" style={{ textAlign: 'center' }}>
-          Thanks for the coffee! ☕
-        </FsText>
-        <FsText variant="bodyMedium" style={styles.lead}>
-          It genuinely means a lot and helps keep Hale free for everyone.
+        <LoudPanel style={{ alignSelf: 'stretch', paddingVertical: 48 }}>
+          <Coffee color={colors.onPrimary} size={72} strokeWidth={1.2} />
+          <FsText variant="display" style={{ color: colors.onPrimary, marginTop: space[4] }}>Thanks for the coffee!</FsText>
+        </LoudPanel>
+        <FsText variant="body" style={{ color: colors.muted }}>
+          It means a lot, and it helps keep Hale free for everyone.
         </FsText>
         <View style={{ alignSelf: 'stretch', marginTop: space[4] }}>
-          <Button title="You're welcome" onPress={() => router.back()} />
+          <Button title="Done" onPress={() => router.back()} />
         </View>
       </View>
     );
@@ -95,16 +86,16 @@ function TipJarBody() {
       <View style={styles.center}>
         <ActivityIndicator color={colors.primary} />
         <FsText variant="caption" style={{ marginTop: space[3] }}>
-          Loading…
+          Loading
         </FsText>
       </View>
     );
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: 60 }}>
+    <ScrollView contentContainerStyle={styles.body}>
       <Intro />
-      <View style={{ gap: space[3], marginTop: space[6] }}>
+      <View style={{ gap: space[2], marginTop: space[6] }}>
         {tiers.map((t) => (
           <TierRow
             key={t.sku}
@@ -120,13 +111,12 @@ function TipJarBody() {
         ))}
       </View>
       {error && (
-        <FsText variant="caption" style={{ color: colors.danger, textAlign: 'center', marginTop: space[4] }}>
+        <FsText variant="caption" style={{ color: colors.danger, marginTop: space[4] }}>
           {error}
         </FsText>
       )}
       <FsText variant="caption" style={styles.fineprint}>
-        Purchased through the App Store. A tip is a one-time thank-you — it doesn’t unlock any
-        features, and you can give one any time.
+        Paid through the App Store, once. You can give one any time.
       </FsText>
     </ScrollView>
   );
@@ -152,13 +142,13 @@ function TierRow({
           <Coffee key={i} color={colors.primary} size={18} />
         ))}
       </View>
-      <FsText variant="bodyMedium" style={{ flex: 1 }}>
+      <FsText variant="cardTitle" style={{ flex: 1 }}>
         {tier.label}
       </FsText>
       {busy ? (
         <ActivityIndicator color={colors.primary} />
       ) : (
-        <FsText variant="bodyMedium" style={{ fontWeight: '700', color: colors.primary }}>
+        <FsText variant="h2">
           {tier.price}
         </FsText>
       )}
@@ -171,12 +161,10 @@ function UnavailableBody() {
   const router = useRouter();
   return (
     <View style={styles.center}>
-      <View style={styles.brand}>
-        <Coffee color={colors.muted} size={34} />
-      </View>
-      <FsText variant="bodyMedium" style={styles.lead}>
-        The coffee shop is closed right now — in-app purchases aren’t available on this device. Thanks
-        for the thought, though!
+      <Coffee color={colors.muted} size={72} strokeWidth={1.2} />
+      <FsText variant="h1" style={{ marginTop: space[4] }}>The coffee shop is closed</FsText>
+      <FsText variant="body" style={{ color: colors.muted, marginTop: space[2] }}>
+        In-app purchases aren’t available on this device. Thanks for the thought!
       </FsText>
       <View style={{ alignSelf: 'stretch', marginTop: space[4] }}>
         <Button title="Close" variant="ghost" onPress={() => router.back()} />
@@ -209,38 +197,18 @@ function UnsupportedBody() {
 const styles = themedStyles(() =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: space[4],
-      paddingTop: space[4],
-      paddingBottom: space[2],
-    },
-    center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space[6] },
-    brand: {
-      width: 64,
-      height: 64,
-      borderRadius: 32,
-      backgroundColor: tint(0.12),
-      alignItems: 'center',
-      justifyContent: 'center',
-      alignSelf: 'center',
-      marginBottom: space[4],
-    },
-    lead: { textAlign: 'center', color: colors.muted },
+    center: { flex: 1, justifyContent: 'center', paddingHorizontal: PAGE_PADDING, paddingBottom: 60, width: '100%', maxWidth: 560, alignSelf: 'center' },
+    body: { paddingHorizontal: PAGE_PADDING, paddingTop: space[6], paddingBottom: 60, width: '100%', maxWidth: 560, alignSelf: 'center' },
     tier: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: space[3],
       backgroundColor: colors.surface,
       borderRadius: radius.lg,
-      borderWidth: 1,
-      borderColor: colors.border,
-      paddingVertical: space[4],
-      paddingHorizontal: space[4],
+      minHeight: 68,
+      paddingHorizontal: 18,
     },
     cups: { flexDirection: 'row', gap: 2, width: 64 },
-    fineprint: { textAlign: 'center', color: colors.muted, marginTop: space[6] },
+    fineprint: { color: colors.muted, marginTop: space[6] },
   })
 );

@@ -1,9 +1,9 @@
-import { View, StyleSheet, Pressable, ScrollView, Switch, Alert } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, StyleSheet, Pressable, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { X, Plus } from 'lucide-react-native';
 
-import { FsText, Card, Chip } from '@/components/ui';
+import { Button, FsText, Segmented } from '@/components/ui';
+import { FormPage, SwitchRow } from '@/components/ui/form';
 import { TimeField, formatTime } from '@/components/TimeField';
 import { StepperField } from '@/components/StepperField';
 import {
@@ -41,7 +41,7 @@ export default function RemindersScreen() {
       if (!granted) {
         Alert.alert(
           'Notifications off',
-          "We couldn't get notification permission, so you won't get a push for this. The reminder banner will still appear on your Dashboard. Enable notifications in system settings to get alerts.",
+          'Hale isn’t allowed to send notifications, so this shows only as a nudge on Today. You can allow them in your phone’s settings.',
         );
       }
     }
@@ -54,49 +54,24 @@ export default function RemindersScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.screen} edges={[]}>
-      <View style={styles.header}>
-        <FsText variant="h2">Reminders</FsText>
-        <Pressable onPress={() => router.back()} hitSlop={10}><X color={colors.text} size={24} /></Pressable>
-      </View>
-
-      <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: 60 }}>
-        <FsText variant="caption" style={{ marginBottom: space[3] }}>
-          Turn on only the reminders you want — each is off until you flip its switch. You'll get a
-          notification plus a Dashboard banner; every type has its own schedule below.
-        </FsText>
-
-        {REMINDER_KEYS.map((key) => {
-          const cfg = reminders[key];
-          const meta = REMINDER_META[key];
-          return (
-            <Card key={key} style={{ marginBottom: space[3] }}>
-              <View style={styles.titleRow}>
-                <View style={{ flex: 1 }}>
-                  <FsText variant="cardTitle">{meta.title}</FsText>
-                  {cfg.enabled && (
-                    <FsText variant="caption" style={{ color: colors.muted, marginTop: 2 }}>{summarize(cfg)}</FsText>
-                  )}
-                </View>
-                <Switch
-                  value={cfg.enabled}
-                  onValueChange={(v) => toggle(key, v)}
-                  trackColor={{ true: colors.primary, false: colors.border }}
-                />
+    <FormPage title="Reminders" onClose={() => router.back()}>
+      <FsText variant="body" style={{ color: colors.muted, marginBottom: space[2] }}>Turn on only what helps. You’ll get a notification, and a nudge on Today.</FsText>
+      {REMINDER_KEYS.map((key, i) => {
+        const cfg = reminders[key];
+        return (
+          <View key={key} style={i > 0 && styles.line}>
+            <SwitchRow first title={REMINDER_META[key].title} sub={cfg.enabled ? summarize(cfg) : undefined} value={cfg.enabled} onValueChange={(v) => toggle(key, v)} />
+            {cfg.enabled && (
+              <View style={styles.editor}>
+                {cfg.mode === 'interval' && <IntervalEditor cfg={cfg} onChange={(p) => update(key, p)} />}
+                {cfg.mode === 'schedule' && <ScheduleEditor cfg={cfg} onChange={(p) => update(key, p)} />}
+                {cfg.mode === 'food' && <FoodEditor cfg={cfg} onChange={(p) => update(key, p)} />}
               </View>
-
-              {cfg.enabled && (
-                <View style={{ marginTop: space[3], gap: space[3] }}>
-                  {cfg.mode === 'interval' && <IntervalEditor cfg={cfg} onChange={(p) => update(key, p)} />}
-                  {cfg.mode === 'schedule' && <ScheduleEditor cfg={cfg} onChange={(p) => update(key, p)} />}
-                  {cfg.mode === 'food' && <FoodEditor cfg={cfg} onChange={(p) => update(key, p)} />}
-                </View>
-              )}
-            </Card>
-          );
-        })}
-      </ScrollView>
-    </SafeAreaView>
+            )}
+          </View>
+        );
+      })}
+    </FormPage>
   );
 }
 
@@ -104,24 +79,13 @@ export default function RemindersScreen() {
 function IntervalEditor({ cfg, onChange }: { cfg: IntervalReminder; onChange: (p: ReminderPatch) => void }) {
   return (
     <>
-      <View>
-        <FsText variant="caption" style={{ marginBottom: 6 }}>Repeat every</FsText>
-        <View style={styles.intervalRow}>
-          <StepperField
-            value={cfg.every}
-            min={1}
-            max={999}
-            onCommit={(n) => onChange({ every: n, anchorDate: todayISO() })}
-          />
-          <View style={[styles.chipRow, { flex: 1 }]}>
-            {UNITS.map((u) => (
-              <Chip key={u.key} label={u.label} selected={cfg.unit === u.key} onPress={() => onChange({ unit: u.key, anchorDate: todayISO() })} />
-            ))}
-          </View>
-        </View>
+      <View style={styles.between}>
+        <FsText variant="body">Every</FsText>
+        <StepperField value={cfg.every} min={1} max={999} onCommit={(n) => onChange({ every: n, anchorDate: todayISO() })} />
       </View>
-      <View>
-        <FsText variant="caption" style={{ marginBottom: 6 }}>Time</FsText>
+      <Segmented options={UNITS} value={cfg.unit} onChange={(unit) => onChange({ unit, anchorDate: todayISO() })} />
+      <View style={styles.between}>
+        <FsText variant="body">At</FsText>
         <TimeField hour={cfg.hour} minute={cfg.minute} onChange={(hour, minute) => onChange({ hour, minute })} />
       </View>
     </>
@@ -138,20 +102,25 @@ function ScheduleEditor({ cfg, onChange }: { cfg: ScheduleReminder; onChange: (p
   };
   return (
     <>
-      <View>
-        <View style={styles.labelRow}>
-          <FsText variant="caption">Days</FsText>
-          <Chip label="Every day" selected={everyDay} onPress={() => onChange({ weekdays: [...EVERY_DAY] })} />
-        </View>
-        <View style={styles.chipRow}>
-          {WEEKDAYS.map((label, day) => (
-            <Chip key={day} label={label} selected={cfg.weekdays.includes(day)} onPress={() => toggleWeekday(day)} />
-          ))}
-        </View>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        {WEEKDAYS.map((label, day) => {
+          const on = cfg.weekdays.includes(day);
+          return (
+            <Pressable
+              key={day}
+              onPress={() => toggleWeekday(day)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              style={[styles.day, on && { backgroundColor: colors.text }]}
+            >
+              <FsText variant="body" style={on ? { color: colors.bg } : { color: colors.muted }}>{label}</FsText>
+            </Pressable>
+          );
+        })}
       </View>
-      <View>
-        <FsText variant="caption" style={{ marginBottom: 6 }}>Time</FsText>
+      <View style={styles.between}>
         <TimeField hour={cfg.hour} minute={cfg.minute} onChange={(hour, minute) => onChange({ hour, minute })} />
+        {!everyDay && <Button small variant="ghost" title="Every day" onPress={() => onChange({ weekdays: [...EVERY_DAY] })} />}
       </View>
     </>
   );
@@ -167,30 +136,20 @@ function FoodEditor({ cfg, onChange }: { cfg: FoodReminder; onChange: (p: Remind
 
   return (
     <>
-      <View>
-        <FsText variant="caption" style={{ marginBottom: 6 }}>Alert me at</FsText>
-        <View style={{ gap: space[2] }}>
-          {cfg.times.map((t, idx) => (
-            <View key={idx} style={styles.timeRow}>
-              <View style={{ flex: 1 }}>
-                <TimeField hour={t.hour} minute={t.minute} onChange={(hour, minute) => setTime(idx, hour, minute)} />
-              </View>
-              {cfg.times.length > 1 && (
-                <Pressable onPress={() => removeTime(idx)} hitSlop={8} style={styles.removeBtn}>
-                  <X color={colors.muted} size={18} />
-                </Pressable>
-              )}
-            </View>
-          ))}
-        </View>
-        <Pressable onPress={addTime} style={styles.addRow} hitSlop={6}>
-          <Plus color={colors.primary} size={16} />
-          <FsText variant="caption" style={{ color: colors.primary }}>Add another time</FsText>
-        </Pressable>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+        {cfg.times.map((t, idx) => (
+          <View key={idx} style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <TimeField hour={t.hour} minute={t.minute} onChange={(hour, minute) => setTime(idx, hour, minute)} />
+            {cfg.times.length > 1 && (
+              <Pressable onPress={() => removeTime(idx)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Remove this time" style={{ padding: 8 }}>
+                <X color={colors.muted} size={16} />
+              </Pressable>
+            )}
+          </View>
+        ))}
+        <Button small variant="ghost" icon={Plus} title="Add a time" onPress={addTime} />
       </View>
-      <FsText variant="caption" style={{ color: colors.muted }}>
-        Only nudges if you haven't logged any food yet that day.
-      </FsText>
+      <FsText variant="caption">Only if you haven’t logged any food yet that day.</FsText>
     </>
   );
 }
@@ -199,31 +158,20 @@ function FoodEditor({ cfg, onChange }: { cfg: FoodReminder; onChange: (p: Remind
 function summarize(cfg: IntervalReminder | ScheduleReminder | FoodReminder): string {
   if (cfg.mode === 'interval') {
     const unit = cfg.every === 1 ? cfg.unit.replace(/s$/, '') : cfg.unit;
-    return `Every ${cfg.every} ${unit} · ${formatTime(cfg.hour, cfg.minute)}`;
+    return `Every ${cfg.every === 1 ? '' : `${cfg.every} `}${unit} at ${formatTime(cfg.hour, cfg.minute)}`;
   }
   if (cfg.mode === 'schedule') {
     const days = cfg.weekdays.length >= 7
       ? 'Every day'
-      : [...cfg.weekdays].sort((a, b) => a - b).map((d) => WEEKDAYS[d]).join(' ');
-    return `${days} · ${formatTime(cfg.hour, cfg.minute)}`;
+      : [...cfg.weekdays].sort((a, b) => a - b).map((d) => WEEKDAYS[d]).join(', ');
+    return `${days} at ${formatTime(cfg.hour, cfg.minute)}`;
   }
   return cfg.times.map((t) => formatTime(t.hour, t.minute)).join(', ');
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: space[4], paddingVertical: space[3],
-  },
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] },
-  labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  intervalRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  timeRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  removeBtn: {
-    width: 36, height: 36, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.surfaceHigh,
-  },
-  addRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: space[2], paddingVertical: 4 },
+  line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  editor: { gap: space[3], paddingBottom: space[4] },
+  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] },
+  day: { flex: 1, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
 }));

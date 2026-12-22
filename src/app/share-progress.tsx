@@ -1,19 +1,20 @@
 import { useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, Switch, Alert, ScrollView } from 'react-native';
+import { View, StyleSheet, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 
-import { FsText, Button, Chip } from '@/components/ui';
-import { ModalHeader } from '@/components/ModalHeader';
+import { FsText, Button, Segmented } from '@/components/ui';
+import { FormPage, SwitchRow } from '@/components/ui/form';
+import { Text } from '@/components/ui/Text';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
 import { computeWeightTrend } from '@/lib/weightTrend';
 import { smoothPath } from '@/lib/svgPath';
-import { formatWeight, formatVolume } from '@/lib/units';
+import { formatVolume, toDisplay, UNIT_LABELS } from '@/lib/units';
 import { parseLocalDay, todayLocal } from '@/lib/date';
 import { haptic } from '@/lib/haptics';
 import { useSettingsStore } from '@/stores/settingsStore';
+import { type } from '@/theme/text';
 import { colors, radius, space, themedStyles } from '@/theme/tokens';
 
 /**
@@ -26,21 +27,20 @@ import { colors, radius, space, themedStyles } from '@/theme/tokens';
 const APP_NAME = 'Hale';
 const DAY_MS = 86_400_000;
 const PERIODS = [
-  { key: '30', label: '1M', days: 30, long: 'Last month' },
-  { key: '90', label: '3M', days: 90, long: 'Last 3 months' },
-  { key: '180', label: '6M', days: 180, long: 'Last 6 months' },
-  { key: '365', label: '1Y', days: 365, long: 'Last year' },
+  { key: '30', label: '1 mo', days: 30, long: 'Last month' },
+  { key: '90', label: '3 mo', days: 90, long: 'Last 3 months' },
+  { key: '180', label: '6 mo', days: 180, long: 'Last 6 months' },
+  { key: '365', label: '1 yr', days: 365, long: 'Last year' },
 ] as const;
 
-const PAD = 20;
+const PAD = 22;
 const CARD_W = 320;
 const CARD_H = 400;
-const SPARK_W = CARD_W - PAD * 2;
-const SPARK_H = 90;
+const SPARK_W = CARD_W; // runs off both edges
+const SPARK_H = 110;
 
 export default function ShareProgress() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const unit = useSettingsStore((s) => s.profile.unitSystem);
   const cardRef = useRef<View>(null);
 
@@ -68,6 +68,7 @@ export default function ShareProgress() {
     };
   }, [period.days]);
 
+  const num = (kg: number) => toDisplay(kg, unit).toFixed(1);
   const spark = useMemo(() => {
     const pts = data.windowed;
     if (pts.length < 2) return '';
@@ -87,11 +88,10 @@ export default function ShareProgress() {
   }, [data.windowed]);
 
   const hasAnything = data.change != null || data.workouts > 0;
-  const changeColor = data.change == null ? colors.muted : data.change < 0 ? colors.success : data.change > 0 ? colors.danger : colors.text;
   const changeLabel =
     data.change == null
-      ? '—'
-      : `${data.change < 0 ? '−' : data.change > 0 ? '+' : ''}${formatWeight(Math.abs(data.change), unit)}`;
+      ? '–'
+      : `${data.change < -0.02 ? '–' : data.change > 0.02 ? '+' : ''}${num(Math.abs(data.change))}`
 
   const share = async () => {
     if (!cardRef.current) return;
@@ -106,102 +106,57 @@ export default function ShareProgress() {
         await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: 'Share progress' });
       }
     } catch (e) {
-      Alert.alert('Share', `Couldn’t create the image: ${String(e)}`);
+      Alert.alert('Share', `The image couldn’t be made. ${String(e)}`);
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <View style={styles.screen}>
-      <ModalHeader title="Share progress" onClose={() => router.back()} />
-      <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: insets.bottom + space[6], alignItems: 'center' }}>
-        {/* ── The card that becomes the image ── */}
-        <View ref={cardRef} collapsable={false} style={styles.card}>
-          <View style={styles.cardTop}>
-            <FsText variant="cardTitle" style={{ color: colors.primary, letterSpacing: 2 }}>{APP_NAME.toUpperCase()}</FsText>
-            <FsText variant="caption">{period.long}</FsText>
-          </View>
-
-          <View style={{ marginTop: PAD }}>
-            <FsText variant="caption">Trend weight change</FsText>
-            <FsText variant="display" style={{ color: changeColor, marginTop: 2 }}>{changeLabel}</FsText>
-            {showWeights && data.startKg != null && data.endKg != null && (
-              <FsText variant="caption" style={{ marginTop: 2 }}>
-                {formatWeight(data.startKg, unit)} → {formatWeight(data.endKg, unit)}
-              </FsText>
-            )}
-          </View>
-
-          <View style={{ height: SPARK_H, marginTop: space[4] }}>
-            {spark ? (
-              <Svg width={SPARK_W} height={SPARK_H}>
-                <Path d={spark} stroke={colors.primary} strokeWidth={3} fill="none" strokeLinecap="round" />
-              </Svg>
-            ) : (
-              <FsText variant="caption" style={{ marginTop: space[6], textAlign: 'center' }}>Log a few weigh-ins to see your trend.</FsText>
-            )}
-          </View>
-
-          <View style={styles.statsRow}>
-            <View>
-              <FsText variant="caption">Workouts</FsText>
-              <FsText variant="stat" style={{ marginTop: 2 }}>{data.workouts}</FsText>
-            </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              <FsText variant="caption">Volume lifted</FsText>
-              <FsText variant="stat" style={{ marginTop: 2 }}>{data.volumeKg > 0 ? formatVolume(data.volumeKg, unit) : '—'}</FsText>
-            </View>
-          </View>
-
-          <FsText variant="caption" style={styles.footer}>Tracked privately with {APP_NAME} · no account, no ads</FsText>
+    <FormPage title="Share progress" onClose={() => router.back()} footer={<Button title="Share image" loading={busy} onPress={share} disabled={!hasAnything} />}>
+      {/* ── The card that becomes the image ── */}
+      <View ref={cardRef} collapsable={false} style={styles.card}>
+        <View style={{ paddingHorizontal: PAD }}>
+          <FsText variant="body" style={{ color: colors.muted }}>{period.long}</FsText>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={[type.hero, { marginTop: 2 }]}>{changeLabel}</Text>
+          <FsText variant="body" style={{ color: colors.muted }}>
+            {showWeights && data.startKg != null && data.endKg != null
+              ? `${UNIT_LABELS[unit].weight}, from ${num(data.startKg)} to ${num(data.endKg)}`
+              : `${UNIT_LABELS[unit].weight}, by weight trend`}
+          </FsText>
         </View>
-
-        {/* ── Controls (not part of the image) ── */}
-        <View style={styles.periods}>
-          {PERIODS.map((p) => (
-            <Chip key={p.key} label={p.label} selected={p.key === periodKey} onPress={() => setPeriodKey(p.key)} />
-          ))}
+        <View style={{ height: SPARK_H, marginTop: space[3] }}>
+          {spark ? (
+            <Svg width={CARD_W} height={SPARK_H}>
+              <Defs><LinearGradient id="g" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={colors.primary} stopOpacity={0.35} /><Stop offset="1" stopColor={colors.primary} stopOpacity={0} /></LinearGradient></Defs>
+              <Path d={`${spark}L${CARD_W} ${SPARK_H}L0 ${SPARK_H}Z`} fill="url(#g)" />
+              <Path d={spark} stroke={colors.primary} strokeWidth={3} fill="none" strokeLinecap="round" />
+            </Svg>
+          ) : (
+            <FsText variant="caption" style={{ marginTop: space[6], textAlign: 'center' }}>Log a few weigh-ins to see your line.</FsText>
+          )}
         </View>
-
-        <View style={styles.toggleRow}>
+        <View style={styles.statsRow}>
           <View style={{ flex: 1 }}>
-            <FsText variant="bodyMedium">Show my weights</FsText>
-            <FsText variant="caption">Off = only the change is shown.</FsText>
+            <FsText variant="stat">{data.workouts}</FsText>
+            <FsText variant="caption">{data.workouts === 1 ? 'workout' : 'workouts'}</FsText>
           </View>
-          <Switch value={showWeights} onValueChange={setShowWeights} />
+          <View style={{ flex: 1.7 }}>
+            <FsText variant="stat" numberOfLines={1} adjustsFontSizeToFit>{data.volumeKg > 0 ? formatVolume(data.volumeKg, unit) : '–'}</FsText>
+            <FsText variant="caption">lifted</FsText>
+          </View>
+          <FsText variant="h2" style={{ color: colors.primary }}>{APP_NAME}</FsText>
         </View>
+      </View>
 
-        <Button
-          title={busy ? 'Preparing…' : 'Share image'}
-          onPress={share}
-          disabled={busy || !hasAnything}
-          style={{ alignSelf: 'stretch', marginTop: space[4] }}
-        />
-        <FsText variant="caption" style={{ marginTop: space[3], textAlign: 'center' }}>
-          The image is made on your phone — nothing is uploaded.
-        </FsText>
-      </ScrollView>
-    </View>
+      <Segmented value={periodKey} onChange={setPeriodKey} options={PERIODS.map((p) => ({ key: p.key, label: p.label }))} style={{ marginTop: space[5] }} />
+      <SwitchRow first title="Show my weights" sub="Off shows only the change" value={showWeights} onValueChange={setShowWeights} />
+      <FsText variant="caption">The image is made on your phone. Nothing is uploaded.</FsText>
+    </FormPage>
   );
 }
 
-const styles = themedStyles(() =>
-  StyleSheet.create({
-    screen: { flex: 1, backgroundColor: colors.bg },
-    card: {
-      width: CARD_W,
-      height: CARD_H,
-      backgroundColor: colors.surface,
-      borderRadius: radius.lg,
-      borderWidth: 1,
-      borderColor: colors.border,
-      padding: PAD,
-    },
-    cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    statsRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space[4] },
-    footer: { position: 'absolute', left: PAD, right: PAD, bottom: space[4], textAlign: 'center' },
-    periods: { flexDirection: 'row', gap: space[2], marginTop: PAD },
-    toggleRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', marginTop: space[4], gap: space[3] },
-  })
-);
+const styles = themedStyles(() => StyleSheet.create({
+  card: { width: CARD_W, height: CARD_H, backgroundColor: colors.surface, borderRadius: radius.xl, overflow: 'hidden', paddingVertical: PAD, alignSelf: 'center' },
+  statsRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space[3], paddingHorizontal: PAD, position: 'absolute', left: 0, right: 0, bottom: PAD },
+}));

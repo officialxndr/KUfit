@@ -1,15 +1,13 @@
 import { useState } from 'react';
-import { View, StyleSheet, ScrollView, Pressable, Alert } from 'react-native';
-import { TextInput } from '@/components/ui/Text';
+import { Alert } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { FsText, Button, Chip } from '@/components/ui';
-import { ModalHeader } from '@/components/ModalHeader';
+import { FsText, Button, Segmented } from '@/components/ui';
+import { FormPage, NameInput, NumberTile } from '@/components/ui/form';
 import { DateField } from '@/components/DateField';
-import { StepperField } from '@/components/StepperField';
 import { useSettingsStore, type CustomMilestone } from '@/stores/settingsStore';
 import { toDisplay, toKg, UNIT_LABELS } from '@/lib/units';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, space } from '@/theme/tokens';
 
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const thisYear = () => new Date().getFullYear();
@@ -33,17 +31,19 @@ export default function CustomMilestoneEditor() {
   const [label, setLabel] = useState(existing?.label ?? '');
   const [kind, setKind] = useState<'weight' | 'date'>(existing?.kind ?? 'weight');
   const seedKg = existing?.kind === 'weight' ? existing.weightKg : (profile.goalWeightKg ?? 75);
-  const [weightDisp, setWeightDisp] = useState(() => toDisplay(seedKg, unit));
+  const [weightDisp, setWeightDisp] = useState(() => String(Math.round(toDisplay(seedKg, unit) * 10) / 10));
   const [date, setDate] = useState<string | null>(existing?.kind === 'date' ? existing.date : null);
 
   const save = () => {
+    const w = Number(weightDisp.replace(',', '.'));
+    if (kind === 'weight' && !(w > 0)) return Alert.alert('Enter a weight', 'Type the weight you want to reach.');
     if (kind === 'date' && !date) {
-      Alert.alert('Pick a date', 'Choose the date or event you want to project your weight to.');
+      Alert.alert('Pick a date', 'Choose the day you’re aiming for.');
       return;
     }
     const base = { id: existing?.id ?? newId(), label: label.trim() || undefined };
     const milestone: CustomMilestone = kind === 'weight'
-      ? { ...base, kind: 'weight', weightKg: toKg(weightDisp, unit) }
+      ? { ...base, kind: 'weight', weightKg: toKg(w, unit) }
       : { ...base, kind: 'date', date: date! };
     const next = existing ? list.map((m) => (m.id === milestone.id ? milestone : m)) : [...list, milestone];
     setProfile({ customMilestones: next });
@@ -52,7 +52,7 @@ export default function CustomMilestoneEditor() {
 
   const remove = () => {
     if (!existing) return;
-    Alert.alert('Delete milestone?', 'Remove this custom milestone?', [
+    Alert.alert('Delete milestone?', 'It will be removed from your progress card.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete', style: 'destructive', onPress: () => {
@@ -64,56 +64,16 @@ export default function CustomMilestoneEditor() {
   };
 
   return (
-    <View style={styles.screen}>
-      <ModalHeader
-        title={existing ? 'Edit milestone' : 'Add milestone'}
-        onClose={() => router.back()}
-        right={<Pressable onPress={save} hitSlop={10}><FsText variant="bodyMedium" style={{ color: colors.success }}>Save</FsText></Pressable>}
-      />
-      <ScrollView contentContainerStyle={{ padding: space[4], gap: space[4], paddingBottom: space[8] }} keyboardShouldPersistTaps="handled">
-        <View style={{ gap: 6 }}>
-          <FsText variant="caption">Label (optional)</FsText>
-          <TextInput
-            value={label}
-            onChangeText={setLabel}
-            placeholder="e.g. Thanksgiving, my birthday"
-            placeholderTextColor={colors.muted}
-            style={styles.input}
-          />
-        </View>
-
-        <View style={{ gap: 6 }}>
-          <FsText variant="caption">Milestone type</FsText>
-          <View style={{ flexDirection: 'row', gap: space[2] }}>
-            <Chip label="Target weight" selected={kind === 'weight'} onPress={() => setKind('weight')} />
-            <Chip label="Target date" selected={kind === 'date'} onPress={() => setKind('date')} />
-          </View>
-          <FsText variant="caption" style={{ color: colors.muted }}>
-            {kind === 'weight'
-              ? 'Pick a weight — the card shows the date you’re projected to reach it.'
-              : 'Pick a date or event — the card shows the weight you’re projected to be then.'}
-          </FsText>
-        </View>
-
-        {kind === 'weight' ? (
-          <View style={{ gap: 6 }}>
-            <FsText variant="caption">Target weight</FsText>
-            <StepperField value={weightDisp} onCommit={setWeightDisp} step={1} min={40} max={800} unit={wLabel} />
-          </View>
-        ) : (
-          <View style={{ gap: 6 }}>
-            <FsText variant="caption">Date</FsText>
-            <DateField value={date} onChange={setDate} placeholder="Select date" minYear={thisYear()} maxYear={thisYear() + 5} />
-          </View>
-        )}
-
-        {existing && <Button title="Delete milestone" variant="ghost" onPress={remove} style={{ marginTop: space[2] }} />}
-      </ScrollView>
-    </View>
+    <FormPage title={existing ? 'Edit milestone' : 'New milestone'} onClose={() => router.back()} right={<Button title="Save" small onPress={save} />}>
+      <NameInput value={label} onChangeText={setLabel} placeholder="Name it" />
+      <Segmented value={kind} onChange={setKind} options={[{ key: 'weight', label: 'A weight' }, { key: 'date', label: 'A date' }]} style={{ marginTop: space[3] }} />
+      <FsText variant="caption" style={{ marginTop: space[2], marginBottom: space[4] }}>
+        {kind === 'weight' ? 'You’ll see the day you’re heading to reach it.' : 'A holiday or birthday, for example. You’ll see the weight you’re heading for by then.'}
+      </FsText>
+      {kind === 'weight'
+        ? <NumberTile label="Weight" value={weightDisp} onChangeText={setWeightDisp} unit={wLabel} size={56} style={{ flex: undefined }} />
+        : <DateField value={date} onChange={setDate} placeholder="Pick a date" minYear={thisYear()} maxYear={thisYear() + 5} />}
+      {existing && <Button title="Delete milestone" variant="ghost" textColor={colors.danger} onPress={remove} style={{ marginTop: space[5] }} />}
+    </FormPage>
   );
 }
-
-const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  input: { backgroundColor: colors.surfaceHigh, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, color: colors.text, fontSize: 14 },
-}));

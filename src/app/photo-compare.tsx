@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { View, StyleSheet, Pressable, Modal, ScrollView, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, useWindowDimensions } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
@@ -8,14 +8,15 @@ import Animated, { useSharedValue, useAnimatedStyle } from 'react-native-reanima
 import { X, ChevronsLeftRight } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { FsText, Button } from '@/components/ui';
+import { FsText, Button, Row } from '@/components/ui';
+import { BottomSheet } from '@/components/BottomSheet';
 import { ZoomableImage } from '@/components/ZoomableImage';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { resolveProgressPhotoUri } from '@/lib/progressPhoto';
 import { allowRotation, lockPortrait } from '@/lib/orientation';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { formatWeight } from '@/lib/units';
-import { shortDate, parseLocalDay } from '@/lib/date';
+import { longDate, shortDate, parseLocalDay } from '@/lib/date';
 import { colors, radius, space, themedStyles } from '@/theme/tokens';
 import type { WeightEntry, UnitSystem } from '@/types';
 
@@ -89,7 +90,7 @@ export default function PhotoCompare() {
           <View style={[styles.bottomBar, { paddingBottom: insets.bottom + space[3] }]}>
             <ModeToggle mode={mode} onChange={setMode} />
             <CompareDelta older={ordered.older} newer={ordered.newer} unit={unit} />
-            <Button title="Compare another" variant="ghost" onPress={() => setPickerOpen(true)} />
+            <Button title="Compare another" variant="ghost" textColor="#fff" onPress={() => setPickerOpen(true)} />
           </View>
         </>
       ) : (
@@ -107,24 +108,21 @@ export default function PhotoCompare() {
 
       <CloseButton onClose={close} top={insets.top} />
 
-      <Modal visible={pickerOpen} transparent animationType="fade" onRequestClose={() => setPickerOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setPickerOpen(false)}>
-          <Pressable style={styles.pickCard} onPress={(e) => e.stopPropagation()}>
-            <FsText variant="cardTitle" style={[styles.white, { marginBottom: space[3] }]}>Compare with</FsText>
-            <ScrollView style={{ maxHeight: 380 }} keyboardShouldPersistTaps="handled">
-              {others.map((p) => (
-                <Pressable key={p.id} style={styles.pickRow} onPress={() => { setSecondDate(p.date); setPickerOpen(false); }}>
-                  <Image source={{ uri: resolveProgressPhotoUri(p.photoUri) ?? undefined }} style={styles.pickThumb} contentFit="cover" />
-                  <View style={{ flex: 1 }}>
-                    <FsText variant="bodyMedium" style={styles.white}>{formatWeight(p.weightKg, unit)}</FsText>
-                    <FsText variant="caption" style={styles.dim}>{shortDate(p.date)}</FsText>
-                  </View>
-                </Pressable>
-              ))}
-            </ScrollView>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <BottomSheet visible={pickerOpen} onClose={() => setPickerOpen(false)}>
+        <FsText variant="h1" style={{ marginBottom: space[2] }}>Compare with</FsText>
+        <ScrollView style={{ flexShrink: 1 }}>
+          {others.map((p, i) => (
+            <Row
+              key={p.id}
+              first={i === 0}
+              title={longDate(p.date)}
+              value={formatWeight(p.weightKg, unit)}
+              left={<Image source={{ uri: resolveProgressPhotoUri(p.photoUri) ?? undefined }} style={styles.pickThumb} contentFit="cover" />}
+              onPress={() => { setSecondDate(p.date); setPickerOpen(false); }}
+            />
+          ))}
+        </ScrollView>
+      </BottomSheet>
     </GestureHandlerRootView>
   );
 }
@@ -132,7 +130,7 @@ export default function PhotoCompare() {
 function CloseButton({ onClose, top }: { onClose: () => void; top: number }) {
   return (
     <Pressable onPress={onClose} hitSlop={12} style={[styles.closeBtn, { top: top + space[2] }]}>
-      <X color="#fff" size={22} />
+      <X color="#fff" size={20} />
     </Pressable>
   );
 }
@@ -160,7 +158,7 @@ function PhotoCol({ entry, unit }: { entry: WeightEntry; unit: UnitSystem }) {
     <View style={styles.col}>
       {uri
         ? <ZoomableImage uri={uri} />
-        : <View style={[StyleSheet.absoluteFill, styles.center]}><FsText variant="caption" style={styles.dim}>—</FsText></View>}
+        : <View style={[StyleSheet.absoluteFill, styles.center]}><FsText variant="caption" style={styles.dim}>No photo</FsText></View>}
       <View style={styles.colCaption} pointerEvents="none">
         <FsText variant="bodyMedium" style={styles.white}>{formatWeight(entry.weightKg, unit)}</FsText>
         <FsText variant="caption" style={styles.dim}>{shortDate(entry.date)}</FsText>
@@ -191,12 +189,12 @@ function SliderCompare({ older, newer, unit }: { older: WeightEntry; newer: Weig
     <View style={styles.fill}>
       {newerUri
         ? <Image source={{ uri: newerUri }} style={StyleSheet.absoluteFill} contentFit="cover" />
-        : <View style={[StyleSheet.absoluteFill, styles.center]}><FsText variant="caption" style={styles.dim}>—</FsText></View>}
+        : <View style={[StyleSheet.absoluteFill, styles.center]}><FsText variant="caption" style={styles.dim}>No photo</FsText></View>}
 
       <Animated.View style={[styles.clip, clipStyle]}>
         {olderUri
           ? <Image source={{ uri: olderUri }} style={[styles.clipImg, { width }]} contentFit="cover" />
-          : <View style={[styles.clipImg, { width, backgroundColor: '#111' }, styles.center]}><FsText variant="caption" style={styles.dim}>—</FsText></View>}
+          : <View style={[styles.clipImg, { width, backgroundColor: '#111' }, styles.center]}><FsText variant="caption" style={styles.dim}>No photo</FsText></View>}
       </Animated.View>
 
       <GestureDetector gesture={pan}>
@@ -223,8 +221,8 @@ function CompareDelta({ older, newer, unit }: { older: WeightEntry; newer: Weigh
   const delta = newer.weightKg - older.weightKg; // time-forward: newer minus older (+ = gained, − = lost)
   const days = Math.abs(Math.round((parseLocalDay(newer.date).getTime() - parseLocalDay(older.date).getTime()) / 86_400_000));
   return (
-    <FsText variant="bodyMedium" style={styles.white}>
-      {delta > 0 ? '+' : ''}{formatWeight(delta, unit)} over {days} day{days === 1 ? '' : 's'}
+    <FsText variant="h2" style={styles.white}>
+      {delta > 0 ? '+' : delta < 0 ? '–' : ''}{formatWeight(Math.abs(delta), unit)} in {days} {days === 1 ? 'day' : 'days'}
     </FsText>
   );
 }
@@ -237,7 +235,7 @@ const styles = themedStyles(() => StyleSheet.create({
   dim: { color: 'rgba(255,255,255,0.65)' },
   closeBtn: {
     position: 'absolute', left: space[4], zIndex: 20,
-    width: 38, height: 38, borderRadius: 19,
+    width: 40, height: 40, borderRadius: 20,
     alignItems: 'center', justifyContent: 'center',
     backgroundColor: 'rgba(0,0,0,0.45)',
   },
@@ -271,10 +269,6 @@ const styles = themedStyles(() => StyleSheet.create({
   // Mode toggle (segmented)
   seg: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: radius.md, padding: 2 },
   segItem: { paddingHorizontal: space[4], paddingVertical: space[1], borderRadius: radius.sm },
-  segItemOn: { backgroundColor: colors.primary },
-  // Picker
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: space[4] },
-  pickCard: { backgroundColor: '#1c1c1e', borderRadius: radius.lg, padding: space[4] },
-  pickRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[2] },
+  segItemOn: { backgroundColor: 'rgba(255,255,255,0.22)' },
   pickThumb: { width: 44, height: 56, borderRadius: radius.sm, backgroundColor: '#333' },
 }));

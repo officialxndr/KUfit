@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { View, Pressable, Modal, StyleSheet } from 'react-native';
-import { Clock } from 'lucide-react-native';
+import { View, Pressable, StyleSheet } from 'react-native';
 
-import { FsText, Button } from '@/components/ui';
+import { BottomSheet } from '@/components/BottomSheet';
+import { Button, FsText, Segmented } from '@/components/ui';
 import { StepperField } from '@/components/StepperField';
 import { colors, radius, space, themedStyles } from '@/theme/tokens';
 
@@ -33,42 +33,29 @@ export function TimeField({
 
   return (
     <>
-      <Pressable onPress={openPicker} style={styles.field}>
-        <Clock color={colors.muted} size={16} />
-        <FsText variant="bodyMedium">{formatTime(hour, minute)}</FsText>
+      <Pressable onPress={openPicker} style={styles.field} accessibilityRole="button" accessibilityLabel={`Time, ${formatTime(hour, minute)}`}>
+        <FsText variant="cardTitle">{formatTime(hour, minute)}</FsText>
       </Pressable>
 
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
-          <Pressable style={styles.sheet} onPress={() => {}}>
-            <FsText variant="cardTitle" style={{ marginBottom: space[4] }}>Reminder time</FsText>
-            <View style={styles.row}>
-              <View style={styles.col}>
-                <FsText variant="caption" style={{ marginBottom: 6 }}>Hour</FsText>
-                <StepperField value={h} onCommit={setH} min={0} max={23} />
-              </View>
-              <View style={styles.col}>
-                <FsText variant="caption" style={{ marginBottom: 6 }}>Minute</FsText>
-                <StepperField value={m} onCommit={setM} step={5} min={0} max={59} />
-              </View>
-            </View>
-            <FsText variant="caption" style={{ marginTop: space[3] }}>{formatTime(h, m)}</FsText>
-            <Button title="Done" onPress={done} style={{ marginTop: space[4] }} />
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <BottomSheet visible={open} onClose={() => setOpen(false)}>
+        <FsText style={{ fontSize: 72, lineHeight: 82, textAlign: 'center' }}>{formatTime(h, m)}</FsText>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space[6], marginTop: space[3] }}>
+          <View style={{ alignItems: 'center', gap: 6 }}>
+            <FsText variant="caption">Hour</FsText>
+            <StepperField value={h % 12 || 12} onCommit={(n) => { const next = n < 1 ? 12 : n > 12 ? 1 : n; setH((next % 12) + (h >= 12 ? 12 : 0)); }} min={0} max={13} />
+          </View>
+          <View style={{ alignItems: 'center', gap: 6 }}>
+            <FsText variant="caption">Minute</FsText>
+            <StepperField value={m} onCommit={(n) => setM(n >= 60 ? 0 : n < 0 ? 55 : n)} step={5} min={-5} max={60} />
+          </View>
+        </View>
+        <Segmented value={h < 12 ? 'am' : 'pm'} onChange={(k) => setH((h % 12) + (k === 'pm' ? 12 : 0))} options={[{ key: 'am', label: 'AM' }, { key: 'pm', label: 'PM' }]} style={{ backgroundColor: colors.bg, marginTop: space[5] }} />
+        <Button title="Done" onPress={done} style={{ marginTop: space[4] }} />
+      </BottomSheet>
     </>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  field: {
-    flexDirection: 'row', alignItems: 'center', gap: space[2],
-    backgroundColor: colors.surfaceHigh, borderRadius: radius.md,
-    paddingHorizontal: 14, paddingVertical: 10, alignSelf: 'flex-start',
-  },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: space[4] },
-  sheet: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[6] },
-  row: { flexDirection: 'row', gap: space[4] },
-  col: { flex: 1 },
+  field: { backgroundColor: colors.surfaceHigh, borderRadius: radius.full, paddingHorizontal: 16, minHeight: 40, justifyContent: 'center', alignSelf: 'flex-start' },
 }));

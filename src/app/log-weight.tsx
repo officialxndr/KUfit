@@ -1,14 +1,13 @@
 import { useMemo, useState } from 'react';
 import { View, StyleSheet, Pressable, Alert, ScrollView } from 'react-native';
 import { TextInput } from '@/components/ui/Text';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
-import { X, Camera } from 'lucide-react-native';
+import { Camera } from 'lucide-react-native';
 
-import { FsText, Button } from '@/components/ui';
-import { ModalHeader } from '@/components/ModalHeader';
-import { todayLocal } from '@/lib/date';
+import { FsText, Button, Row } from '@/components/ui';
+import { FormPage, NumberRow } from '@/components/ui/form';
+import { longDate, shortDate, todayLocal } from '@/lib/date';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { pickProgressPhoto, resolveProgressPhotoUri, deleteProgressPhoto } from '@/lib/progressPhoto';
 import { syncBodyFatGoalWeight } from '@/lib/goalWeight';
@@ -18,13 +17,10 @@ import { haptic } from '@/lib/haptics';
 import { colors, radius, space, themedStyles } from '@/theme/tokens';
 
 const today = todayLocal;
-const shortDate = (d: string) =>
-  new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 const round1 = (n: number) => String(Math.round(n * 10) / 10);
 
 export default function LogWeight() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const unit = useSettingsStore((s) => s.profile.unitSystem);
 
   // `?date=YYYY-MM-DD` opens an existing weigh-in for editing; no param = log today.
@@ -69,11 +65,11 @@ export default function LogWeight() {
   const openPhoto = () => { if (entry) router.push({ pathname: '/photo-compare', params: { date: entry.date } }); };
 
   const save = () => {
-    const val = Number(weight);
-    if (!val || val <= 0) return Alert.alert('Enter a weight', 'Please enter a valid weight.');
-    const bf = bodyFat.trim() ? Number(bodyFat) : null;
+    const val = Number(weight.replace(',', '.'));
+    if (!val || val <= 0) return Alert.alert('Enter your weight', 'Type a number to save it.');
+    const bf = bodyFat.trim() ? Number(bodyFat.replace(',', '.')) : null;
     if (bf != null && (!Number.isFinite(bf) || bf <= 0 || bf >= 100)) {
-      return Alert.alert('Body fat', 'Enter a body-fat % between 0 and 100, or leave it blank to clear it.');
+      return Alert.alert('Body fat', 'Enter a percentage between 0 and 100, or leave it empty.');
     }
     if (editing && entry) {
       // Preserve DEXA data; clearing the field removes just the body fat. Keep the stored kg at
@@ -90,7 +86,7 @@ export default function LogWeight() {
 
   const remove = () => {
     if (!entry) return;
-    Alert.alert('Delete weigh-in?', `Remove the ${shortDate(entry.date)} entry entirely?`, [
+    Alert.alert('Delete weigh-in?', `The entry of ${longDate(entry.date)} will be removed.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -107,95 +103,49 @@ export default function LogWeight() {
   };
 
   return (
-    <View style={styles.screen}>
-      <ModalHeader
-        title={editing ? 'Edit weigh-in' : 'Log weight'}
-        onClose={() => router.back()}
-        right={<Pressable onPress={save} hitSlop={10}><FsText variant="bodyMedium" style={{ color: colors.success }}>Save</FsText></Pressable>}
-      />
+    <FormPage title={editing ? 'Edit weigh-in' : 'Log weight'} onClose={() => router.back()} footer={<Button title="Save" onPress={save} />}>
+      <FsText variant="caption">
+        {editing
+          ? `${longDate(entry!.date)}${entry!.source === 'HEALTH' ? ', from Health' : entry!.source === 'DEXA' ? ', from a DEXA scan' : entry!.source === 'CALIPER' ? ', with calipers' : ''}`
+          : latest ? `Today. Last time ${formatWeight(latest.weightKg, unit)} on ${shortDate(latest.date)}` : 'Today'}
+      </FsText>
+      <View style={styles.hero}>
+        <TextInput
+          value={weight}
+          onChangeText={setWeight}
+          placeholder={latest ? round1(toDisplay(latest.weightKg, unit)) : '0'}
+          placeholderTextColor={colors.border}
+          keyboardType="decimal-pad"
+          autoFocus={!editing}
+          accessibilityLabel="Weight"
+          maxLength={6}
+          style={styles.heroInput}
+        />
+        <FsText variant="h2" style={{ color: colors.muted }}>{UNIT_LABELS[unit].weight}</FsText>
+      </View>
+      <NumberRow first label="Body fat" note={editing ? 'Clear it to remove it' : 'Optional'} value={bodyFat} onChangeText={setBodyFat} unit="%" />
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: space[4] }} keyboardShouldPersistTaps="handled">
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], marginBottom: space[2] }}>
-          <FsText variant="caption">
-            {editing ? shortDate(entry!.date) : `Today${latest ? ` · last: ${formatWeight(latest.weightKg, unit)}` : ''}`}
-          </FsText>
-          {editing && entry?.source ? (
-            <FsText variant="caption" style={{ color: colors.muted }}>· {entry.source === 'HEALTH' ? 'from Health' : entry.source.toLowerCase()}</FsText>
-          ) : null}
-        </View>
-        <View style={styles.field}>
-          <TextInput
-            value={weight}
-            onChangeText={setWeight}
-            placeholder="Weight"
-            placeholderTextColor={colors.muted}
-            keyboardType="decimal-pad"
-            autoFocus={!editing}
-            style={styles.input}
-          />
-          <FsText variant="bodyMedium" style={{ color: colors.muted }}>{UNIT_LABELS[unit].weight}</FsText>
-        </View>
-        <View style={[styles.field, { marginTop: space[3] }]}>
-          <TextInput
-            value={bodyFat}
-            onChangeText={setBodyFat}
-            placeholder={editing ? 'Body fat (blank clears it)' : 'Body fat (optional)'}
-            placeholderTextColor={colors.muted}
-            keyboardType="decimal-pad"
-            style={styles.input}
-          />
-          <FsText variant="bodyMedium" style={{ color: colors.muted }}>%</FsText>
-        </View>
-        <Button title="Save" onPress={save} style={{ marginTop: space[6] }} />
-
-        {/* Progress photo (existing weigh-ins only) — attach, view/compare, or remove. */}
-        {editing && (
-          <View style={{ marginTop: space[6] }}>
-            <FsText variant="caption" style={{ marginBottom: space[2] }}>Progress photo</FsText>
-            {photoUri ? (
-              <View style={{ gap: space[3] }}>
-                <Pressable onPress={openPhoto}>
-                  <Image source={{ uri: photoUri }} style={styles.photo} contentFit="cover" />
-                </Pressable>
-                <Button title="View & compare" variant="ghost" onPress={openPhoto} />
-                <Pressable onPress={removePhoto} hitSlop={8} style={{ alignSelf: 'center', padding: space[1] }}>
-                  <FsText variant="bodyMedium" style={{ color: colors.danger }}>Remove photo</FsText>
-                </Pressable>
-              </View>
-            ) : (
-              <Pressable onPress={addPhoto} style={styles.addPhoto}>
-                <Camera color={colors.primary} size={18} />
-                <FsText variant="bodyMedium" style={{ color: colors.primary }}>Add progress photo</FsText>
-              </Pressable>
-            )}
-          </View>
-        )}
-
-        {editing && (
-          <Pressable onPress={remove} hitSlop={8} style={{ alignSelf: 'center', marginTop: space[6], padding: space[2] }}>
-            <FsText variant="bodyMedium" style={{ color: colors.danger }}>Delete weigh-in</FsText>
+      {/* Progress photo (existing weigh-ins only): attach, view/compare, or remove. */}
+      {editing && (photoUri ? (
+        <View style={{ marginTop: space[4], gap: space[2] }}>
+          <Pressable onPress={openPhoto} accessibilityRole="button" accessibilityLabel="Compare photos">
+            <Image source={{ uri: photoUri }} style={styles.photo} contentFit="cover" />
           </Pressable>
-        )}
-      </ScrollView>
-    </View>
+          <View style={{ flexDirection: 'row', gap: space[2] }}>
+            <Button title="Compare" variant="soft" onPress={openPhoto} style={{ flex: 1 }} />
+            <Button title="Remove photo" variant="soft" onPress={removePhoto} style={{ flex: 1 }} />
+          </View>
+        </View>
+      ) : (
+        <Row title="Progress photo" sub="Stays on your phone" onPress={addPhoto} right={<Camera color={colors.muted} size={20} />} />
+      ))}
+      {editing && <Button title="Delete weigh-in" variant="ghost" textColor={colors.danger} onPress={remove} style={{ marginTop: space[5] }} />}
+    </FormPage>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: space[4], paddingBottom: space[3],
-    borderBottomWidth: 1, borderBottomColor: colors.border,
-  },
-  field: {
-    flexDirection: 'row', alignItems: 'center', gap: space[2],
-    backgroundColor: colors.surfaceHigh, borderRadius: radius.md, paddingHorizontal: 14,
-  },
-  input: { flex: 1, color: colors.text, paddingVertical: 14, fontSize: 18 },
-  photo: { width: '100%', aspectRatio: 3 / 4, borderRadius: radius.md, backgroundColor: colors.surfaceHigh },
-  addPhoto: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2],
-    backgroundColor: colors.surfaceHigh, borderRadius: radius.md, paddingVertical: 14,
-  },
+  hero: { flexDirection: 'row', alignItems: 'baseline', gap: space[2], marginBottom: space[3] },
+  heroInput: { flex: 1, minWidth: 0, color: colors.text, fontSize: 100, letterSpacing: -3, paddingVertical: 0, paddingHorizontal: 0 },
+  photo: { width: '100%', aspectRatio: 3 / 4, borderRadius: radius.lg, backgroundColor: colors.surfaceHigh },
 }));

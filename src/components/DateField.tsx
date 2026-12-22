@@ -3,7 +3,7 @@ import { View, Pressable, Modal, StyleSheet, ScrollView } from 'react-native';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react-native';
 
 import { FsText, Button } from '@/components/ui';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, PAGE_PADDING, radius, space, themedStyles } from '@/theme/tokens';
 import { isoLocalDay, leadingBlanks, weekdayLabels } from '@/lib/date';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -67,7 +67,7 @@ export function DateField({
           style={styles.yearRow}
           onPress={() => { setViewMonth(new Date(yr, m, 1)); if (cascade) setCstep('month'); else setYearOpen(false); }}
         >
-          <FsText variant="bodyMedium" style={{ textAlign: 'center', color: yr === y ? colors.primary : colors.text, fontWeight: yr === y ? '700' : '400' }}>
+          <FsText variant="bodyMedium" style={{ textAlign: 'center', color: yr === y ? colors.primary : colors.text, fontWeight: yr === y ? '600' : '400' }}>
             {yr}
           </FsText>
         </Pressable>
@@ -121,7 +121,7 @@ export function DateField({
           <ChevronLeft color={colors.muted} size={20} />
         </Pressable>
       ) : <View style={styles.arrow} />}
-      <FsText variant="cardTitle">
+      <FsText variant="h2">
         {cstep === 'year' ? 'Select year' : cstep === 'month' ? String(y) : viewMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
       </FsText>
       <View style={styles.arrow} />
@@ -134,7 +134,7 @@ export function DateField({
         <ChevronLeft color={colors.muted} size={20} />
       </Pressable>
       <Pressable onPress={() => setYearOpen((o) => !o)} style={styles.titleBtn} hitSlop={6}>
-        <FsText variant="cardTitle">{viewMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</FsText>
+        <FsText variant="h2">{viewMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</FsText>
         <ChevronDown color={colors.muted} size={16} />
       </Pressable>
       <Pressable onPress={() => setViewMonth(addMonths(viewMonth, 1))} hitSlop={8} style={styles.arrow}>
@@ -145,7 +145,7 @@ export function DateField({
 
   return (
     <>
-      <Pressable style={styles.field} onPress={openModal}>
+      <Pressable style={styles.field} onPress={openModal} accessibilityRole="button">
         <FsText variant="bodyMedium" style={{ flex: 1, color: value ? colors.text : colors.muted }}>
           {value ? fmt(value) : placeholder}
         </FsText>
@@ -164,11 +164,11 @@ export function DateField({
             <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[3] }}>
               {clearable && value && (
                 <View style={{ flex: 1 }}>
-                  <Button title="Clear" variant="ghost" onPress={() => { onChange(null); setOpen(false); }} />
+                  <Button title="Clear" variant="soft" onPress={() => { onChange(null); setOpen(false); }} />
                 </View>
               )}
               <View style={{ flex: 1 }}>
-                <Button title="Done" variant="ghost" onPress={() => setOpen(false)} />
+                <Button title="Done" onPress={() => setOpen(false)} />
               </View>
             </View>
           </Pressable>
@@ -181,10 +181,10 @@ export function DateField({
 const styles = themedStyles(() => StyleSheet.create({
   field: {
     flexDirection: 'row', alignItems: 'center', gap: space[2],
-    backgroundColor: colors.surfaceHigh, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12,
+    backgroundColor: colors.surface, borderRadius: radius.lg, paddingHorizontal: 18, minHeight: 54,
   },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: space[6] },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4] },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: PAGE_PADDING },
+  card: { backgroundColor: colors.surface, borderRadius: radius.xl, padding: 18, width: '100%', maxWidth: 420, alignSelf: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space[3] },
   arrow: { padding: 4, minWidth: 28 },
   titleBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },

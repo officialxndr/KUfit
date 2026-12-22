@@ -1,20 +1,23 @@
 import { useEffect, useState } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, Alert } from 'react-native';
-import { TextInput } from '@/components/ui/Text';
-import { ChevronLeft, Trash2, Plus, Target } from 'lucide-react-native';
+import { View, StyleSheet, Alert } from 'react-native';
+import { Plus } from 'lucide-react-native';
 
-import { FsText, Button, Card, Chip, Badge } from '@/components/ui';
+import { Meter } from '@/components/mono';
+import { SwipeToDelete } from '@/components/SwipeToDelete';
+import { FsText, Button, Segmented } from '@/components/ui';
+import { FormPage, NameInput, NumberRow } from '@/components/ui/form';
 import { GoalWarning } from '@/components/GoalWarning';
 import { DateField } from '@/components/DateField';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { safeRateWarning, MIN_SAFE_CALORIES } from '@/lib/tdee';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { toKg, formatWeight, UNIT_LABELS } from '@/lib/units';
-import { colors, radius, space, themedStyles, tint } from '@/theme/tokens';
+import { colors, radius, space, themedStyles } from '@/theme/tokens';
 import type { GoalPhase, GoalType } from '@/types';
-import { todayLocal } from '@/lib/date';
+import { parseLocalDay, shortDate, todayLocal } from '@/lib/date';
 
-const GOALS: GoalType[] = ['LOSE', 'MAINTAIN', 'GAIN'];
+const GOALS: { key: GoalType; label: string }[] = [{ key: 'LOSE', label: 'Lose' }, { key: 'MAINTAIN', label: 'Hold' }, { key: 'GAIN', label: 'Gain' }];
+const daysBetween = (a: string, b: string) => Math.round((parseLocalDay(b).getTime() - parseLocalDay(a).getTime()) / 864e5);
 const todayIso = todayLocal;
 const isActive = (p: GoalPhase) => {
   const t = todayIso();
@@ -45,10 +48,10 @@ export function GoalPhasesPanel({ onBack }: { onBack: () => void }) {
   const refresh = () => setPhases(healthRepo.getGoalPhases());
   useEffect(() => { refresh(); }, []);
 
-  const num = (s: string) => (s.trim() === '' ? null : Number(s));
+  const num = (s: string) => { const n = Number(s.trim().replace(',', '.')); return n > 0 ? n : null; };
 
   // Live non-blocking safety caution for the phase being created.
-  const phaseTargetKg = targetWeight.trim() ? toKg(Number(targetWeight), unit) : null;
+  const phaseTargetKg = num(targetWeight) ? toKg(num(targetWeight)!, unit) : null;
   const currentKg = healthRepo.getLatestWeightEntry()?.weightKg ?? null;
   const calVal = num(calorie);
   const phaseWarning =
@@ -56,7 +59,7 @@ export function GoalPhasesPanel({ onBack }: { onBack: () => void }) {
       ? safeRateWarning(currentKg, phaseTargetKg, /^\d{4}-\d{2}-\d{2}$/.test(end) ? end : null, unit)
       : null) ??
     (calVal != null && calVal < MIN_SAFE_CALORIES
-      ? `This phase's calorie target is under ${MIN_SAFE_CALORIES} kcal/day, which is very low. Consider a smaller deficit.`
+      ? `That’s under ${MIN_SAFE_CALORIES} calories a day, which is very low. A smaller cut is safer.`
       : null);
 
   const resetForm = () => {
@@ -65,17 +68,17 @@ export function GoalPhasesPanel({ onBack }: { onBack: () => void }) {
   };
 
   const save = () => {
-    if (!name.trim()) return Alert.alert('Name required', 'Give the phase a name.');
+    if (!name.trim()) return Alert.alert('Name it first', 'A short name is enough, like Spring cut.');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end)) {
-      return Alert.alert('Dates required', 'Enter start and end dates as YYYY-MM-DD.');
+      return Alert.alert('When is it?', 'Pick a start and an end date.');
     }
-    if (end < start) return Alert.alert('Invalid range', 'End date must be after the start date.');
+    if (end < start) return Alert.alert('Check the dates', 'It has to end after it starts.');
     healthRepo.saveGoalPhase({
       name: name.trim(),
       goalType,
       startDate: start,
       endDate: end,
-      targetWeightKg: targetWeight.trim() ? toKg(Number(targetWeight), unit) : null,
+      targetWeightKg: num(targetWeight) ? toKg(num(targetWeight)!, unit) : null,
       targetBodyFat: null,
       weeklyRateKg: null,
       calorieTarget: num(calorie),
@@ -89,146 +92,63 @@ export function GoalPhasesPanel({ onBack }: { onBack: () => void }) {
     refresh();
   };
 
-  const remove = (p: GoalPhase) =>
-    Alert.alert('Delete phase?', `Remove "${p.name}"?`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => { healthRepo.deleteGoalPhase(p.id); refresh(); } },
-    ]);
+
+  if (creating) {
+    return (
+      <FormPage key="new" title="New phase" back onClose={() => { setCreating(false); resetForm(); }} footer={<Button title="Save phase" onPress={save} />}>
+        <NameInput value={name} onChangeText={setName} placeholder="Name it" />
+        <Segmented value={goalType} onChange={setGoalType} options={GOALS} style={{ marginTop: space[3], marginBottom: space[3] }} />
+        <View style={{ flexDirection: 'row', gap: space[2] }}>
+          <View style={{ flex: 1 }}><DateField value={start || null} onChange={(v) => setStart(v ?? '')} placeholder="Starts" /></View>
+          <View style={{ flex: 1 }}><DateField value={end || null} onChange={(v) => setEnd(v ?? '')} placeholder="Ends" /></View>
+        </View>
+        <View style={{ marginTop: space[3] }}>
+          <NumberRow first label="Weight to reach" note="Optional" value={targetWeight} onChangeText={setTargetWeight} unit={UNIT_LABELS[unit].weight} />
+          <NumberRow label="Calories a day" note="Empty works it out for you" value={calorie} onChangeText={setCalorie} placeholder="Auto" />
+          <NumberRow label="Protein" value={protein} onChangeText={setProtein} unit="g" placeholder="Auto" />
+          <NumberRow label="Carbs" value={carbs} onChangeText={setCarbs} unit="g" placeholder="Auto" />
+          <NumberRow label="Fat" value={fat} onChangeText={setFat} unit="g" placeholder="Auto" />
+        </View>
+        <GoalWarning message={phaseWarning} style={{ marginTop: space[3], marginBottom: 0 }} />
+      </FormPage>
+    );
+  }
 
   return (
-    <View style={{ flex: 1 }}>
-      <View style={styles.header}>
-        <Pressable onPress={onBack} hitSlop={10} style={styles.backBtn}>
-          <ChevronLeft color={colors.text} size={24} />
-          <FsText variant="bodyMedium">Goals</FsText>
-        </Pressable>
-        <FsText variant="cardTitle">Goal Phases</FsText>
-        <View style={{ width: 60 }} />
-      </View>
-
-      <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: space[8] }} keyboardShouldPersistTaps="handled">
-        <FsText variant="caption" style={{ marginBottom: space[3] }}>
-          Phases are dated training/diet blocks. Whichever phase covers today automatically drives your
-          calorie & macro targets (overriding the profile defaults).
-        </FsText>
-
-        {phases.length === 0 && !creating && (
-          <Card style={{ alignItems: 'center', gap: space[2], paddingVertical: space[6], marginBottom: space[3] }}>
-            <View style={styles.iconWrap}><Target color={colors.primary} size={24} /></View>
-            <FsText variant="cardTitle" style={{ color: colors.muted }}>No phases yet</FsText>
-            <FsText variant="caption" style={{ textAlign: 'center', maxWidth: 260 }}>
-              Plan a cut, bulk, or maintenance block with its own targets and dates.
-            </FsText>
-          </Card>
-        )}
-
-        {phases.map((p) => (
-          <Card key={p.id} style={{ marginBottom: space[3] }}>
-            <View style={styles.rowBetween}>
-              <View style={{ flex: 1 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-                  <FsText variant="cardTitle">{p.name}</FsText>
-                  {isActive(p) && <Badge label="Active" tone="success" />}
-                </View>
-                <FsText variant="caption" style={{ marginTop: 2 }}>
-                  {p.goalType[0] + p.goalType.slice(1).toLowerCase()} · {p.startDate} → {p.endDate}
-                </FsText>
-                <FsText variant="caption" style={{ marginTop: 2 }}>
-                  {p.targetWeightKg != null ? `Target ${formatWeight(p.targetWeightKg, unit)}` : 'No target weight'}
-                  {p.calorieTarget != null ? ` · ${p.calorieTarget} kcal` : ''}
-                </FsText>
+    <FormPage key="list" title="Phases" back onClose={onBack} footer={<Button title="New phase" icon={Plus} onPress={() => setCreating(true)} />}>
+      <FsText variant="body" style={{ color: colors.muted, marginBottom: space[4] }}>
+        Plan a cut, a bulk or a stretch of holding steady. While a phase is running, its targets replace your usual ones.
+      </FsText>
+      {phases.map((p) => {
+        const today = todayIso();
+        const active = isActive(p);
+        const total = daysBetween(p.startDate, p.endDate) + 1;
+        const done = Math.max(0, Math.min(total, daysBetween(p.startDate, today) + 1));
+        const facts = [
+          p.targetWeightKg != null && `to ${formatWeight(p.targetWeightKg, unit)}`,
+          p.calorieTarget != null && `${p.calorieTarget} calories a day`,
+        ].filter(Boolean).join(', ');
+        return (
+          <SwipeToDelete key={p.id} onDelete={() => { healthRepo.deleteGoalPhase(p.id); refresh(); }} confirmTitle="Delete this phase?" confirmMessage={`“${p.name}” will be removed.`} marginBottom={space[2]}>
+            <View style={styles.phase}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <FsText variant="caption">{GOALS.find((g) => g.key === p.goalType)?.label}{facts ? ` ${facts}` : ''}</FsText>
+                <FsText variant="caption" style={active && { color: colors.primary }}>{active ? `Day ${done} of ${total}` : p.startDate > today ? 'Coming up' : 'Done'}</FsText>
               </View>
-              <Pressable onPress={() => remove(p)} hitSlop={8}><Trash2 color={colors.muted} size={16} /></Pressable>
-            </View>
-          </Card>
-        ))}
-
-        {creating ? (
-          <Card outlined style={{ borderColor: colors.primary, gap: space[3] }}>
-            <FsText variant="bodyMedium" style={{ color: colors.primary }}>New Phase</FsText>
-            <Input label="Name" value={name} onChangeText={setName} placeholder="e.g. Spring Cut" />
-            <View>
-              <FsText variant="caption" style={{ marginBottom: 6 }}>Goal type</FsText>
-              <View style={{ flexDirection: 'row', gap: space[2] }}>
-                {GOALS.map((g) => (
-                  <Chip key={g} label={g[0] + g.slice(1).toLowerCase()} selected={goalType === g} onPress={() => setGoalType(g)} />
-                ))}
+              <FsText variant="h1" style={{ marginBottom: space[2] }}>{p.name}</FsText>
+              <Meter value={done / total} tone={active ? 'accent' : 'ink'} />
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
+                <FsText variant="caption">{shortDate(p.startDate)}</FsText>
+                <FsText variant="caption">{shortDate(p.endDate)}</FsText>
               </View>
             </View>
-            <View style={{ flexDirection: 'row', gap: space[2] }}>
-              <View style={{ flex: 1 }}>
-                <FsText variant="caption" style={{ marginBottom: 6 }}>Start</FsText>
-                <DateField value={start || null} onChange={(v) => setStart(v ?? '')} placeholder="Start date" />
-              </View>
-              <View style={{ flex: 1 }}>
-                <FsText variant="caption" style={{ marginBottom: 6 }}>End</FsText>
-                <DateField value={end || null} onChange={(v) => setEnd(v ?? '')} placeholder="End date" />
-              </View>
-            </View>
-            <Input label={`Target weight (${UNIT_LABELS[unit].weight})`} value={targetWeight} onChangeText={setTargetWeight} keyboardType="decimal-pad" placeholder="optional" />
-            <FsText variant="overline">Target overrides (optional)</FsText>
-            <View style={{ flexDirection: 'row', gap: space[2] }}>
-              <View style={{ flex: 1 }}><Input label="Calories" value={calorie} onChangeText={setCalorie} keyboardType="numeric" placeholder="auto" /></View>
-              <View style={{ flex: 1 }}><Input label="Protein g" value={protein} onChangeText={setProtein} keyboardType="numeric" placeholder="—" /></View>
-            </View>
-            <View style={{ flexDirection: 'row', gap: space[2] }}>
-              <View style={{ flex: 1 }}><Input label="Carbs g" value={carbs} onChangeText={setCarbs} keyboardType="numeric" placeholder="—" /></View>
-              <View style={{ flex: 1 }}><Input label="Fat g" value={fat} onChangeText={setFat} keyboardType="numeric" placeholder="—" /></View>
-            </View>
-            <GoalWarning message={phaseWarning} style={{ marginBottom: 0 }} />
-            <View style={{ flexDirection: 'row', gap: space[2] }}>
-              <View style={{ flex: 1 }}><Button title="Cancel" variant="ghost" onPress={() => { setCreating(false); resetForm(); }} /></View>
-              <View style={{ flex: 1 }}><Button title="Save Phase" onPress={save} /></View>
-            </View>
-          </Card>
-        ) : (
-          <Pressable onPress={() => setCreating(true)}>
-            <Card style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2] }}>
-              <Plus color={colors.primary} size={18} />
-              <FsText variant="bodyMedium" style={{ color: colors.primary }}>New Phase</FsText>
-            </Card>
-          </Pressable>
-        )}
-      </ScrollView>
-    </View>
-  );
-}
-
-function Input({
-  label, value, onChangeText, placeholder, keyboardType = 'default',
-}: {
-  label: string; value: string; onChangeText: (t: string) => void; placeholder?: string;
-  keyboardType?: 'default' | 'numeric' | 'decimal-pad';
-}) {
-  return (
-    <View>
-      <FsText variant="caption" style={{ marginBottom: 6 }}>{label}</FsText>
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={colors.muted}
-        keyboardType={keyboardType}
-        style={styles.input}
-      />
-    </View>
+          </SwipeToDelete>
+        );
+      })}
+    </FormPage>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: space[4], paddingVertical: space[3],
-    borderBottomWidth: 1, borderBottomColor: colors.border,
-  },
-  backBtn: { flexDirection: 'row', alignItems: 'center', gap: 2, width: 60 },
-  rowBetween: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
-  input: {
-    backgroundColor: colors.surfaceHigh, borderRadius: radius.sm,
-    paddingHorizontal: 12, paddingVertical: 10, color: colors.text, fontSize: 14,
-  },
-  iconWrap: {
-    width: 56, height: 56, borderRadius: radius.lg, backgroundColor: tint(0.12),
-    alignItems: 'center', justifyContent: 'center',
-  },
+  phase: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 18 },
 }));
