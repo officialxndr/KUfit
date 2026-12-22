@@ -1,10 +1,10 @@
 import { useCallback, useRef, useState } from 'react';
-import { View, StyleSheet, ScrollView } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Pencil, Plus } from 'lucide-react-native';
 
 import { BodyFigure, type RingTone } from '@/components/BodyFigure';
-import { BottomSheet } from '@/components/BottomSheet';
+import { BottomSheet, SheetScroll } from '@/components/BottomSheet';
 import { Columns } from '@/components/mono';
 import { SwipeToDelete } from '@/components/SwipeToDelete';
 import { Button, FsText, IconButton, Row, SectionHeader, Segmented } from '@/components/ui';
@@ -166,7 +166,7 @@ function EntrySheet({ visible, entry, entries, len, onClose, onSaved }: {
         <FsText variant="h1" style={{ flex: 1 }}>{longDate(entry.date)}</FsText>
         {editing ? <Button title="Save" small onPress={save} /> : <IconButton icon={Pencil} label="Edit" onPress={() => setEditing(true)} style={{ backgroundColor: colors.surfaceHigh }} />}
       </View>
-      <ScrollView style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled">
+      <SheetScroll style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled">
         {rows.map((s, i) => {
           const cm = entry[s.key] as number | null;
           const before = siteReadings(older, s.key)[0];
@@ -192,7 +192,7 @@ function EntrySheet({ visible, entry, entries, len, onClose, onSaved }: {
             />
           );
         })}
-      </ScrollView>
+      </SheetScroll>
     </BottomSheet>
   );
 }

@@ -495,6 +495,8 @@ Honest status of the rebuild. **Update this when features land or plans change.*
       (`components/GoalPhasesPanel.tsx`, an internal view swap with a "‹ Goals" back arrow) instead of
       pushing `/goal-phases`. Fixes the header lockup: an RN `Modal` left over a pushed route was
       capturing all touches. The standalone `/goal-phases` route now just wraps the panel.
+- [x] **Sheets pull down from anywhere**, and the blank gap above page and sheet titles is gone (iPhone card
+      pages counted the clock's space twice).
 - [x] **Shared draggable bottom sheet** — new `components/BottomSheet.tsx`: slide-in, **grab-strip
       drag-to-dismiss**, a **fade backdrop driven by the sheet's travel** (no more dim popping/sliding
       with the sheet), notch-safe `maxHeight`, and animated close on every path. Rolled out to

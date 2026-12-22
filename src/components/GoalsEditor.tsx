@@ -1,12 +1,12 @@
 import { useCallback, useState } from 'react';
-import { View, Pressable, StyleSheet, ScrollView } from 'react-native';
+import { View, Pressable, StyleSheet } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Plus, Lock, LockOpen, X } from 'lucide-react-native';
 
 import { FsText, Button, Chip, IconButton, Row, SectionHeader, Segmented } from '@/components/ui';
 import { ChoiceRow } from '@/components/ui/form';
 import { StatTile, TileGrid } from '@/components/mono';
-import { BottomSheet } from '@/components/BottomSheet';
+import { BottomSheet, SheetScroll } from '@/components/BottomSheet';
 import { StepperField } from '@/components/StepperField';
 import { DateField } from '@/components/DateField';
 import { GoalWarning } from '@/components/GoalWarning';
@@ -359,11 +359,11 @@ function Nutrients({ profile }: { profile: Profile }) {
           <FsText variant="h1" style={{ flex: 1 }}>Add a nutrient</FsText>
           <IconButton icon={X} label="Close" onPress={() => setOpen(false)} />
         </View>
-        <ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false}>
+        <SheetScroll style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false}>
           {ALL_NUTRIENTS.filter((n) => !goals.some((g) => g.key === n.key)).map((n, i) => (
             <Row key={n.key} first={i === 0} title={n.label} right={<FsText variant="caption">{n.unit}</FsText>} onPress={() => add(n.key)} />
           ))}
-        </ScrollView>
+        </SheetScroll>
       </BottomSheet>
     </View>
   );

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, View, Pressable, StyleSheet } from 'react-native';
+import { View, Pressable, StyleSheet } from 'react-native';
 import { Check, Minus, Plus } from 'lucide-react-native';
 
-import { BottomSheet } from '@/components/BottomSheet';
+import { BottomSheet, SheetScroll } from '@/components/BottomSheet';
 import { PlateBar } from '@/components/session/PlateBar';
 import { FsText, IconButton, Segmented } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
@@ -47,7 +47,7 @@ export function WarmupSheet({ visible, onClose, name, equipment, weight }: {
 
   return (
     <BottomSheet visible={visible} onClose={onClose}>
-      <ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false}>
+      <SheetScroll style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false}>
         <FsText variant="caption" numberOfLines={1}>{name}</FsText>
         <FsText variant="h1" style={{ marginBottom: space[3] }}>{hasBar ? 'Warm-up and plates' : 'Warm-up'}</FsText>
 
@@ -91,7 +91,7 @@ export function WarmupSheet({ visible, onClose, name, equipment, weight }: {
           </View>
         )}
         <FsText variant="caption" style={{ marginTop: space[4] }}>Warm-ups aren’t added to your log.</FsText>
-      </ScrollView>
+      </SheetScroll>
     </BottomSheet>
   );
 }

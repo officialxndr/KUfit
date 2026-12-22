@@ -3,7 +3,7 @@ import { View, StyleSheet, ScrollView } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { GitCompare, X } from 'lucide-react-native';
 
-import { BottomSheet } from '@/components/BottomSheet';
+import { BottomSheet, SheetScroll } from '@/components/BottomSheet';
 import { ModalHeader } from '@/components/ModalHeader';
 import { AreaChart, Bars, Hero } from '@/components/mono';
 import { Button, FsText, IconButton, Row, SectionHeader } from '@/components/ui';
@@ -107,7 +107,7 @@ export default function ExerciseProgress() {
 
       <BottomSheet visible={picking} onClose={() => setPicking(false)}>
         <FsText variant="h1" style={{ marginBottom: space[2] }}>Compare with</FsText>
-        <ScrollView style={{ flexShrink: 1 }}>
+        <SheetScroll style={{ flexShrink: 1 }}>
           {others.length === 0 && <FsText variant="body">Log another exercise first, then compare the two here.</FsText>}
           {others.map((e, i) => (
             <Row
@@ -119,7 +119,7 @@ export default function ExerciseProgress() {
             />
           ))}
           <Button variant="ghost" title="Cancel" onPress={() => setPicking(false)} />
-        </ScrollView>
+        </SheetScroll>
       </BottomSheet>
     </View>
   );

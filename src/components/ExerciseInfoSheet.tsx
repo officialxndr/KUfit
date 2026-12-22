@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
-import { BottomSheet } from '@/components/BottomSheet';
+import { BottomSheet, SheetScroll } from '@/components/BottomSheet';
 import { ExerciseDemo } from '@/components/ExerciseDemo';
 import { MuscleLine, Steps } from '@/components/ExerciseFacts';
 import { FsText } from '@/components/ui';
@@ -20,14 +20,14 @@ export function ExerciseInfoSheet({ exercise, onClose }: { exercise: Exercise | 
   return (
     <BottomSheet visible={!!exercise} onClose={onClose}>
       {last && (
-        <ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false}>
+        <SheetScroll style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false}>
           <FsText variant="h1" numberOfLines={2}>{last.name}</FsText>
           <FsText variant="caption">{[last.equipment, last.muscleGroup].filter(Boolean).join(', ')}</FsText>
           <ExerciseDemo exercise={last} height={Math.min(340, height * 0.4)} style={{ marginVertical: space[2] }} />
           <MuscleLine exercise={last} />
           {last.coachingNote && !last.coachingNoteHidden ? <FsText variant="body" style={{ marginTop: space[4] }}>{last.coachingNote}</FsText> : null}
           <View style={{ marginTop: space[5], marginBottom: space[4] }}><Steps steps={last.instructions} /></View>
-        </ScrollView>
+        </SheetScroll>
       )}
     </BottomSheet>
   );

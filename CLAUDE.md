@@ -298,6 +298,12 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
   `<ModalHeader title onClose right? />` — never a hand-rolled header row. One component owns the top
   spacing so modals can't drift (a bespoke header that added `insets.top` and one that didn't is exactly
   how they stopped matching). It renders ✕ · title · optional action + a bottom divider.
+- **Card pages on iPhone** open below the clock, so `PageInsets` in `app/_layout.tsx` zeroes the top inset
+  for them (otherwise every header has a big blank gap). Add a new modal route to `CARDS` there (or `COVERS`
+  if it covers the whole screen); don't add its own `<Stack.Screen>`.
+- **Bottom sheets** (`components/BottomSheet.tsx`) pull down from anywhere. Vertical scrolling inside one must
+  use **`SheetScroll`**, never a plain `ScrollView`. Start the content at the top: the grab strip is the only
+  top spacing. In gesture callbacks share values through a **ref**, never a `let` (the worklets plugin copies it).
 - Calorie/macro targets resolve via `resolveTargets(profile)` (active GoalPhase → profile → TDEE). The TDEE
   **base** is the Mifflin formula unless `profile.calorieBasis === 'adaptive'`, in which case `resolveBaseTargets`
   substitutes the cached empirical maintenance (`profile.adaptiveMaintenanceKcal`, refreshed by

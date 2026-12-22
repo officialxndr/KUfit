@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, Pressable, useWindowDimensions } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
@@ -9,7 +9,7 @@ import { X, ChevronsLeftRight } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FsText, Button, Row } from '@/components/ui';
-import { BottomSheet } from '@/components/BottomSheet';
+import { BottomSheet, SheetScroll } from '@/components/BottomSheet';
 import { ZoomableImage } from '@/components/ZoomableImage';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { resolveProgressPhotoUri } from '@/lib/progressPhoto';
@@ -110,7 +110,7 @@ export default function PhotoCompare() {
 
       <BottomSheet visible={pickerOpen} onClose={() => setPickerOpen(false)}>
         <FsText variant="h1" style={{ marginBottom: space[2] }}>Compare with</FsText>
-        <ScrollView style={{ flexShrink: 1 }}>
+        <SheetScroll style={{ flexShrink: 1 }}>
           {others.map((p, i) => (
             <Row
               key={p.id}
@@ -121,7 +121,7 @@ export default function PhotoCompare() {
               onPress={() => { setSecondDate(p.date); setPickerOpen(false); }}
             />
           ))}
-        </ScrollView>
+        </SheetScroll>
       </BottomSheet>
     </GestureHandlerRootView>
   );

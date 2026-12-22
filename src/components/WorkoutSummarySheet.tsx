@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, Pressable, ScrollView } from 'react-native';
+import { View, StyleSheet, Pressable } from 'react-native';
 import { Pencil, Plus } from 'lucide-react-native';
 
 import { FsText, Badge, Button } from '@/components/ui';
 import { NumberTile } from '@/components/ui/form';
-import { BottomSheet } from '@/components/BottomSheet';
+import { BottomSheet, SheetScroll } from '@/components/BottomSheet';
 import { WorkoutSummaryBody } from '@/components/WorkoutSummaryBody';
 import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
 import { formatWeight, toDisplay, toKg, UNIT_LABELS } from '@/lib/units';
@@ -89,7 +89,7 @@ export function WorkoutSummarySheet({ session, unit, onClose, onEdited }: {
 
           {/* One scroll region for the whole body: flexShrink lets it fill the sheet's capped
               height and scroll, so the summary + every exercise stay reachable (the head stays put). */}
-          <ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space[2] }}>
+          <SheetScroll style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space[2] }}>
             <WorkoutSummaryBody session={s} />
 
             {s.exercises.map((e) => (
@@ -106,7 +106,7 @@ export function WorkoutSummarySheet({ session, unit, onClose, onEdited }: {
                 {editing && <Button small variant="soft" icon={Plus} title="Add a set" onPress={() => addSet(e)} style={{ alignSelf: 'flex-start', marginTop: space[2], backgroundColor: colors.surfaceHigh }} />}
               </View>
             ))}
-          </ScrollView>
+          </SheetScroll>
         </>
       )}
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, Alert } from 'react-native';
-import { BottomSheet } from '@/components/BottomSheet';
+import { View, StyleSheet, Pressable, Alert } from 'react-native';
+import { BottomSheet, SheetScroll } from '@/components/BottomSheet';
 import { Text, TextInput } from '@/components/ui/Text';
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
 import Animated, { FadeInDown, FadeOut, LinearTransition, useSharedValue, useAnimatedStyle, runOnJS, type SharedValue } from 'react-native-reanimated';
@@ -464,7 +464,7 @@ export function FoodToday() {
           {allCopySelected ? <CheckSquare color={colors.primary} size={18} /> : <Square color={colors.muted} size={18} />}
           <FsText variant="bodyMedium">{allCopySelected ? 'Deselect all' : 'Select all'}</FsText>
         </Pressable>
-        <ScrollView style={{ maxHeight: 300 }} keyboardShouldPersistTaps="handled">
+        <SheetScroll style={{ maxHeight: 300 }} keyboardShouldPersistTaps="handled">
           {copySource?.logs.map((l) => {
             const sel = copySel.has(l.id);
             const nm = l.foodItem?.name ?? l.custom?.name ?? l.recipe?.name ?? 'Item';
@@ -480,7 +480,7 @@ export function FoodToday() {
               </Pressable>
             );
           })}
-        </ScrollView>
+        </SheetScroll>
         <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[3] }}>
           <View style={{ flex: 1 }}><Button title="Cancel" variant="ghost" onPress={closeCopy} /></View>
           <View style={{ flex: 1 }}><Button title={`Copy ${copySel.size}`} onPress={confirmCopy} disabled={copySel.size === 0} /></View>

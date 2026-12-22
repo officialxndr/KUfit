@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { Star, Scale as ScaleIcon } from 'lucide-react-native';
 
-import { BottomSheet } from '@/components/BottomSheet';
+import { BottomSheet, SheetScroll } from '@/components/BottomSheet';
 import { Button, Chip, FsText, IconButton } from '@/components/ui';
 import { TextInput } from '@/components/ui/Text';
 import { FoodBadgeRow, FoodDetailSections } from '@/components/FoodDetails';
@@ -229,7 +229,7 @@ export function FoodQuantitySheet({
               )}
             </View>
 
-            <ScrollView
+            <SheetScroll
               ref={scrollRef}
               style={{ flexShrink: 1 }}
               showsVerticalScrollIndicator={false}
@@ -298,7 +298,7 @@ export function FoodQuantitySheet({
                   qty={qty}
                 />
               </View>
-            </ScrollView>
+            </SheetScroll>
 
             <View style={{ flexDirection: 'row', gap: space[2], paddingTop: space[3] }}>
               {onDelete && <Button title="Delete" variant="soft" textColor={colors.danger} onPress={onDelete} />}

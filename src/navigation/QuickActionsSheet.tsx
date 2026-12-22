@@ -24,10 +24,8 @@ export function QuickActionsSheet({
 }) {
   const { animate } = useMotion();
   return (
-    <BottomSheet visible={visible} onClose={onClose} contentStyle={styles.sheet}>
-      <FsText variant="h2" style={styles.title}>
-        Quick Actions
-      </FsText>
+    <BottomSheet visible={visible} onClose={onClose}>
+      <FsText variant="h1" style={{ marginBottom: space[3] }}>Quick actions</FsText>
       {actions.map((a, i) => {
         const Icon = a.icon;
         return (
@@ -52,12 +50,11 @@ export function QuickActionsSheet({
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  sheet: { gap: space[2] },
-  title: { textAlign: 'center', marginBottom: space[2] },
   action: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],
+    marginBottom: space[2],
     paddingVertical: space[3],
     paddingHorizontal: space[2],
     borderRadius: radius.md,

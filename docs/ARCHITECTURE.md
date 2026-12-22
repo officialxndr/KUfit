@@ -527,15 +527,14 @@ and is guarded by an acknowledge `Switch` **plus** a `SwipeToConfirm` drag bar s
   persisted absolute URI would dangle — that was the "photo vanishes after every update" bug).
 - `components/BottomSheet.tsx` — **shared draggable bottom sheet** (the one place that owns sheet
   behavior). Slides up on `visible`, a full-screen dim backdrop whose **opacity is driven by the
-  sheet's `translateY`** (fades in/out and lightens as you drag), a generous **grab strip**
-  (`PanResponder`, `onStartShouldSetPanResponder`) you drag down to dismiss, an absolute tap layer to
-  dismiss, and a `maxHeight` cap that keeps the top edge below the notch. Stays mounted through the
+  sheet's `translateY`** (fades in/out and lightens as you drag), a **pull down from anywhere on it** to
+  dismiss (gesture-handler `Pan`, in its own `GestureHandlerRootView` because a Modal is a separate window),
+  an absolute tap layer to dismiss, and a `maxHeight` cap that keeps the top edge below the notch. Stays mounted through the
   slide-out (internal `mounted` state) so closing always animates — whether from the grab gesture,
-  the backdrop, a child button calling `onClose`, or the parent flipping `visible`. Built on RN's
-  built-in `Animated`/`PanResponder` (no reanimated worklets). Used by `QuickActionsSheet`,
-  `WorkoutSummarySheet`, `HealthMeasure` (the SiteDetail + MeasurementDetail pop-ups), and the
-  `exercise-progress` "Compare" picker. Content scrolls via a child `ScrollView` with its own
-  `maxHeight`, independent of the drag gesture.
+  the backdrop, a child button calling `onClose`, or the parent flipping `visible`. Vertical scrolling inside
+  a sheet uses **`SheetScroll`** (same file): it scrolls as usual, and once at its top a pull moves the sheet.
+- **Card pages on iPhone**: `PageInsets` in `app/_layout.tsx` zeroes the top safe-area inset for pages in
+  `CARDS` (and plain pages opened from one), because iOS already starts them below the clock.
 - `components/FoodQuantitySheet.tsx` — shared quantity editor (unit conversion + live nutrition +
   day-progress projection), used by `add-food` (logging), `FoodToday` (editing a logged item), and the
   **recipe editor** (`recipe/new` — adding/editing an ingredient opens the same sheet so amounts are
@@ -546,9 +545,8 @@ and is guarded by an acknowledge `Switch` **plus** a `SwipeToConfirm` drag bar s
   fixing the old inline box) that runs the **same `searchFood` local + Open Food Facts search as
   `add-food`** (debounced, stale-guarded); a picked OFF product is persisted via `ensureFoodItem` on
   submit (its `localId` backfilled onto the candidate to dedupe re-taps), then referenced as the
-  ingredient. Android hardware-back closes the overlay (a `BackHandler`, since it's a plain `View` not a Modal). Edit mode passes `baselineQty` to strip the existing entry from the projection. Implements
-  the **same draggable-sheet pattern as `BottomSheet`** directly (it predates the shared component and
-  adds keyboard-avoidance + a derived scroll `maxHeight`); embeds `FoodDetails` for OFF rich data. For
+  ingredient. Android hardware-back closes the overlay (a `BackHandler`, since it's a plain `View` not a Modal). Edit mode passes `baselineQty` to strip the existing entry from the projection. It sits in the
+  shared `BottomSheet`; embeds `FoodDetails` for OFF rich data. For
   a recipe with a `servingWeightG`, the sheet offers a `g` unit so recipes log by weight.
 - `components/FoodDetails.tsx` — `FoodBadgeRow` (diet/allergen badges + Nutri/NOVA/Eco score chips)
   and `FoodDetailSections` (expandable per-serving nutrient list + ingredients/additives), driven by

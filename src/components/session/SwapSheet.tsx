@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ScrollView } from 'react-native';
 
-import { BottomSheet } from '@/components/BottomSheet';
+import { BottomSheet, SheetScroll } from '@/components/BottomSheet';
 import { ExerciseInfoSheet } from '@/components/ExerciseInfoSheet';
 import { SearchField } from '@/components/mono';
 import { Chip, FsText, Row } from '@/components/ui';
@@ -42,13 +42,13 @@ export function SwapSheet({ exercise, inWorkout, onPick, onClose }: {
           {gears.map((g) => <Chip key={g} label={g} selected={gear === g} onPress={() => setGear(g)} />)}
         </ScrollView>
       )}
-      <ScrollView style={{ flexShrink: 1, minHeight: 280 }} keyboardShouldPersistTaps="handled">
+      <SheetScroll style={{ flexShrink: 1, minHeight: 280 }} keyboardShouldPersistTaps="handled">
         {list.length === 0 && <FsText variant="caption">{q.trim() ? 'Nothing found.' : 'No close match. Search for one above.'}</FsText>}
         {list.map((e, i) => (
           <Row key={e.id} first={i === 0} title={e.name} sub={[e.equipment, e.musclesPrimary[0]].filter(Boolean).join(', ')} onPress={() => { onPick(e); close(); }} onLongPress={() => setInfo(e)} />
         ))}
         <FsText variant="caption" style={{ marginVertical: space[4] }}>Hold an exercise to see how it’s done. Swapping changes this workout only. Sets you’ve finished stay logged.</FsText>
-      </ScrollView>
+      </SheetScroll>
       <ExerciseInfoSheet exercise={info} onClose={() => setInfo(null)} />
     </BottomSheet>
   );

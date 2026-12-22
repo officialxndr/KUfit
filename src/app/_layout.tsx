@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
@@ -6,8 +6,8 @@ import { Fredoka_300Light } from '@expo-google-fonts/fredoka/300Light';
 import { Fredoka_400Regular } from '@expo-google-fonts/fredoka/400Regular';
 import { Fredoka_500Medium } from '@expo-google-fonts/fredoka/500Medium';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { View, ActivityIndicator, AppState, useWindowDimensions } from 'react-native';
+import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View, ActivityIndicator, AppState, Platform, useWindowDimensions } from 'react-native';
 
 import { initDb } from '@/lib/db';
 import { seedExercisesIfEmpty } from '@/lib/exerciseSeed';
@@ -36,6 +36,26 @@ installPreviewHooks();
 
 // Any render error below the root shows a recoverable crash screen instead of a blank app.
 export { CrashScreen as ErrorBoundary } from '@/components/CrashScreen';
+
+/** Pages that slide up as a card. On iPhone the card starts below the clock, so it needs no room for it. */
+const CARDS = [
+  'add-food', 'exercises', 'preset-templates', 'exercise/new', 'template/new', 'recipe/new',
+  'goals', 'goal-phases', 'exercise-reports', 'exercise-progress', 'measurements', 'log-weight',
+  'log-dexa', 'log-skinfold', 'custom-milestone', 'proportions', 'custom-food', 'quick-add',
+  'estimate-meal', 'ai-endpoint', 'saved-meal', 'scale', 'reminders', 'feedback',
+  'tip', 'share-progress', 'guide',
+];
+/** Pages that slide up over the whole screen. */
+const COVERS = ['session', 'workout-summary', 'photo-compare'];
+const SLIDES_UP = new Set([...CARDS, ...COVERS]);
+
+/** Drops the top inset on card pages. A plain page opened from one becomes a card as well (iOS). */
+function PageInsets({ name, before, children }: { name: string; before: string[]; children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  const card = Platform.OS === 'ios' && (CARDS.includes(name) || (!SLIDES_UP.has(name) && before.some((n) => SLIDES_UP.has(n))));
+  const value = useMemo(() => (card ? { ...insets, top: 0 } : insets), [card, insets]);
+  return <SafeAreaInsetsContext.Provider value={value}>{children}</SafeAreaInsetsContext.Provider>;
+}
 
 export default function RootLayout() {
   const [ready, setReady] = useState(false);
@@ -127,46 +147,22 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <StatusBar style={isDarkTheme ? 'light' : 'dark'} />
         <Stack
+          screenLayout={({ route, navigation, children }) => {
+            const routes = navigation.getState().routes;
+            return <PageInsets name={route.name} before={routes.slice(0, Math.max(0, routes.findIndex((r) => r.key === route.key))).map((r) => r.name)}>{children}</PageInsets>;
+          }}
           screenOptions={{
             headerShown: false,
             contentStyle: { backgroundColor: colors.bg },
           }}
         >
           <Stack.Screen name="(tabs)" />
+          {CARDS.map((name) => <Stack.Screen key={name} name={name} options={{ presentation: 'modal' }} />)}
+          {COVERS.map((name) => <Stack.Screen key={name} name={name} options={{ presentation: 'fullScreenModal', gestureEnabled: name === 'photo-compare' }} />)}
           <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
-          <Stack.Screen name="add-food" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="exercises" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="preset-templates" options={{ presentation: 'modal' }} />
           <Stack.Screen name="exercise/[id]" />
-          <Stack.Screen name="exercise/new" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="session" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-          <Stack.Screen name="workout-summary" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-          <Stack.Screen name="template/new" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="recipe/new" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="goals" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="goal-phases" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="exercise-reports" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="exercise-progress" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="measurements" options={{ presentation: 'modal' }} />
           <Stack.Screen name="spot/[site]" options={{ animation: 'fade' }} />
-          <Stack.Screen name="log-weight" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="photo-compare" options={{ presentation: 'fullScreenModal' }} />
-          <Stack.Screen name="log-dexa" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="log-skinfold" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="custom-milestone" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="proportions" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="custom-food" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="quick-add" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="estimate-meal" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="ai-endpoint" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="saved-meal" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="scale" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="reminders" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="feedback" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="tip" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="share-progress" options={{ presentation: 'modal' }} />
           <Stack.Screen name="settings/[page]" />
-          <Stack.Screen name="guide" options={{ presentation: 'modal' }} />
         </Stack>
       </SafeAreaProvider>
     </GestureHandlerRootView>

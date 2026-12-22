@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { View, Pressable, StyleSheet, ScrollView } from 'react-native';
+import { View, Pressable, StyleSheet } from 'react-native';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react-native';
 
-import { BottomSheet } from '@/components/BottomSheet';
+import { BottomSheet, SheetScroll } from '@/components/BottomSheet';
 import { FsText, Button } from '@/components/ui';
 import { colors, PAGE_PADDING, radius, space, themedStyles } from '@/theme/tokens';
 import { isoLocalDay, leadingBlanks, weekdayLabels } from '@/lib/date';
@@ -61,7 +61,7 @@ export function DateField({
   while (cells.length < 42) cells.push(null);
 
   const yearList = (
-    <ScrollView style={{ maxHeight: 280 }} contentContainerStyle={{ paddingVertical: space[1] }}>
+    <SheetScroll style={{ maxHeight: 280 }} contentContainerStyle={{ paddingVertical: space[1] }}>
       {years.map((yr) => (
         <Pressable
           key={yr}
@@ -73,7 +73,7 @@ export function DateField({
           </FsText>
         </Pressable>
       ))}
-    </ScrollView>
+    </SheetScroll>
   );
 
   const monthGrid = (
