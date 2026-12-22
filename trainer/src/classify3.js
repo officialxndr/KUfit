@@ -2,16 +2,16 @@ function pick3(n,E,P,h,o_){
  let{one,alt,inc,dec,seat,rev,neu,wide,close,floor,kneelg,G,W,bar,pst}=o_;const lying=h(/lying|supine/),stand=h(/standing/);
  if(h(/against wall/)&&h(/one arm/))return hold({...stance({w:1.6}),lean:0},{L:{W:s=>v(1.4,19.6,2.6),dw:[0,1,.1],axw:[-1,0,0],e:[1,-.2,0],c:0},R:HOLD.side},[{k:'wall',z:3.1,w:7}],{view:2.1});
  /* ---- push-ups ---- */
- if(h(/push ?up/)&&!h(/pushdown/)){const o={w:wide?4:close||h(/diamond/)?.9:2.9,close:close||h(/diamond/),dia:h(/diamond/),hy:inc?3.6:0,fy:dec?3.6:0,knees:kneelg,rev:h(/reverse grip/)};if(E=='db')o.gear=[{k:'db'}],o.w=close?.95:3,o.hy=0;if(E=='kb')o.gear=[{k:'kb'}];if(E=='band')o.gear=[{k:'band',a:c=>c.hand(1),b:c=>c.X('spine01').add(v(0,1.7,0)),sides:[1]},{k:'band',a:c=>c.hand(-1),b:c=>c.X('spine01').add(v(0,1.7,0)),sides:[1]}];if(E=='wt')o.gear=[{k:'plate',ax:[0,1,0],on:c=>c.X('spine02').add(v(0,1.6,0))}];
+ if(h(/push ?up/)&&!h(/pushdown/)){const o={w:wide?4:close||h(/diamond/)?.9:2.9,close:close||h(/diamond/),dia:h(/diamond/),hy:inc?3.6:0,fy:dec?3.6:0,knees:kneelg,rev:h(/reverse grip/)};if(E=='db')o.gear=[{k:'db'}],o.w=close?.95:3,o.hy=undefined,o.grip=.72;if(E=='kb')o.gear=[{k:'kb'}],o.hy=undefined,o.grip=2.85;if(h(/suspended|ring/))o.hy=undefined,o.grip=1.6;if(E=='band')o.gear=[{k:'band',a:c=>c.hand(1),b:c=>c.X('spine01').add(v(0,1.7,0)),sides:[1]},{k:'band',a:c=>c.hand(-1),b:c=>c.X('spine01').add(v(0,1.7,0)),sides:[1]}];if(E=='wt')o.gear=[{k:'plate',ax:[0,1,0],on:c=>c.X('spine02').add(v(0,1.6,0))}];
   if(h(/scapula|plus/)){o.b=(F,K,zt,p)=>[[plk(6.05,p),{...K,cf:.3}],[plk(5.7,p),{...K,cf:-.35}]];return pushup(o)}
   if(h(/one arm/)&&!h(/raise/)){o.w=1.2;o.fw=2.6;o.b=(F,K)=>F.map(([B])=>[B,{L:K,R:{h:[.1,-4.2,-1.3],e:[.8,0,-1],d:[-1,0,-.2],ax:[0,1,0],c:.2}}]);return pushup(o)}
   if(h(/pike|hindu|cobra/)){const P0={w:.9},z=pz(6.05,P0)+.6,K=palmsAt(2.6,z);return mv([[{h:v(0,9.4,z-7.2),rot:RX(2.25),neck:-.1,leg:s=>foot(s,.9,z-10.6,{heel:.35,toe:0})},palmsAt(2.6,z)],[plk(1.9,P0),K],[{h:v(0,1.9,z-5.0),rot:RX(PI/2-.55),spine:-.6,neck:-.3,leg:s=>legFK(s,v(0,1.9,z-5),RX(PI/2),{th:[.07,-1,.08],sh:[.03,-1,.02],toe:[0,-.3,1]})},K]],[{k:'mat',z:4,l:16}],{t:3.2,view:1.2})}
-  if(h(/clap|plyo|depth|drop|superman/)){o.b=(F,K,zt,p)=>[F[1],F[0],[{...plk(7.1,p),h:plk(7.1,p).h.clone().add(v(0,.3,0))},{h:[-2.0,-.3,h(/superman/)?6.2:5.4],e:[1,-.4,-.2],d:[-.3,0,1],ax:[0,1,0],c:.05}]];return pushup({...o,t:1.6})}
-  if(h(/archer|side push|clock/)){o.w=4.2;o.b=(F,K)=>[F[0],[{...F[1][0],h:F[1][0].h.clone().add(v(1.6,.2,0))},K]];return pushup({...o,alt:1})}
+  if(h(/clap|plyo|depth|drop|superman/)&&E!='kb'){o.b=(F,K,zt,p)=>[F[1],F[0],[{...plk(7.1+(o.grip||o.hy||0),p),h:plk(7.1+(o.grip||o.hy||0),p).h.clone().add(v(0,.3,0))},{h:[-2.0,-.3,h(/superman/)?6.2:5.4],e:[1,-.4,-.2],d:[-.3,0,1],ax:[0,1,0],c:.05}]];return pushup({...o,t:1.6})}
+  if(h(/archer|side push|clock/)){/* hands far apart: over one hand, the other arm goes straight */o.w=5.4;o.b=(F,K,zt,p)=>{const A={...K,dw:[.45,-.08,1]};return[[plk(5.35,p),A],[{...F[1][0],h:F[1][0].h.clone().add(v(2.5,.2,0))},A]]};return pushup({...o,alt:1,view:.6})}
   if(h(/spider|inside leg|outside leg|leg kick/)){o.b=(F,K)=>[F[0],[{...F[1][0],leg:s=>s>0?({ankle:F[1][0].h.clone().add(v(h(/inside/)?-1.4:3.2,-.1,h(/inside/)?2.4:.2)),pole:v(1.2,.1,1),toe:v(.2,-.05,1),up:v(0,1,.4)}):F[1][0].leg(s)},K]];return pushup({...o,alt:1,low:2.6})}
   if(h(/raise one arm/)){o.b=(F,K)=>[F[1],F[0],[F[0][0],{L:{h:[-.6,6.2,.8],e:[1,0,0],c:.1},R:K}]];return pushup({...o,alt:1,t:2.6})}
   if(h(/lower arm/)){const B=plk(3.55,{w:.9}),z=pz(3.55,{w:.9});return mv([[B,elbowsAt(2,z-.3)],pushup({w:2}).frames[0]],[{k:'mat',z:4,l:14}],{view:1.15})}
-  if(h(/suspended|ring/)){const m=pushup({...o});m.gear.push({k:'straps',x:2.9,z:pz(6,{w:.9})+.6});return m}
+  if(h(/suspended|ring/)){const m=pushup({...o});m.gear.push({k:'straps',x:2.9,z:pz(7.6,{w:.9})+.3});return m}
   return pushup(o)}
  /* ---- dips ---- */
  if(h(/bench dip|dips? (on )?floor|triceps dips floor/)){return benchDip({floor:floor&&1,feet:h(/three|two bench/)?4.2:0,str:h(/three/),gear:E=='wt'?[{k:'plate',ax:[0,1,0],on:c=>c.B.h.clone().add(v(0,1.4,2.6))}]:[]})}

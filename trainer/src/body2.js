@@ -31,3 +31,10 @@ const PB=9.6;function dipB(sy,{lean=0,z=0,legs=LG.back,...x}={}){const B=fromSho
 /* on his side, right side down */
 const sideLie=(o={})=>{const h=v(0,o.y||2.1,0),rot=RZ(PI/2-(o.up||.15));return{h,rot,leg:s=>{const k=(s>0?o.top:o.bot)||{th:[0,-1,.12],sh:[0,-1,-.05]};return legFK(s,h,rot,s>0?k:{...k,th:[k.th[0]-.13*Math.hypot(...k.th),k.th[1],k.th[2]],sh:[k.sh[0]-.13*Math.hypot(...k.sh),k.sh[1],k.sh[2]]})},...o,side:o.sd||0}};
 const lerpK=(a,b,p)=>({th:mixA(a.th,b.th,p),sh:mixA(a.sh,b.sh,p),toe:a.toe&&b.toe?mixA(a.toe,b.toe,p):undefined});
+/* Smith machine: stand the rails where the bar really travels, and keep a pressed or pulled bar on them.
+   A bar that rides on the body only drifts a little, so it is left alone. */
+function settleRails(M,H){const r=M.gear.find(g=>g.k=='rails');if(!r||r.set||!M.gear.some(g=>g.k=='bb'&&!g.on))return M;let a=1e9,b=-1e9;
+ for(let i=0;i<=8;i++){const F=at(M,i/8,0,i/8);H.pose(toPose(F.B,F.arm));const one=M.gear.find(g=>g.k=='bb').one,z=one?H.grip(one).z:(H.grip(1).z+H.grip(-1).z)/2;a=Math.min(a,z);b=Math.max(b,z)}
+ r.z=(a+b)/2;r.set=1;if(b-a>1){M.rail=r.z;M.railSide=M.gear.find(g=>g.k=='bb').one}return M}
+/* move a hand onto the rail line, giving up height rather than arm length */
+const onRail=(z,P)=>(s,S,L)=>{const G=P(s,S,L),m=DIM.reach*.993,dx=G.x-S.x,dz=z-S.z,y=G.y-S.y,most=Math.sqrt(Math.max(0,m*m-dx*dx-dz*dz));return v(G.x,S.y+clamp(y,-most,most),z)};

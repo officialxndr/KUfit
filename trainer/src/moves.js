@@ -16,7 +16,7 @@ const hk=(n,x={})=>({...HOLD[n],...x});
 /* ---- arm actions: keys from p=0 to p=1 ---- */
 const Z=w=>Math.sqrt(6.5*6.5-w*w-.3);
 const ARM={
- press:({w=1.5,g=-1,lo=-1.9,hi=-.5,db}={})=>db?[{h:[-.7,-.3,6.4],e:[.9,-.5,-.3],g},{h:[g?1.75:.7,g?-1.1:-1.6,1.15],e:[g?.9:.35,g?-.6:-1,-.8],g}]:[{h:[w,hi,Z(w)],e:[w<.4?.35:.9,-.7,-.3],g},{h:[w,lo,1.25],e:[w<.4?.3:.85,-.65,-.7],g}],
+ press:({w=1.5,g=-1,lo=-1.9,hi=-.5,db}={})=>db?[{h:[-.7,hi+.2,Math.sqrt(41-(hi+.2)**2)],e:[.9,-.5,-.3],g},{h:[g?1.75:.7,g?-1.1:-1.6,1.15],e:[g?.9:.35,g?-.6:-1,-.8],g}]:[{h:[w,hi,Math.sqrt(Z(w)**2+.25-hi*hi)],e:[w<.4?.35:.9,-.7,-.3],g},{h:[w,lo,1.25],e:[w<.4?.3:.85,-.65,-.7],g}],
  fly:({up=0,bottom=-.1}={})=>[{u:[-.26,-.1+up,1],f:[-.24,up,1],g:0},{u:[1,-.18+up*.5,bottom],f:[.86,up*.6,.62],g:0}],
  ohp:({w=1,g=-1,db,bn}={})=>[db?{h:[g?1.5:.5,1.5,g?.4:1.2],e:[g?.9:.35,-1,g?.15:.7],g}:{h:[w,bn?1.5:.45,bn?-1.15:1.65],e:[.6,-1,bn?-.1:.35],g},{h:[db?-.4:w,6.35,db?.1:-.1],e:[1,.1,.25],g,cu:.28}],
  pulldown:({w=2.2,g=-1,bn}={})=>[{h:[w,Math.sqrt(40.5-w*w),.75],e:[.7,-.4,.4],g,cu:.3},{h:[w,bn?1.4:.25,bn?-1.15:1.75],e:[w>1?.9:.35,-1,-.35],g,cu:0}],
@@ -76,7 +76,8 @@ const POST={
 function kneeLeg(s,z=0,x=1.35){return{ankle:v(x*s,.72,z-DIM.T2),pole:v(0,0,1),toe:v(0,-.25,-1).normalize(),up:v(0,1,-.25).normalize()}}
 const kneel=(o={})=>({h:W(0,.62+DIM.T1*cos(o.sit||0),-DIM.T1*sin(o.sit||0)),rot:RX(o.lean||0),leg:s=>kneeLeg(s),neck:o.neck||0,spine:o.spine||0});
 const quadruped=(o={})=>{const h=W(0,5.3,0);return{h,rot:RX(PI/2-.02),neck:-.35,leg:s=>kneeLeg(s,.1),spine:o.spine||0}};
-const palms=(x,z,y=.28,o={})=>({W:s=>v(x*s,y,z),dw:o.dw||[-.05,-.12,1],ax:null,axw:[-1,0,0],e:o.e||[.6,-.6,-.6],c:0,...o});
+/* flat on a surface, palm down. Defaults go after ...o so an option passed as undefined can't wipe them. */
+const palms=(x,z,y=.28,o={})=>({...o,W:s=>v(x*s,y,z),dw:o.dw||[-.05,-.12,1],ax:null,axw:o.axw||[-1,0,0],e:o.e||[.6,-.6,-.6],c:o.c??0});
 /* ---- frames ----
    Every movement is a list of key frames [body, arms]; arms is one key for both sides or {L,R}. Reps run through
    the frames and back; alternating movements mirror the whole thing on every second rep. */
@@ -86,6 +87,7 @@ const armK=(a,s)=>Array.isArray(a)?a:a.L||a.R?(s>0?a.L:a.R):a;
 /* o: alt (mirror every second rep), t seconds per rep, hold, loop(ph)->{B,a}, view yaw, load 'up' when the effort is p falling */
 function mv(frames,gear=[],o={}){return{frames,gear,...o}}
 function at(M,p,flip,ph=0){let B,arm;if(M.loop){const r=M.loop(ph);B=r.B;arm=s=>mixArm(armK(r.a,s),armK(r.a,s),0)}else{const F=M.frames,n=F.length-1,i=n?Math.min(n-1,Math.floor(p*n)):0,t=n?p*n-i:0,X=F[i],Y=F[i+1]||X;B=mixB(X[0],Y[0],t);arm=s=>mixArm(armK(X[1],s),armK(Y[1],s),t)}
- if(flip){const a=arm;B=flipB(B);arm=s=>{const k=a(-s);if(!k.P)return k;const P=k.P;return{...k,P:(s,S,L)=>mx(P(-s,mx(S),q=>mx(L(q))))}}}return{B,arm}}
+ if(flip){const a=arm;B=flipB(B);arm=s=>{const k=a(-s);if(!k.P)return k;const P=k.P;return{...k,P:(s,S,L)=>mx(P(-s,mx(S),q=>mx(L(q))))}}}
+ if(M.rail!==undefined){const a=arm;arm=s=>{const k=a(s);if(M.railSide&&s!=M.railSide)return k;const j=k.P?k:{...asIk(k),e:k.u};return{...j,P:onRail(M.rail,j.P||handP(j))}}}return{B,arm}}
 /* arms-only movement in a fixed body position */
 function arms(post,keys,o={},gear=[]){const P=POST[post](o),B=P.b();const rest=o.rest||HOLD.side;return mv(keys.map((k,i)=>{const b=o.sway?{...B,...o.sway(i/(keys.length-1),B)}:B;return[b,o.one||o.alt?{L:k,R:o.hold2||rest}:k]}),[...(P.g||[]),...gear],{alt:o.alt,view:o.view,t:o.t})}

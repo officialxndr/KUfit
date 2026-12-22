@@ -11,12 +11,12 @@ POST.kneelhang=o=>({b:()=>kneel({lean:o.lean??.1}),g:[{k:'mat',z:-1.5,l:8}]});
 function held(E,o={}){const one=o.one?{sides:[1]}:{};return E=='bb'?[{k:'bb',...(o.one?{one:1,len:9}:{}),light:o.light,r:o.r}]:E=='ez'?[{k:'ez'}]:E=='smith'?[{k:'bb',level:1},RAIL(o.rz??0)]:E=='kb'?[{k:'kb',rack:1,...one}]:E=='wt'?[{k:'plate',ax:[0,0,1],...(o.one?{one:1}:{})}]:E=='bw'||E=='none'?[]:E=='trap'?[{k:'trap'}]:[{k:'db',...one}]}
 const isBar=E=>E=='bb'||E=='ez'||E=='smith';
 function press(E,o={}){/* angle: flat incline decline floor chair stand */const p=o.post||'flat',bar=isBar(E)||(E=='wt'),fr=E=='cable'||E=='band'||E=='mach',w=o.w??(bar?1.5:0);
- let K=ARM.press({w:bar?w:1.5,g:o.g??-1,db:!bar,lo:o.lo});if(fr){const z=o.w!==undefined&&o.w<.6?o.w:1.7;K=[{h:[z,-1.3,1.3],e:[.9,-.55,-.7],g:o.g??-1},{h:[E=='mach'?z-.8:-1.2,(o.up??0)-.6,6.1],e:[.9,-.5,-.3],g:o.g??-1}]}else K=[K[1],K[0]];
+ let K=ARM.press({w:bar?w:1.5,g:o.g??-1,db:!bar,lo:o.lo??(p=='decline'?-2.5:undefined),hi:p=='decline'?-2.2:undefined});if(fr){const z=o.w!==undefined&&o.w<.6?o.w:1.7;K=[{h:[z,-1.3,1.3],e:[.9,-.55,-.7],g:o.g??-1},{h:[E=='mach'?z-.8:-1.2,(o.up??0)-.6,6.1],e:[.9,-.5,-.3],g:o.g??-1}]}else K=[K[1],K[0]];
  if(o.inner)K=ARM.svend();
  if(o.twist)K=[{...K[0],g:0},{...K[1],g:-1}];
  K=K.reverse();if(p=='floor'&&!fr)K[1]={u:[bar?.95:.75,bar?-.45:-.65,-.13],f:[bar?-.25:0,0,1],g:K[1].g};
  const gear=E=='cable'?(p=='chair'||p=='stand'||p=='split'?cab2(o.cy??12,-9,8,{one:o.one}):cab2(1.6,-2,11,{one:o.one})):E=='band'?(p=='flat'||p=='floor'?[{k:'band',a:'hand',b:[1.6,.4,-5],sides:o.one?[1]:[1,-1]}]:bnd([1.5,o.cy??11.5,-8])):E=='mach'?[LEV([4.6,15,-1.5]),MAST(-4.5,{h:15,top:9})]:held(E,{one:o.one,rz:o.rz??1.2});
- if((p=='flat'||p=='incline'||p=='decline')&&E=='bb')gear.push({k:'uprights',z:p=='flat'?-6.6:p=='incline'?-6.2:-6.4,y:p=='incline'?12.4:9.6,h:p=='incline'?13:10.6});
+ if((p=='flat'||p=='incline'||p=='decline')&&E=='bb')gear.push({k:'uprights',z:p=='flat'?-6.6:p=='incline'?-6.2:-7,y:p=='incline'?12.4:9.6,h:p=='incline'?13:10.6});
  return arms(p,K,{one:o.one,alt:o.alt,rest:p=='flat'||p=='decline'||p=='incline'||p=='floor'?{u:[.55,-.8,-.05],f:[-.35,-.5,.7],g:0,c:.3}:HOLD.hips,inc:o.inc,view:o.view},gear)}
 function fly(E,o={}){const p=o.post||'flat';let K=ARM.fly({up:o.up||0});if(E=='mach')K=[{u:[-.18,-.02,1],f:[-.3,0,1],ax:[0,1,0]},{u:[1,-.02,.12],f:[.55,0,.85],ax:[0,1,0]}];if(p=='stand'||p=='split')K=[{u:[-.35,(o.up||0)-.35,1],f:[-.35,(o.up||0)-.1,1],g:0},{u:[1,(o.uo??-.1),-.05],f:[.95,o.uo??-.1,.5],g:0}];K=o.keep?K:[K[1],K[0]];
  const g=E=='cable'?(p=='stand'||p=='split'?cab2(o.cy??12,-3.5,11,{one:o.one}):cab2(1.6,-3,11.5,{one:o.one})):E=='band'?bnd([4,12,-7],{one:o.one}):E=='mach'?[LEV([1.2,16.5,-.8]),MAST(-3,{h:16.5,top:5})]:held(E,{one:o.one});
