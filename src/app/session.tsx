@@ -9,6 +9,7 @@ import { ArrowUp, Check, ChevronDown, Delete, Eye, EyeOff, Flame, Lightbulb, Lin
 
 import { FsText, Button, Card, IconButton } from '@/components/ui';
 import { Ticks } from '@/components/mono';
+import { ExerciseInfoSheet } from '@/components/ExerciseInfoSheet';
 import { SwapSheet } from '@/components/session/SwapSheet';
 import { WarmupSheet } from '@/components/session/WarmupSheet';
 import { nextWeight } from '@/lib/plates';
@@ -80,6 +81,7 @@ export default function SessionScreen() {
   const [openEx, setOpenEx] = useState<string | null>(null);
   const [peekEx, setPeekEx] = useState<string | null>(null); // a finished exercise opened again
   const [swapEx, setSwapEx] = useState<LocalExercise | null>(null);
+  const [infoEx, setInfoEx] = useState<LocalExercise['exercise'] | null>(null);
   const [warmEx, setWarmEx] = useState<LocalExercise | null>(null);
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   const weightHints = useSettingsStore((s) => s.profile.weightHints);
@@ -390,7 +392,7 @@ export default function SessionScreen() {
     return (
     <Card key={ex.localId} style={styles.openCard}>
       <View style={styles.exHeader}>
-        <Pressable style={{ flex: 1 }} onPress={() => router.push(`/exercise/${ex.exercise.id}`)} hitSlop={6}>
+        <Pressable style={{ flex: 1 }} onPress={() => setInfoEx(ex.exercise)} hitSlop={6} accessibilityHint="Shows how it’s done">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             {title}
             <Text style={[type.h2, { flexShrink: 1 }]} numberOfLines={2}>{ex.exercise.name}</Text>
@@ -671,6 +673,7 @@ export default function SessionScreen() {
         </View>
       )}
 
+      <ExerciseInfoSheet exercise={infoEx} onClose={() => setInfoEx(null)} />
       <SwapSheet
         exercise={swapEx?.exercise ?? null}
         inWorkout={exercises.map((e) => e.exerciseId)}

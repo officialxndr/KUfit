@@ -1,40 +1,35 @@
-import { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, Pressable, Alert } from 'react-native';
-import { TextInput } from '@/components/ui/Text';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Image } from 'expo-image';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ChevronLeft, Dumbbell, Trash2, Eye, EyeOff } from 'lucide-react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { View, StyleSheet, ScrollView, Switch, Alert } from 'react-native';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { ChartNoAxesColumnIncreasing, Trash2 } from 'lucide-react-native';
 
-import { Screen, FsText, Badge, Card, SectionHeader } from '@/components/ui';
-import { PerArmDropdown } from '@/components/PerArmDropdown';
+import { ExerciseDemo } from '@/components/ExerciseDemo';
+import { MuscleLine, Steps } from '@/components/ExerciseFacts';
 import { LoadDropdown } from '@/components/LoadDropdown';
-import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
-import { resolveMediaSource, cacheGif, type MediaSource } from '@/lib/exerciseMedia';
+import { ModalHeader } from '@/components/ModalHeader';
+import { PerArmDropdown } from '@/components/PerArmDropdown';
+import { AreaChart, Columns } from '@/components/mono';
+import { Button, FsText, Row, SectionHeader } from '@/components/ui';
+import { TextInput } from '@/components/ui/Text';
+import { isoLocalDay, shortDate } from '@/lib/date';
 import { isPerSide } from '@/lib/load';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
+import { formatWeight } from '@/lib/units';
+import { useSettingsStore } from '@/stores/settingsStore';
+import { MAX_CONTENT, useLayout } from '@/lib/useLayout';
+import { colors, PAGE_PADDING, radius, space, themedStyles } from '@/theme/tokens';
 import type { Exercise } from '@/types';
 
 export default function ExerciseDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const [exercise, setExercise] = useState<Exercise | null>(null);
-  const [source, setSource] = useState<MediaSource>(null);
-  const [noteText, setNoteText] = useState('');
+  const { width, height, wide } = useLayout();
+  const unit = useSettingsStore((s) => s.profile.unitSystem);
+  const [exercise, setExercise] = useState<Exercise | null>(() => (id ? workoutRepo.getExerciseById(id) : null));
+  const [noteText, setNoteText] = useState(exercise?.coachingNote ?? '');
+  const [history, setHistory] = useState<ReturnType<typeof workoutRepo.getExerciseSessionHistory>>([]);
 
-  useEffect(() => {
-    if (!id) return;
-    const ex = workoutRepo.getExerciseById(id);
-    setExercise(ex);
-    setNoteText(ex?.coachingNote ?? '');
-    if (ex) {
-      setSource(resolveMediaSource(ex));
-      // Best-effort: cache the remote GIF for offline next time.
-      cacheGif(ex).then((uri) => {
-        if (uri) setSource({ uri });
-      });
-    }
-  }, [id]);
+  useFocusEffect(useCallback(() => { if (id) setHistory(workoutRepo.getExerciseSessionHistory(id)); }, [id]));
 
   // The coaching-note field persists on blur, but onBlur doesn't reliably fire when the user
   // navigates away with the keyboard still open (swipe-back / hardware back / the back chevron
@@ -43,26 +38,25 @@ export default function ExerciseDetail() {
   const flushNote = useRef<() => void>(() => {});
   useEffect(() => () => flushNote.current(), []);
 
+  const best = useMemo(() => history.reduce<(typeof history)[number] | null>((b, h) => (!b || h.est1RM > b.est1RM ? h : b), null), [history]);
+
   if (!exercise) {
     return (
-      <Screen>
-        <FsText variant="body">Exercise not found.</FsText>
-      </Screen>
+      <View style={styles.screen}>
+        <ModalHeader back title="" onClose={() => router.back()} />
+        <FsText variant="body" style={{ padding: PAGE_PADDING }}>This exercise isn’t in your library any more.</FsText>
+      </View>
     );
   }
 
-  const perSideOn = isPerSide(exercise);
   const applyPerSide = (val: boolean) => {
     workoutRepo.setExercisePerSide(exercise.id, val);
     setExercise({ ...exercise, perSide: val });
   };
-  const applyUnilateral = (val: boolean) => {
-    workoutRepo.setExerciseUnilateral(exercise.id, val);
-    setExercise({ ...exercise, unilateral: val });
-  };
-  const applyLeadSide = (val: 'L' | 'R') => {
-    workoutRepo.setExerciseLeadSide(exercise.id, val);
-    setExercise({ ...exercise, leadSide: val });
+  const applyPerArm = (next: { unilateral: boolean; leadSide: 'L' | 'R' }) => {
+    workoutRepo.setExerciseUnilateral(exercise.id, next.unilateral);
+    if (next.unilateral) workoutRepo.setExerciseLeadSide(exercise.id, next.leadSide);
+    setExercise({ ...exercise, unilateral: next.unilateral, ...(next.unilateral ? { leadSide: next.leadSide } : {}) });
   };
   const applyCoachingNote = () => {
     const t = noteText.trim() || null;
@@ -90,175 +84,84 @@ export default function ExerciseDetail() {
       u.templates ? `${u.templates} template${u.templates === 1 ? '' : 's'}` : null,
       u.sessions ? `${u.sessions} logged workout${u.sessions === 1 ? '' : 's'}` : null,
     ].filter(Boolean);
-    const warn = refs.length ? ` It's used in ${refs.join(' and ')}, which will lose it.` : '';
-    Alert.alert('Delete exercise?', `“${exercise.name}” will be permanently removed.${warn}`, [
+    const warn = refs.length ? ` It’s used in ${refs.join(' and ')}, which will lose it.` : '';
+    Alert.alert('Delete this exercise?', `“${exercise.name}” will be removed for good.${warn}`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: () => { workoutRepo.deleteCustomExercise(exercise.id); router.back(); } },
     ]);
   };
 
-  return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <Pressable onPress={() => router.back()} style={styles.back} hitSlop={10}>
-        <ChevronLeft color={colors.text} size={26} />
-      </Pressable>
+  const demo = (
+    <>
+      <FsText variant="display" style={{ fontSize: wide ? 44 : 36, lineHeight: wide ? 48 : 40 }}>{exercise.name}</FsText>
+      <FsText variant="caption" style={{ marginTop: 4 }}>{[exercise.equipment, exercise.muscleGroup].filter(Boolean).join(', ')}</FsText>
+      <ExerciseDemo exercise={exercise} height={Math.min(wide ? 560 : width * 1.08, height * 0.52)} style={{ marginHorizontal: wide ? 0 : -PAGE_PADDING + 12, marginVertical: space[2] }} />
+      <MuscleLine exercise={exercise} />
+    </>
+  );
 
-      <Screen contentStyle={{ paddingTop: space[2] }}>
-        {/* Media */}
-        <View style={styles.media}>
-          {source ? (
-            <Image source={source} style={StyleSheet.absoluteFill} contentFit="contain" transition={150} />
-          ) : (
-            <Dumbbell color={colors.muted} size={56} strokeWidth={1.5} />
-          )}
+  const rest = (
+    <View style={{ gap: space[6], marginTop: wide ? 0 : space[6] }}>
+      {!!best && (
+        <View>
+          <SectionHeader title="Your progress" action={<Button small variant="soft" icon={ChartNoAxesColumnIncreasing} title="Details" onPress={() => router.push({ pathname: '/exercise-progress', params: { id: exercise.id } })} />} />
+          {history.length > 1 && <AreaChart points={history.map((h) => ({ y: h.est1RM }))} height={96} bleed={wide ? 0 : PAGE_PADDING} />}
+          <FsText variant="body" style={{ marginTop: space[2] }}>
+            {best.est1RM > 0
+              ? `Best estimated single rep: ${formatWeight(best.est1RM, unit)}, on ${shortDate(isoLocalDay(new Date(best.date)))}.`
+              : `Done in ${history.length} ${history.length === 1 ? 'workout' : 'workouts'}.`}
+          </FsText>
         </View>
-
-        <FsText variant="h1" style={{ marginTop: space[4] }}>{exercise.name}</FsText>
-
-        <View style={styles.badgeRow}>
-          {exercise.muscleGroup ? <Badge label={exercise.muscleGroup} tone="primary" /> : null}
-          {exercise.equipment ? <Badge label={exercise.equipment} tone="success" /> : null}
-          {exercise.category ? <Badge label={exercise.category} tone="warning" /> : null}
+      )}
+      {(exercise.instructions.length > 0 || !!exercise.description) && (
+        <View>
+          <SectionHeader title="How to do it" />
+          {!!exercise.description && <FsText variant="body" style={{ marginBottom: exercise.instructions.length ? space[3] : 0 }}>{exercise.description}</FsText>}
+          <Steps steps={exercise.instructions} />
+          {exercise.tips.map((t, i) => <FsText key={i} variant="body" style={{ marginTop: space[3], color: colors.muted }}>{t}</FsText>)}
         </View>
-
-        {exercise.description ? (
-          <FsText variant="body" style={{ marginTop: space[3], color: colors.muted }}>
-            {exercise.description}
-          </FsText>
-        ) : null}
-
-        <Card style={{ marginTop: space[4] }}>
-          <SectionHeader title="Logging defaults" />
-          <FsText variant="caption" style={{ marginBottom: space[3], color: colors.muted }}>
-            Saved on this exercise — used the same way (the same selectors as in a workout) every time you add it.
-          </FsText>
-          <View style={styles.cfgRow}>
-            <View style={{ flex: 1 }}>
-              <FsText variant="bodyMedium">Per-arm sets</FsText>
-              <FsText variant="caption" style={{ color: colors.muted }}>Log each arm separately (1 L, 1 R).</FsText>
-            </View>
-            <PerArmDropdown
-              unilateral={exercise.unilateral}
-              leadSide={exercise.leadSide}
-              onChange={(next) => { applyUnilateral(next.unilateral); if (next.unilateral) applyLeadSide(next.leadSide); }}
-            />
-          </View>
-          <View style={[styles.cfgRow, { marginTop: space[3] }]}>
-            <View style={{ flex: 1 }}>
-              <FsText variant="bodyMedium">Load counting</FsText>
-              <FsText variant="caption" style={{ color: colors.muted }}>“Per side ×2” for two-arm dumbbell/kettlebell work.</FsText>
-            </View>
-            <LoadDropdown perSide={perSideOn} onChange={applyPerSide} />
-          </View>
-        </Card>
-
-        <Card style={{ marginTop: space[4] }}>
-          <SectionHeader title="Coaching note" />
-          <FsText variant="caption" style={{ marginBottom: space[3], color: colors.muted }}>
-            A technique cue shown on this exercise every time you do it in a workout — to build good form into a habit.
-          </FsText>
-          <TextInput
-            value={noteText}
-            onChangeText={setNoteText}
-            onBlur={applyCoachingNote}
-            placeholder="e.g. keep elbows soft, squeeze at the top, control the negative"
-            placeholderTextColor={colors.muted}
-            multiline
-            style={styles.noteInput}
+      )}
+      <View>
+        <SectionHeader title="Your note" />
+        <TextInput
+          value={noteText}
+          onChangeText={setNoteText}
+          onBlur={applyCoachingNote}
+          placeholder="A cue to remember, like “keep elbows soft”"
+          placeholderTextColor={colors.muted}
+          multiline
+          style={styles.noteInput}
+        />
+        {!!exercise.coachingNote && (
+          <Row
+            first
+            title="Show during workouts"
+            right={<Switch value={!exercise.coachingNoteHidden} onValueChange={(v) => applyNoteHidden(!v)} trackColor={{ true: colors.primary, false: colors.border }} thumbColor={colors.white} />}
           />
-          {!!exercise.coachingNote && (
-            <Pressable style={[styles.cfgRow, { marginTop: space[3] }]} onPress={() => applyNoteHidden(!exercise.coachingNoteHidden)}>
-              <View style={{ flex: 1 }}>
-                <FsText variant="bodyMedium">Show in workouts</FsText>
-                <FsText variant="caption" style={{ color: colors.muted }}>
-                  {exercise.coachingNoteHidden ? 'Hidden — tap to show it during workouts.' : 'Visible during workouts.'}
-                </FsText>
-              </View>
-              {exercise.coachingNoteHidden ? <EyeOff color={colors.muted} size={18} /> : <Eye color={colors.primary} size={18} />}
-            </Pressable>
-          )}
-        </Card>
-
-        {exercise.instructions.length > 0 && (
-          <Card style={{ marginTop: space[4] }}>
-            <SectionHeader title="Instructions" />
-            {exercise.instructions.map((step, i) => (
-              <View key={i} style={styles.stepRow}>
-                <View style={styles.stepNum}>
-                  <FsText variant="caption" style={{ color: colors.onPrimary }}>{i + 1}</FsText>
-                </View>
-                <FsText variant="body" style={{ flex: 1 }}>{step}</FsText>
-              </View>
-            ))}
-          </Card>
         )}
+      </View>
+      <View>
+        <SectionHeader title="How you log it" />
+        <Row first title="One arm at a time" sub="Logs a left and a right set" right={<PerArmDropdown unilateral={exercise.unilateral} leadSide={exercise.leadSide} onChange={applyPerArm} />} />
+        <Row title="Weight counts" sub="Choose per side when you hold one in each hand" right={<LoadDropdown perSide={isPerSide(exercise)} onChange={applyPerSide} />} />
+      </View>
+      {/* Only the user's own exercises can be deleted — app-provided ones have no delete. */}
+      {exercise.isCustom && <Button variant="soft" icon={Trash2} title="Delete exercise" textColor={colors.danger} onPress={onDelete} />}
+    </View>
+  );
 
-        {exercise.tips.length > 0 && (
-          <Card style={{ marginTop: space[3] }}>
-            <SectionHeader title="Coaching Tips" />
-            {exercise.tips.map((tip, i) => (
-              <FsText key={i} variant="body" style={{ marginBottom: 6 }}>• {tip}</FsText>
-            ))}
-          </Card>
-        )}
-
-        {(exercise.musclesPrimary.length > 0 || exercise.musclesSecondary.length > 0) && (
-          <Card style={{ marginTop: space[3] }}>
-            <SectionHeader title="Muscles Worked" />
-            {exercise.musclesPrimary.length > 0 && (
-              <FsText variant="body">
-                <FsText variant="bodyMedium">Primary: </FsText>
-                {exercise.musclesPrimary.join(', ')}
-              </FsText>
-            )}
-            {exercise.musclesSecondary.length > 0 && (
-              <FsText variant="body" style={{ marginTop: 4 }}>
-                <FsText variant="bodyMedium">Secondary: </FsText>
-                {exercise.musclesSecondary.join(', ')}
-              </FsText>
-            )}
-          </Card>
-        )}
-
-        {/* Only the user's own exercises can be deleted — app-provided ones have no delete. */}
-        {exercise.isCustom && (
-          <Pressable onPress={onDelete} style={styles.deleteBtn}>
-            <Trash2 color={colors.danger} size={18} />
-            <FsText variant="bodyMedium" style={{ color: colors.danger, fontWeight: '600' }}>Delete exercise</FsText>
-          </Pressable>
-        )}
-      </Screen>
-    </SafeAreaView>
+  return (
+    <View style={styles.screen}>
+      <ModalHeader back title="" onClose={() => router.back()} />
+      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={styles.body}>
+        <Columns left={demo} right={rest} />
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  back: { paddingHorizontal: space[3], paddingTop: space[2] },
-  media: {
-    width: '100%',
-    aspectRatio: 1,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  badgeRow: { flexDirection: 'row', gap: space[2], marginTop: space[3], flexWrap: 'wrap' },
-  cfgRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  noteInput: {
-    backgroundColor: colors.surfaceHigh, borderRadius: radius.md,
-    paddingHorizontal: 14, paddingVertical: 12, color: colors.text, fontSize: 14,
-    minHeight: 84, textAlignVertical: 'top',
-  },
-  deleteBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2],
-    marginTop: space[4], paddingVertical: 13, borderRadius: radius.md,
-    borderWidth: 1, borderColor: colors.danger,
-  },
-  stepRow: { flexDirection: 'row', gap: space[3], marginBottom: space[3], alignItems: 'flex-start' },
-  stepNum: {
-    width: 22, height: 22, borderRadius: radius.full, backgroundColor: colors.primary,
-    alignItems: 'center', justifyContent: 'center', marginTop: 1,
-  },
+  body: { paddingHorizontal: PAGE_PADDING, paddingBottom: 72, width: '100%', maxWidth: MAX_CONTENT, alignSelf: 'center' },
+  noteInput: { backgroundColor: colors.surface, borderRadius: radius.md, paddingHorizontal: 16, paddingVertical: 14, color: colors.text, fontSize: 15, lineHeight: 21, minHeight: 76, textAlignVertical: 'top' },
 }));

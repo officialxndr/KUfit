@@ -7,7 +7,7 @@ import { GestureHandlerRootView, GestureDetector, Gesture } from 'react-native-g
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { X, Trash2, GripVertical, Dumbbell, Link2, Link2Off, Lightbulb, Plus, Tag, Layers } from 'lucide-react-native';
+import { X, Trash2, GripVertical, Link2, Link2Off, Lightbulb, Plus, Tag, Layers } from 'lucide-react-native';
 
 import { FsText, Button, Card } from '@/components/ui';
 import { ModalHeader } from '@/components/ModalHeader';
@@ -19,7 +19,7 @@ import { useNavStore } from '@/stores/navStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
 import { toDisplay, toKg, UNIT_LABELS } from '@/lib/units';
-import { colors, radius, space, tintBg, themedStyles } from '@/theme/tokens';
+import { colors, PAGE_PADDING, radius, space, tintBg, themedStyles } from '@/theme/tokens';
 
 /** A draggable unit in the editor: one solo exercise, or a contiguous superset run. */
 type Block = { key: string; group: string | null; items: DraftExercise[] };
@@ -268,7 +268,7 @@ export default function NewTemplate() {
     else router.replace('/(tabs)');
   };
 
-  const title = editingId ? 'Edit Template' : wizard ? (step === 1 ? 'Add Exercises' : 'Configure') : 'New Template';
+  const title = editingId ? 'Edit workout' : wizard ? (step === 1 ? 'New workout' : 'Sets and reps') : 'New workout';
   const showConfig = !wizard || step === 2;
   const showAddBtn = !wizard || step === 1;
 
@@ -282,9 +282,9 @@ export default function NewTemplate() {
               <View style={styles.ssBadge}><FsText variant="caption" style={{ color: colors.onPrimary, fontWeight: '700' }}>{ssLabels[d.exercise.id]}</FsText></View>
             )}
             {variants.length > 0 && d.variant && (
-              <View style={styles.variantBadge}><FsText variant="caption" style={{ color: colors.onPrimary, fontWeight: '700' }}>{d.variant}</FsText></View>
+              <View style={styles.variantBadge}><FsText variant="caption" style={{ color: colors.text }}>{d.variant}</FsText></View>
             )}
-            <FsText variant="cardTitle" numberOfLines={1}>{d.exercise.name}</FsText>
+            <FsText variant="cardTitle" numberOfLines={2} style={{ flexShrink: 1 }}>{d.exercise.name}</FsText>
           </View>
           {d.exercise.muscleGroup ? <FsText variant="caption">{d.exercise.muscleGroup}</FsText> : null}
         </View>
@@ -296,7 +296,7 @@ export default function NewTemplate() {
             { icon: Lightbulb, label: d.exercise.coachingNote ? 'Edit coaching note' : 'Add coaching note', onPress: () => setCoachingEx({ id: d.exercise.id, text: d.exercise.coachingNote ?? '' }) },
             ...(variants.length > 0 && activeVariant ? [
               d.variant
-                ? { icon: Layers, label: 'Make shared (all versions)', onPress: () => setExerciseVariant(d.exercise.id, null) }
+                ? { icon: Layers, label: 'Use in every version', onPress: () => setExerciseVariant(d.exercise.id, null) }
                 : { icon: Tag, label: `Only in version ${activeVariant}`, onPress: () => setExerciseVariant(d.exercise.id, activeVariant) },
             ] : []),
             { icon: Trash2, label: 'Remove exercise', danger: true, onPress: () => removeExercise(d.exercise.id) },
@@ -324,15 +324,15 @@ export default function NewTemplate() {
               onChange={(v) => patch(d.exercise.id, { attachment: v })}
             />
           </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
             <NumField label="Sets" value={d.defaultSets} onChange={(n) => patch(d.exercise.id, { defaultSets: n })} />
             <NumField label="Reps" value={d.defaultReps} onChange={(n) => patch(d.exercise.id, { defaultReps: n })} />
             <NumField
-              label={`Weight (${UNIT_LABELS[unit].weight})`}
+              label={UNIT_LABELS[unit].weight}
               value={d.defaultWeightKg != null ? toDisplay(d.defaultWeightKg, unit) : 0}
               onChange={(n) => patch(d.exercise.id, { defaultWeightKg: n > 0 ? toKg(n, unit) : null })}
             />
-            <NumField label="Rest (s)" value={d.restSeconds} onChange={(n) => patch(d.exercise.id, { restSeconds: n })} />
+            <NumField label="Rest s" value={d.restSeconds} onChange={(n) => patch(d.exercise.id, { restSeconds: n })} />
           </View>
         </>
       )}
@@ -372,44 +372,26 @@ export default function NewTemplate() {
       <ModalHeader
         title={title}
         onClose={() => (wizard && step === 2 ? setStep(1) : router.back())}
-        right={wizard && step === 1 ? (
-          <Pressable onPress={() => (exercises.length ? setStep(2) : Alert.alert('Add an exercise', 'Browse and add at least one exercise first.'))} hitSlop={10}>
-            <FsText variant="bodyMedium" style={{ color: colors.primary }}>Next</FsText>
-          </Pressable>
-        ) : (
-          <Pressable onPress={onSave} hitSlop={10}>
-            <FsText variant="bodyMedium" style={{ color: colors.success }}>{wizard ? 'Finish' : 'Save'}</FsText>
-          </Pressable>
-        )}
+        right={wizard && step === 1
+          ? <Button small title="Next" onPress={() => (exercises.length ? setStep(2) : Alert.alert('Add an exercise first', 'Pick at least one, then set its sets and reps.'))} />
+          : <Button small title={wizard ? 'Finish' : 'Save'} onPress={onSave} />}
       />
 
-      <Animated.ScrollView ref={scrollRef} contentContainerStyle={{ padding: space[4], paddingBottom: 120 }}>
+      <Animated.ScrollView ref={scrollRef} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         {(!wizard || step === 1) && (
           <>
-            <View style={styles.field}>
-              <TextInput value={name} onChangeText={setName} placeholder="Template name (e.g. Push Day)"
-                placeholderTextColor={colors.muted} style={styles.input} />
-            </View>
-            <View style={styles.field}>
-              <TextInput value={label} onChangeText={setLabel} placeholder="Label / folder (optional, e.g. PPL)"
-                placeholderTextColor={colors.muted} style={styles.input} />
-            </View>
+            <TextInput value={name} onChangeText={setName} placeholder="Name it" placeholderTextColor={colors.muted} style={styles.name} accessibilityLabel="Workout name" />
+            <TextInput value={label} onChangeText={setLabel} placeholder="Folder, if you use them" placeholderTextColor={colors.muted} style={styles.folder} accessibilityLabel="Folder" />
           </>
         )}
 
         {wizard && step === 1 && exercises.length === 0 && (
-          <Card style={{ alignItems: 'center', gap: space[2], marginBottom: space[3] }}>
-            <Dumbbell color={colors.muted} size={26} />
-            <FsText variant="caption" style={{ textAlign: 'center' }}>Browse the exercise library and add the moves for this template. You'll set sets, reps and weight next.</FsText>
-          </Card>
+          <FsText variant="body" style={{ color: colors.muted, marginBottom: space[4] }}>Pick the exercises first. You set the sets, reps and weight next.</FsText>
         )}
 
         {/* Variation (A/B) switcher: build one workout with shared exercises + version-specific ones. */}
         {variants.length === 0 ? (
-          <Pressable style={styles.addVariantBtn} onPress={() => { setVariants(['A', 'B']); setActiveVariant('A'); }}>
-            <Layers color={colors.primary} size={14} />
-            <FsText variant="caption" style={{ color: colors.primary, fontWeight: '600' }}>Add A/B variations</FsText>
-          </Pressable>
+          exercises.length > 0 && <Button small variant="soft" icon={Layers} title="Alternate versions (A and B)" style={{ alignSelf: 'flex-start', marginBottom: space[3] }} onPress={() => { setVariants(['A', 'B']); setActiveVariant('A'); }} />
         ) : (
           <View style={{ marginBottom: space[3] }}>
             <View style={styles.variantSwitch}>
@@ -417,7 +399,7 @@ export default function NewTemplate() {
                 const on = activeVariant === v;
                 return (
                   <Pressable key={v} style={[styles.variantTab, on && styles.variantTabActive]} onPress={() => setActiveVariant(v)}>
-                    <FsText variant="caption" style={{ color: on ? colors.onPrimary : colors.muted, fontWeight: '700' }}>{v}</FsText>
+                    <FsText variant="caption" style={{ color: on ? colors.bg : colors.muted, fontWeight: '600' }}>Version {v}</FsText>
                   </Pressable>
                 );
               })}
@@ -427,10 +409,10 @@ export default function NewTemplate() {
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
               <FsText variant="caption" style={{ color: colors.muted, flex: 1 }}>
-                Editing version {activeVariant} — shared exercises + {activeVariant}-only. Use ⋯ on an exercise to pin it to a version.
+                You’re editing version {activeVariant}. Exercises are in every version unless you limit one to {activeVariant} from its menu.
               </FsText>
               <Pressable onPress={() => { setVariants([]); setActiveVariant(null); }} hitSlop={6}>
-                <FsText variant="caption" style={{ color: colors.muted, fontWeight: '600' }}>Remove</FsText>
+                <FsText variant="caption" style={{ color: colors.text }}>Remove versions</FsText>
               </Pressable>
             </View>
           </View>
@@ -447,7 +429,7 @@ export default function NewTemplate() {
         />
 
         {showAddBtn && (
-          <Button title="Browse & Add Exercise" variant="ghost" onPress={() => router.push('/exercises?pick=template')} />
+          <Button title={exercises.length ? 'Add more exercises' : 'Pick exercises'} icon={Plus} variant={exercises.length ? 'soft' : 'primary'} onPress={() => router.push('/exercises?pick=template')} />
         )}
       </Animated.ScrollView>
 
@@ -457,12 +439,12 @@ export default function NewTemplate() {
           <Pressable style={styles.noteCard} onPress={(e) => e.stopPropagation()}>
             <FsText variant="cardTitle" style={{ marginBottom: space[1] }}>Coaching note</FsText>
             <FsText variant="caption" style={{ marginBottom: space[3], color: colors.muted }}>
-              Shows on this exercise every time you do it — and carries into every workout that uses it.
+              Shows on this exercise in every workout that uses it.
             </FsText>
             <TextInput
               value={coachingEx?.text ?? ''}
               onChangeText={(t) => setCoachingEx((n) => (n ? { ...n, text: t } : n))}
-              placeholder="e.g. keep elbows soft, squeeze at the top, control the negative"
+              placeholder="A cue to remember, like “keep elbows soft”"
               placeholderTextColor={colors.muted}
               multiline
               style={styles.noteInput}
@@ -488,43 +470,39 @@ export default function NewTemplate() {
 
 function NumField({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
   return (
-    <View style={{ flexGrow: 1, flexBasis: '47%' }}>
-      <FsText variant="caption" style={{ marginBottom: 4 }}>{label}</FsText>
+    <View style={styles.num}>
       <TextInput
         defaultValue={String(value)}
         onChangeText={(t) => onChange(Number(t) || 0)}
         keyboardType="decimal-pad"
-        style={[styles.input, { textAlign: 'center' }]}
+        selectTextOnFocus
+        accessibilityLabel={label}
+        style={styles.numInput}
       />
+      <FsText variant="nav" numberOfLines={1} style={{ color: colors.muted, textAlign: 'center' }}>{label}</FsText>
     </View>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: space[4], paddingVertical: space[3],
-    borderBottomWidth: 1, borderBottomColor: colors.border,
-  },
+  body: { paddingHorizontal: PAGE_PADDING, paddingTop: space[2], paddingBottom: 120, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  name: { fontSize: 36, lineHeight: 44, color: colors.text, paddingVertical: 4 },
+  folder: { fontSize: 15, color: colors.text, paddingVertical: 8, marginBottom: space[3] },
+  num: { flex: 1, backgroundColor: colors.surfaceHigh, borderRadius: radius.md, paddingVertical: 8, paddingHorizontal: 4 },
+  numInput: { fontSize: 24, lineHeight: 30, textAlign: 'center', color: colors.text, paddingVertical: 0, minHeight: 32 },
   handle: { paddingVertical: 10, paddingHorizontal: 6, justifyContent: 'center' },
   linkHandle: { paddingVertical: 10, paddingHorizontal: 6, alignSelf: 'center', justifyContent: 'center' },
-  ssCard: { borderLeftWidth: 3, borderLeftColor: colors.primary },
+  ssCard: { borderWidth: 1.5, borderColor: colors.primary },
   dropOverlay: {
     borderWidth: 2, borderColor: colors.primary, borderStyle: 'dashed', borderRadius: radius.lg,
     backgroundColor: colors.bg + 'E6', alignItems: 'center', justifyContent: 'center', zIndex: 2,
   },
   ssBadge: { backgroundColor: colors.primary, borderRadius: 5, paddingHorizontal: 5, paddingVertical: 1 },
-  variantBadge: { backgroundColor: colors.warning, borderRadius: 5, paddingHorizontal: 6, paddingVertical: 1 },
-  addVariantBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 6, marginBottom: space[3] },
+  variantBadge: { backgroundColor: colors.border, borderRadius: 5, paddingHorizontal: 6, paddingVertical: 1 },
   variantSwitch: { flexDirection: 'row', gap: space[1] },
-  variantTab: { minWidth: 40, paddingVertical: 6, paddingHorizontal: 12, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh, alignItems: 'center' },
-  variantTabActive: { backgroundColor: colors.primary },
-  field: { marginBottom: space[3] },
-  input: {
-    backgroundColor: colors.surfaceHigh, borderRadius: radius.md,
-    paddingHorizontal: 14, paddingVertical: 12, color: colors.text, fontSize: 14,
-  },
+  variantTab: { minWidth: 40, paddingVertical: 6, paddingHorizontal: 12, borderRadius: radius.full, minHeight: 34, justifyContent: 'center', backgroundColor: colors.surface, alignItems: 'center' },
+  variantTabActive: { backgroundColor: colors.text },
   coachNote: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
     backgroundColor: tintBg.primary, borderRadius: radius.sm,

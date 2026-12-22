@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, Pressable, Modal, Animated, PanResponder, Dimensions, Keyboard, Platform } from 'react-native';
+import { View, StyleSheet, Pressable, Modal, Animated, PanResponder, useWindowDimensions, Keyboard, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, radius, space, themedStyles } from '@/theme/tokens';
-
-const SCREEN_H = Dimensions.get('window').height;
 
 /**
  * Shared draggable bottom sheet: slides up on open, dims the backdrop (tap to
@@ -34,6 +32,8 @@ export function BottomSheet({
   contentStyle?: object;
 }) {
   const insets = useSafeAreaInsets();
+  // Read live: a foldable changes size while the sheet is open.
+  const { width: winW, height: SCREEN_H } = useWindowDimensions();
   const [kbHeight, setKbHeight] = useState(0);
   const sheetMaxHeight = SCREEN_H - insets.top - 24 - kbHeight;
   const [mounted, setMounted] = useState(visible);
@@ -60,6 +60,8 @@ export function BottomSheet({
       Animated.timing(translateY, { toValue: SCREEN_H, duration: 200, useNativeDriver: true })
         .start(({ finished }) => { if (finished) setMounted(false); });
     }
+    // Only opening and closing should move the sheet, not a resize.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, translateY]);
 
   const handlePan = useRef(
@@ -98,6 +100,7 @@ export function BottomSheet({
             style={[
               styles.sheet,
               { maxHeight: sheetMaxHeight, paddingBottom: (kbHeight > 0 ? space[4] : insets.bottom + space[4]), transform: [{ translateY }] },
+              winW >= 640 && styles.floating,
               contentStyle,
             ]}
           >
@@ -119,8 +122,9 @@ const styles = themedStyles(() => StyleSheet.create({
   wrap: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl,
-    paddingHorizontal: space[4],
+    paddingHorizontal: space[5],
   },
+  floating: { width: 600, alignSelf: 'center' },
   grabStrip: { alignItems: 'center', paddingTop: space[1], paddingBottom: space[3] },
   grabber: { width: 44, height: 5, borderRadius: radius.full, backgroundColor: colors.border },
 }));

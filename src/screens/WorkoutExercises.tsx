@@ -1,13 +1,14 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
-import { Text, TextInput } from '@/components/ui/Text';
+import { Text } from '@/components/ui/Text';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { ChevronDown, Plus, Search } from 'lucide-react-native';
+import { ChevronDown, Plus } from 'lucide-react-native';
 
+import { SearchField } from '@/components/mono';
 import { Button, FsText, IconButton, Row } from '@/components/ui';
 import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
 import { type } from '@/theme/text';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, space, themedStyles } from '@/theme/tokens';
 import type { Exercise } from '@/types';
 
 const MINE = '__mine';
@@ -43,17 +44,8 @@ export function WorkoutExercises() {
   return (
     <>
       <View style={styles.topRow}>
-        <View style={styles.searchRow}>
-          <Search color={colors.muted} size={16} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search exercises…"
-            placeholderTextColor={colors.muted}
-            style={styles.searchInput}
-          />
-        </View>
-        <IconButton icon={Plus} label="New exercise" tone="ink" size={46} onPress={() => router.push('/exercise/new')} />
+        <SearchField value={query} onChangeText={setQuery} placeholder="Search by name, muscle or machine" style={{ flex: 1 }} />
+        <IconButton icon={Plus} label="New exercise" tone="ink" size={48} onPress={() => router.push('/exercise/new')} />
       </View>
 
       {q ? (
@@ -103,8 +95,6 @@ function Group({ name, list, open, onToggle, onOpen }: { name: string; list: Exe
 
 const styles = themedStyles(() => StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', gap: space[2], marginBottom: space[3] },
-  searchRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[2], backgroundColor: colors.surface, borderRadius: radius.full, paddingHorizontal: 16 },
-  searchInput: { flex: 1, color: colors.text, paddingVertical: 12, fontSize: 15 },
   group: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   groupHead: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 58 },
 }));

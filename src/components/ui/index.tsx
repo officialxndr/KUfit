@@ -264,6 +264,7 @@ export function Row({
   right,
   left,
   onPress,
+  onLongPress,
   first,
   chevron,
 }: {
@@ -273,12 +274,15 @@ export function Row({
   right?: React.ReactNode;
   left?: React.ReactNode;
   onPress?: () => void;
+  onLongPress?: () => void;
   first?: boolean;
   chevron?: boolean;
 }) {
   return (
     <Pressable
       onPress={onPress}
+      onLongPress={onLongPress}
+      delayLongPress={300}
       disabled={!onPress}
       style={({ pressed }) => [styles.row, !first && styles.rowLine, pressed && { opacity: 0.6 }]}
     >

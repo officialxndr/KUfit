@@ -1,170 +1,133 @@
 import { useCallback, useMemo, useState } from 'react';
-import { View, StyleSheet, Pressable, ScrollView } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, StyleSheet, ScrollView } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { X, GitCompare } from 'lucide-react-native';
+import { GitCompare, X } from 'lucide-react-native';
 
-import { FsText, Card } from '@/components/ui';
 import { BottomSheet } from '@/components/BottomSheet';
-import { LineChart, type Series } from '@/components/LineChart';
+import { ModalHeader } from '@/components/ModalHeader';
+import { AreaChart, Bars, Hero } from '@/components/mono';
+import { Button, FsText, IconButton, Row, SectionHeader } from '@/components/ui';
+import { Text } from '@/components/ui/Text';
+import { isoLocalDay, shortDate } from '@/lib/date';
 import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
+import { formatVolume, formatWeight, toDisplay, UNIT_LABELS } from '@/lib/units';
+import { useLayout } from '@/lib/useLayout';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { formatWeight } from '@/lib/units';
-import { colors, space, themedStyles } from '@/theme/tokens';
+import { type } from '@/theme/text';
+import { colors, PAGE_PADDING, space, themedStyles } from '@/theme/tokens';
 
-const CHART_H = 80;
-const fmtVol = (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(Math.round(v)));
+type History = ReturnType<typeof workoutRepo.getExerciseSessionHistory>;
+const day = (h: History[number]) => shortDate(isoLocalDay(new Date(h.date)));
+/** Spread each exercise over the full width, so two with different counts still compare. */
+const spread = (h: History) => h.map((s, i) => ({ x: i / Math.max(1, h.length - 1), y: s.est1RM }));
 
 export default function ExerciseProgress() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { wide } = useLayout();
   const unit = useSettingsStore((s) => s.profile.unitSystem);
 
-  const [primaryName, setPrimaryName] = useState('Exercise');
-  const [history, setHistory] = useState<ReturnType<typeof workoutRepo.getExerciseSessionHistory>>([]);
-  const [compareId, setCompareId] = useState<string | null>(null);
-  const [compareName, setCompareName] = useState('');
-  const [compareHistory, setCompareHistory] = useState<ReturnType<typeof workoutRepo.getExerciseSessionHistory>>([]);
+  const [name, setName] = useState('');
+  const [history, setHistory] = useState<History>([]);
+  const [other, setOther] = useState<{ name: string; history: History } | null>(null);
   const [picking, setPicking] = useState(false);
+  const [sel, setSel] = useState<number | null>(null);
 
-  const refresh = useCallback(() => {
+  useFocusEffect(useCallback(() => {
     if (!id) return;
-    setPrimaryName(workoutRepo.getExerciseById(id)?.name ?? 'Exercise');
+    setName(workoutRepo.getExerciseById(id)?.name ?? 'Exercise');
     setHistory(workoutRepo.getExerciseSessionHistory(id));
-  }, [id]);
-  useFocusEffect(refresh);
+  }, [id]));
 
-  const others = useMemo(
-    () => workoutRepo.getExercisesWithHistory().filter((e) => e.id !== id),
-    [id]
-  );
+  const others = useMemo(() => workoutRepo.getExercisesWithHistory().filter((e) => e.id !== id), [id]);
 
-  const pickCompare = (cid: string, name: string) => {
-    setCompareId(cid);
-    setCompareName(name);
-    setCompareHistory(workoutRepo.getExerciseSessionHistory(cid));
-    setPicking(false);
-  };
-  const clearCompare = () => { setCompareId(null); setCompareName(''); setCompareHistory([]); };
-
-  const best1RM = history.reduce((m, h) => Math.max(m, h.est1RM), 0);
+  const weighted = history.some((h) => h.est1RM > 0);
+  const best = history.reduce((m, h) => Math.max(m, h.est1RM), 0);
   const latest = history[history.length - 1];
-  const maxVol = Math.max(...history.map((h) => h.volume), 1);
-
-  const oneRMSeries: Series[] = [{ points: history.map((h) => h.est1RM), color: colors.primary }];
-  if (compareHistory.length) oneRMSeries.push({ points: compareHistory.map((h) => h.est1RM), color: colors.macroFat });
+  const shown = sel != null ? history[sel] : latest;
+  const change = history.length > 1 ? latest.est1RM - history[0].est1RM : 0;
+  const recent = history.slice(-12);
+  const reps = history.map((h, i) => ({ x: i / Math.max(1, history.length - 1), y: h.reps }));
 
   return (
-    <SafeAreaView style={styles.screen} edges={[]}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={10}><X color={colors.text} size={24} /></Pressable>
-        <FsText variant="cardTitle" numberOfLines={1} style={{ flex: 1, textAlign: 'center' }}>{primaryName}</FsText>
-        <Pressable onPress={() => (compareId ? clearCompare() : setPicking(true))} hitSlop={10}>
-          <GitCompare color={compareId ? colors.primary : colors.muted} size={22} />
-        </Pressable>
-      </View>
+    <View style={styles.screen}>
+      <ModalHeader
+        title={name}
+        onClose={() => router.back()}
+        right={weighted ? <IconButton icon={other ? X : GitCompare} label={other ? 'Stop comparing' : 'Compare with another exercise'} onPress={() => (other ? setOther(null) : setPicking(true))} /> : undefined}
+      />
 
-      <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: 60 }}>
-        {history.length === 0 ? (
-          <FsText variant="caption">No logged sets for this exercise yet.</FsText>
+      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+        {!latest ? (
+          <FsText variant="body" style={{ marginTop: space[4] }}>Log this exercise in a workout and your progress starts here.</FsText>
         ) : (
           <>
-            <View style={styles.statRow}>
-              <Stat label="Best 1RM" value={formatWeight(best1RM, unit)} />
-              <Stat label="Latest 1RM" value={latest ? formatWeight(latest.est1RM, unit) : '—'} />
-              <Stat label="Sessions" value={String(history.length)} />
+            <Hero
+              value={weighted ? toDisplay(shown.est1RM, unit) : shown.reps}
+              format={(n) => String(Math.round(n))}
+              caption={weighted ? `${UNIT_LABELS[unit].weight}, estimated single rep` : 'reps in a workout'}
+              captionMuted={sel != null || history.length > 1 ? day(shown) : undefined}
+              side={weighted ? [
+                { label: 'Best', value: `${Math.round(toDisplay(best, unit))} ${UNIT_LABELS[unit].weight}`, accent: true },
+                ...(change ? [{ label: 'Since start', value: `${change > 0 ? '+' : ''}${Math.round(toDisplay(change, unit))} ${UNIT_LABELS[unit].weight}` }] : []),
+              ] : [{ label: 'Workouts', value: String(history.length), accent: true }]}
+            />
+            <AreaChart
+              points={weighted ? spread(history) : reps}
+              faint={other ? spread(other.history) : undefined}
+              height={wide ? 240 : 190}
+              bleed={PAGE_PADDING}
+              scale
+              format={(v) => String(Math.round(weighted ? toDisplay(v, unit) : v))}
+              inspect={setSel}
+            />
+            {!!other && (
+              <View style={styles.legend}>
+                <View style={[styles.swatch, { backgroundColor: colors.primary }]} /><FsText variant="caption" numberOfLines={1} style={{ flexShrink: 1 }}>{name}</FsText>
+                <View style={[styles.swatch, { backgroundColor: colors.muted, marginLeft: space[2] }]} /><FsText variant="caption" numberOfLines={1} style={{ flexShrink: 1 }}>{other.name}</FsText>
+              </View>
+            )}
+
+            {weighted && recent.length > 1 && (
+              <View style={{ marginTop: space[6] }}>
+                <SectionHeader title="Weight moved each time" action={<Text style={[type.body, { color: colors.muted }]}>{formatVolume(latest.volume, unit)}</Text>} />
+                <Bars showLabels={false} bars={recent.map((h, i) => ({ label: day(h), value: h.volume, highlight: i === recent.length - 1 }))} />
+              </View>
+            )}
+
+            <View style={{ marginTop: space[6] }}>
+              <SectionHeader title="Every time you did it" />
+              {[...history].reverse().slice(0, 20).map((h, i) => (
+                <Row key={h.date} first={i === 0} title={day(h)} sub={`${h.reps} reps in total`} value={h.topWeight > 0 ? formatWeight(h.topWeight, unit) : null} />
+              ))}
             </View>
-
-            <Card style={{ marginBottom: space[3] }}>
-              <View style={styles.legendRow}>
-                <FsText variant="cardTitle">Estimated 1RM</FsText>
-                {compareId ? (
-                  <View style={{ flexDirection: 'row', gap: space[3] }}>
-                    <Legend color={colors.primary} label={primaryName} />
-                    <Legend color={colors.macroFat} label={compareName} />
-                  </View>
-                ) : null}
-              </View>
-              <LineChart series={oneRMSeries} height={150} format={(v) => formatWeight(v, unit)} />
-            </Card>
-
-            <Card>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: space[3] }}>
-                <FsText variant="cardTitle">Volume per session</FsText>
-                <FsText variant="caption">kg · last {Math.min(history.length, 12)}</FsText>
-              </View>
-              <View style={styles.bars}>
-                {history.slice(-12).map((h, i, arr) => (
-                  <View key={i} style={styles.barCol}>
-                    <FsText variant="caption" style={styles.barValue}>{fmtVol(h.volume)}</FsText>
-                    <View
-                      style={{
-                        width: '100%', maxWidth: 18,
-                        height: Math.max((h.volume / maxVol) * CHART_H, 3),
-                        borderTopLeftRadius: 3, borderTopRightRadius: 3,
-                        backgroundColor: colors.primary,
-                        opacity: i === arr.length - 1 ? 1 : 0.55,
-                      }}
-                    />
-                  </View>
-                ))}
-              </View>
-            </Card>
           </>
         )}
       </ScrollView>
 
       <BottomSheet visible={picking} onClose={() => setPicking(false)}>
-        <FsText variant="h2" style={{ textAlign: 'center', marginBottom: space[3] }}>Compare with…</FsText>
-        <ScrollView style={{ maxHeight: 360 }}>
-          {others.length === 0 ? (
-            <FsText variant="caption">No other exercises with history yet.</FsText>
-          ) : (
-            others.map((e) => (
-              <Pressable key={e.id} style={styles.pickRow} onPress={() => pickCompare(e.id, e.name)}>
-                <FsText variant="bodyMedium" style={{ flex: 1 }} numberOfLines={1}>{e.name}</FsText>
-                <FsText variant="caption">{e.sessions} sessions</FsText>
-              </Pressable>
-            ))
-          )}
+        <FsText variant="h1" style={{ marginBottom: space[2] }}>Compare with</FsText>
+        <ScrollView style={{ flexShrink: 1 }}>
+          {others.length === 0 && <FsText variant="body">Log another exercise first, then compare the two here.</FsText>}
+          {others.map((e, i) => (
+            <Row
+              key={e.id}
+              first={i === 0}
+              title={e.name}
+              sub={`${e.sessions} ${e.sessions === 1 ? 'workout' : 'workouts'}`}
+              onPress={() => { setOther({ name: e.name, history: workoutRepo.getExerciseSessionHistory(e.id) }); setPicking(false); }}
+            />
+          ))}
+          <Button variant="ghost" title="Cancel" onPress={() => setPicking(false)} />
         </ScrollView>
       </BottomSheet>
-    </SafeAreaView>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <Card style={styles.statCard}>
-      <FsText variant="overline">{label}</FsText>
-      <FsText variant="cardTitle" style={{ marginTop: 4 }}>{value}</FsText>
-    </Card>
-  );
-}
-function Legend({ color, label }: { color: string; label: string }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-      <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: color }} />
-      <FsText variant="caption" numberOfLines={1} style={{ maxWidth: 120 }}>{label}</FsText>
     </View>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  header: {
-    flexDirection: 'row', alignItems: 'center', gap: space[2],
-    paddingHorizontal: space[4], paddingVertical: space[3],
-    borderBottomWidth: 1, borderBottomColor: colors.border,
-  },
-  statRow: { flexDirection: 'row', gap: space[2], marginBottom: space[3] },
-  statCard: { flex: 1, alignItems: 'center' },
-  legendRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: space[2] },
-  bars: { flexDirection: 'row', alignItems: 'flex-end', height: CHART_H + 18, gap: 3 },
-  barCol: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%' },
-  barValue: { fontSize: 9, marginBottom: 2, fontVariant: ['tabular-nums'] },
-  pickRow: {
-    flexDirection: 'row', alignItems: 'center', gap: space[2],
-    paddingVertical: space[3], borderTopWidth: 1, borderTopColor: colors.border,
-  },
+  body: { paddingHorizontal: PAGE_PADDING, paddingTop: space[2], paddingBottom: 60, width: '100%', maxWidth: 760, alignSelf: 'center' },
+  legend: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: space[3] },
+  swatch: { width: 10, height: 10, borderRadius: 3 },
 }));
