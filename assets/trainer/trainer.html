@@ -549,6 +549,8 @@ function pick(name,equipment,prim=[]){
  const n=' '+name.toLowerCase().replace(/[^a-z0-9°/]+/g,' ')+' ',E=EQ(equipment),h=r=>r.test(n),P=prim.join(' ').toLowerCase();
  const one=h(/one arm|single arm|one hand|unilateral/),alt=h(/alternat|seesaw/)&&!(isBar(E)&&h(/curl|press|raise|extension/)),inc=h(/incline(?!d treadmill)/),dec=h(/decline/),seat=h(/seated|sitting|sit /),rev=h(/reverse grip|underhand|supinat|palm up|palms up/),neu=h(/hammer|neutral|palm in|palms in|parallel/),wide=h(/wide/),close=h(/close|narrow/),floor=h(/floor/),kneelg=h(/kneeling/);
  const G=rev?1:neu?0:undefined,W=wide?3:close?.35:undefined,bar=isBar(E);
+ /* the still figure behind the body measurements (figure.mjs) */
+ if(n.trim()=='hale figure'){const A={u:[.27,-1,-.02],f:[.17,-1,.18],g:-.5,c:.3};return mv([[stance({w:1.75,toe:.22}),A],[stance({w:1.75,toe:.22}),A]],[],{hold:1,view:0})}
  /* ---- cardio and conditioning ---- */
  if(E=='bike'||h(/stationary bike|spin bike|recumbent/))return bike({air:h(/air|assault/)});
  if(h(/cross trainer|elliptical/))return cross();

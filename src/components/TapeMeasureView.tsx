@@ -1,40 +1,23 @@
 import { useCallback, useEffect, useState } from 'react';
-import { View, StyleSheet, Pressable, ScrollView } from 'react-native';
-import { ChevronLeft, Check } from 'lucide-react-native';
+import { View, StyleSheet, ScrollView } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Check } from 'lucide-react-native';
 
-import { FsText, Button, SectionHeader } from '@/components/ui';
-import { BodyDiagram } from '@/components/BodyDiagram';
+import { BodyFigure } from '@/components/BodyFigure';
+import { ModalHeader } from '@/components/ModalHeader';
+import { Button, FsText, Row } from '@/components/ui';
+import { Text } from '@/components/ui/Text';
+import { todayLocal } from '@/lib/date';
+import { haptic } from '@/lib/haptics';
+import { siteLabel, SITES, type SiteKey } from '@/lib/measureSites';
 import { useRenphoTape, type TapeStatus } from '@/lib/renphoTape';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { haptic } from '@/lib/haptics';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
-import type { BodyMeasurement } from '@/types';
-import { todayLocal } from '@/lib/date';
+import { type } from '@/theme/text';
+import { colors, PAGE_PADDING, space, themedStyles } from '@/theme/tokens';
 
-type SiteKey = keyof BodyMeasurement;
-const SITES: { key: SiteKey; label: string; hint: string }[] = [
-  { key: 'neck', label: 'Neck', hint: 'Just below the larynx, tape sloping slightly down to the front.' },
-  { key: 'shoulders', label: 'Shoulders', hint: 'Around the widest point of your shoulders, arms relaxed.' },
-  { key: 'chest', label: 'Chest', hint: 'Across the nipples, around the fullest part of the chest.' },
-  { key: 'leftArm', label: 'Left Arm', hint: 'Around the largest part of the relaxed (or flexed) upper arm.' },
-  { key: 'rightArm', label: 'Right Arm', hint: 'Around the largest part of the relaxed (or flexed) upper arm.' },
-  { key: 'waist', label: 'Waist', hint: 'Around the navel, relaxed — don’t suck in.' },
-  { key: 'hips', label: 'Hips', hint: 'Around the widest point of your hips/glutes.' },
-  { key: 'leftThigh', label: 'Left Thigh', hint: 'Around the largest part of the upper thigh.' },
-  { key: 'rightThigh', label: 'Right Thigh', hint: 'Around the largest part of the upper thigh.' },
-  { key: 'leftCalf', label: 'Left Calf', hint: 'Around the largest part of the calf.' },
-  { key: 'rightCalf', label: 'Right Calf', hint: 'Around the largest part of the calf.' },
-];
-const SITE = (k: SiteKey) => SITES.find((s) => s.key === k)!;
-const today = todayLocal;
-
-const CONN: Record<TapeStatus, { color: string; label: string }> = {
-  idle: { color: colors.muted, label: 'Disconnected' },
-  scanning: { color: colors.warning, label: 'Searching…' },
-  connecting: { color: colors.warning, label: 'Connecting…' },
-  connected: { color: colors.success, label: 'Connected' },
-  error: { color: colors.danger, label: 'Disconnected' },
+const CONN: Record<TapeStatus, string> = {
+  idle: 'Not connected', scanning: 'Searching', connecting: 'Connecting', connected: 'Connected', error: 'Not connected',
 };
 
 export function TapeMeasureView({ onBack, onChanged }: { onBack: () => void; onChanged: () => void }) {
@@ -43,12 +26,13 @@ export function TapeMeasureView({ onBack, onChanged }: { onBack: () => void; onC
   const lbl = isImperial ? 'in' : 'cm';
   const toDisp = (cm: number) => (isImperial ? cm / 2.54 : cm);
 
+  const insets = useSafeAreaInsets();
   const { status, reading, error, start, stop } = useRenphoTape();
   const [site, setSite] = useState<SiteKey>('waist');
   const [captured, setCaptured] = useState<Record<string, number>>({});
 
   const refreshCaptured = useCallback(() => {
-    const todays = healthRepo.getMeasurements().find((m) => m.date === today());
+    const todays = healthRepo.getMeasurements().find((m) => m.date === todayLocal());
     const map: Record<string, number> = {};
     if (todays) for (const s of SITES) { const v = todays[s.key] as number | null; if (v != null) map[s.key] = v; }
     setCaptured(map);
@@ -63,11 +47,10 @@ export function TapeMeasureView({ onBack, onChanged }: { onBack: () => void; onC
   }, []);
 
   const liveCm = reading?.cm ?? null;
-  const liveDisp = liveCm != null ? toDisp(liveCm) : null;
 
   const saveCurrent = () => {
     if (liveCm == null) return;
-    healthRepo.upsertMeasurementSite(today(), site, liveCm);
+    healthRepo.upsertMeasurementSite(todayLocal(), site, liveCm);
     haptic.success();
     refreshCaptured();
     onChanged();
@@ -77,113 +60,67 @@ export function TapeMeasureView({ onBack, onChanged }: { onBack: () => void; onC
   };
 
   const conn = CONN[status];
+  const dim = colors.muted;
 
   return (
-    <View style={{ flex: 1 }}>
-      <View style={styles.header}>
-        <Pressable onPress={onBack} hitSlop={10} style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <ChevronLeft color={colors.text} size={24} />
-          <FsText variant="bodyMedium">Back</FsText>
-        </Pressable>
-        <FsText variant="cardTitle">Renpho Tape</FsText>
-        <View style={styles.conn}>
-          <View style={[styles.dot, { backgroundColor: conn.color }]} />
-          <FsText variant="caption" style={{ color: conn.color }}>{conn.label}</FsText>
-        </View>
-      </View>
-
-      <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: 60 }}>
-        {/* Big live reading */}
-        <View style={styles.readingWrap}>
-          <FsText variant="overline" style={{ color: colors.primary }}>{SITE(site).label}</FsText>
-          <FsText style={[styles.bigReading, reading?.confirmed ? { color: colors.success } : {}]}>
-            {liveDisp != null ? liveDisp.toFixed(2) : '– –'}
-            <FsText style={styles.unit}> {lbl}</FsText>
-          </FsText>
-          {/* While Bluetooth is on we just keep scanning — prompt the user to ready the tape. */}
-          {status !== 'connected' && status !== 'error' && (
-            <FsText variant="caption" style={{ color: colors.muted, marginTop: space[1], textAlign: 'center', maxWidth: 300 }}>
-              Turn your tape on and pull it out a little — it’ll connect automatically.
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <ModalHeader
+        title="Renpho tape"
+        back
+        onClose={onBack}
+        right={
+          <View style={styles.conn}>
+            <View style={[styles.dot, { backgroundColor: status === 'connected' ? colors.primary : status === 'error' ? colors.danger : dim }]} />
+            <FsText variant="caption">{conn}</FsText>
+          </View>
+        }
+      />
+      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
+          <View style={{ width: 150 }}><BodyFigure selected={site} height={350} /></View>
+          <View style={{ flex: 1 }}>
+            <FsText variant="h2">{siteLabel(site)}</FsText>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={[type.display, { fontSize: 60, lineHeight: 68 }, reading?.confirmed && { color: colors.primary }]}>
+              {liveCm != null ? toDisp(liveCm).toFixed(1) : '–'}
+              <Text style={[type.h2, { color: colors.muted }]}> {lbl}</Text>
+            </Text>
+            <FsText variant="caption" style={{ marginTop: space[1] }}>
+              {status === 'error' ? error || 'Turn Bluetooth on to use the tape.'
+                : status !== 'connected' ? 'Switch the tape on and pull it out a little. It connects by itself.'
+                  : SITES.find((s) => s.key === site)!.hint}
             </FsText>
-          )}
-          {/* The only hard error: phone Bluetooth is off. */}
-          {status === 'error' && (
-            <>
-              {!!error && <FsText variant="caption" style={{ color: colors.danger, marginTop: 4, textAlign: 'center' }}>{error}</FsText>}
-              <Button title="Try again" variant="ghost" onPress={start} style={{ marginTop: space[1] }} />
-            </>
-          )}
+            {status === 'error' && <Button title="Try again" small variant="soft" onPress={start} style={{ marginTop: space[3], alignSelf: 'flex-start' }} />}
+          </View>
         </View>
 
-        {/* Where-to-measure guide */}
-        <View style={{ alignItems: 'center', marginVertical: space[3] }}>
-          <BodyDiagram site={site} height={220} />
-          <FsText variant="caption" style={{ textAlign: 'center', maxWidth: 280, marginTop: space[2] }}>
-            {SITE(site).hint}
-          </FsText>
-        </View>
-
-        {/* Site selector */}
-        <View style={styles.chips}>
-          {SITES.map((s) => {
-            const sel = s.key === site;
-            const done = captured[s.key] != null;
-            return (
-              <Pressable
-                key={s.key}
-                onPress={() => setSite(s.key)}
-                style={[styles.chip, done && styles.chipDone, sel && styles.chipOn]}
-              >
-                {done && <Check color={sel ? colors.onPrimary : colors.success} size={12} strokeWidth={3} />}
-                <FsText variant="caption" style={{ color: sel ? colors.onPrimary : done ? colors.success : colors.muted, fontWeight: '600' }}>
-                  {s.label}
-                </FsText>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <Button title={`Save ${SITE(site).label}`} onPress={saveCurrent} disabled={liveCm == null} style={{ marginTop: space[3] }} />
-
-        {/* Session progress */}
         <View style={{ marginTop: space[4] }}>
-          <SectionHeader title="This session" />
-          {SITES.map((s) => {
+          {SITES.map((s, i) => {
             const v = captured[s.key];
+            const on = s.key === site;
             return (
-              <View key={s.key} style={styles.measRow}>
-                <View style={[styles.dotSm, { backgroundColor: v != null ? colors.success : colors.border }]} />
-                <FsText variant="body" style={{ flex: 1, color: v != null ? colors.text : colors.muted }}>{s.label}</FsText>
-                <FsText variant="bodyMedium" style={{ color: v != null ? colors.text : colors.muted }}>
-                  {v != null ? `${toDisp(v).toFixed(2)} ${lbl}` : '—'}
-                </FsText>
-              </View>
+              <Row
+                key={s.key}
+                first={i === 0}
+                title={s.label}
+                onPress={() => setSite(s.key)}
+                left={<View style={[styles.mark, (v != null || on) && { borderColor: colors.primary }, v != null && { backgroundColor: colors.primary }]}>{v != null && <Check color={colors.onPrimary} size={13} strokeWidth={3} />}</View>}
+                value={v != null ? `${toDisp(v).toFixed(1)} ${lbl}` : on ? 'Now' : null}
+              />
             );
           })}
         </View>
       </ScrollView>
+      <View style={[styles.foot, { paddingBottom: insets.bottom + space[3] }]}>
+        <Button title={`Save ${siteLabel(site).toLowerCase()}`} onPress={saveCurrent} disabled={liveCm == null} style={{ width: '100%', maxWidth: 680, alignSelf: 'center' }} />
+      </View>
     </View>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: space[4], paddingVertical: space[3],
-    borderBottomWidth: 1, borderBottomColor: colors.border,
-  },
-  conn: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  body: { paddingHorizontal: PAGE_PADDING, paddingTop: space[2], paddingBottom: 40, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  conn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  readingWrap: { alignItems: 'center', paddingVertical: space[3], gap: 2 },
-  bigReading: { fontSize: 64, lineHeight: 72, fontWeight: '800', color: colors.text, fontVariant: ['tabular-nums'] },
-  unit: { fontSize: 22, fontWeight: '600', color: colors.muted },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], justifyContent: 'center' },
-  chip: {
-    flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 7,
-    borderRadius: radius.full, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
-  },
-  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipDone: { borderColor: colors.success },
-  measRow: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingVertical: space[2], borderTopWidth: 1, borderTopColor: colors.border },
-  dotSm: { width: 8, height: 8, borderRadius: 4 },
+  mark: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  foot: { paddingHorizontal: PAGE_PADDING, paddingTop: space[2] },
 }));

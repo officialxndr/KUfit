@@ -18,6 +18,7 @@ export function StepperField({
   min = 0,
   max = 100000,
   unit,
+  decimals = 0,
 }: {
   value: number;
   onCommit: (n: number) => void;
@@ -25,20 +26,26 @@ export function StepperField({
   min?: number;
   max?: number;
   unit?: string;
+  /** Decimal places to show and keep. */
+  decimals?: number;
 }) {
-  const [text, setText] = useState(String(Math.round(value)));
-  useEffect(() => setText(String(Math.round(value))), [value]);
+  const shown = String(Number(value.toFixed(decimals)));
+  const [text, setText] = useState(shown);
+  useEffect(() => setText(shown), [shown]);
 
-  const clamp = (n: number) => Math.min(Math.max(n, min), max);
+  const clamp = (n: number) => Number(Math.min(Math.max(n, min), max).toFixed(decimals));
   const commit = () => {
-    const n = Number(text);
-    onCommit(text.trim() !== '' && Number.isFinite(n) ? clamp(n) : value);
+    if (text === shown) return; // just looking
+    const n = Number(text.replace(',', '.'));
+    if (text.trim() === '' || !Number.isFinite(n)) return setText(shown);
+    onCommit(clamp(n));
+    setText(String(clamp(n)));
   };
   const bump = (d: number) => onCommit(clamp(value + d));
 
   return (
     <View style={styles.row}>
-      <Pressable style={styles.btn} onPress={() => bump(-step)} hitSlop={6}>
+      <Pressable style={styles.btn} onPress={() => bump(-step)} hitSlop={6} accessibilityRole="button" accessibilityLabel="Less">
         <Minus color={colors.text} size={16} />
       </Pressable>
       <View style={styles.valueWrap}>
@@ -48,14 +55,14 @@ export function StepperField({
           onEndEditing={commit}
           onBlur={commit}
           onSubmitEditing={commit}
-          keyboardType="numeric"
+          keyboardType={decimals ? 'decimal-pad' : 'number-pad'}
           selectTextOnFocus
           returnKeyType="done"
           style={styles.input}
         />
         {unit ? <FsText variant="caption" style={{ marginLeft: 4 }}>{unit}</FsText> : null}
       </View>
-      <Pressable style={styles.btn} onPress={() => bump(step)} hitSlop={6}>
+      <Pressable style={styles.btn} onPress={() => bump(step)} hitSlop={6} accessibilityRole="button" accessibilityLabel="More">
         <Plus color={colors.text} size={16} />
       </Pressable>
     </View>
@@ -65,9 +72,9 @@ export function StepperField({
 const styles = themedStyles(() => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   btn: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.sm,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     backgroundColor: colors.surfaceHigh,
     alignItems: 'center',
     justifyContent: 'center',
@@ -80,15 +87,14 @@ const styles = themedStyles(() => StyleSheet.create({
     borderRadius: radius.sm,
     paddingHorizontal: 8,
     minWidth: 76,
-    height: 32,
+    height: 38,
   },
   input: {
     color: colors.text,
-    fontSize: 15,
-    fontWeight: '700',
+    fontSize: 17,
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
-    minWidth: 28,
+    width: 52,
     paddingVertical: 0,
   },
 }));
