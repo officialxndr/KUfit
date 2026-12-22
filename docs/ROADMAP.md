@@ -17,6 +17,7 @@ Honest status of the rebuild. **Update this when features land or plans change.*
 - [x] **Lost-data fixes**: a workout survives the app closing, a second start can't overwrite it, deleted recipes keep
       their calories in past days, saved meals are in backups, and weighing in again keeps that day's body fat.
 - [x] **Barbell H app icon**, one per accent color; a custom color gets the closest one.
+- [x] **Today widget in one tile and one row**: calories, weight and workout together, Small and Medium.
 - [x] **Widgets match the app**: Fredoka, the accent glow, and fading blocks and bars.
 - [x] **Pick any accent color**: a color square, a rainbow slider and a typed code, with a live preview.
 - [x] **Soft accent glow**: pages, cards, sheets, meal blocks and bars fade with the accent color, dark and light themes.

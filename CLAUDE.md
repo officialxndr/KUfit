@@ -140,7 +140,7 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
   from — **Food** (calories left, meals as blocks, macro bars; resets itself after midnight via the snapshot's `day`),
   **Workout** (next/last workout, this-week sessions + sets + volume + a 7-day volume bar sparkline),
   **Health** (weight, body-fat %/lean/fat mass, weekly trend, goal), and a combined **Overview** (all three;
-  **Medium + Large**, the Large adding a 7-day volume sparkline). Food/Workout/Health support Small + Medium
+  **Small, Medium (a column each) + Large**, the Large adding a 7-day volume sparkline). Food/Workout/Health support Small + Medium
   home + Circular/Rectangular/Inline lock-screen. Built via
   **`@bacons/apple-targets`** (`targets/widget/index.swift` is the source of truth; `expo prebuild` generates
   the Xcode target, so `ios/` stays disposable and the generated `Assets.xcassets`/

@@ -715,28 +715,32 @@ private struct WeightNumber: View {
 private struct BodySplit: View {
     let s: HaleSnapshot
     var height: CGFloat
+    var labels: Bool = true
     var body: some View {
         let t = s.theme
         let fat = CGFloat(min(80, max(5, s.bodyFatPct)) / 100)
+        let lean = UnevenRoundedRectangle(topLeadingRadius: 13, bottomLeadingRadius: 13, bottomTrailingRadius: 5, topTrailingRadius: 5, style: .continuous)
+        let rest = UnevenRoundedRectangle(topLeadingRadius: 5, bottomLeadingRadius: 5, bottomTrailingRadius: 13, topTrailingRadius: 13, style: .continuous)
         return GeometryReader { geo in
             HStack(spacing: 3) {
-                UnevenRoundedRectangle(topLeadingRadius: 13, bottomLeadingRadius: 13, bottomTrailingRadius: 5, topTrailingRadius: 5, style: .continuous)
-                    .fill(t.block1)
-                    .overlay(wash(t, 0, 0.2).clipShape(UnevenRoundedRectangle(topLeadingRadius: 13, bottomLeadingRadius: 13, bottomTrailingRadius: 5, topTrailingRadius: 5, style: .continuous)))
-                    .overlay(alignment: .leading) {
-                        Text(s.leanMassDisplay).font(strong(12)).foregroundStyle(t.onBlock1)
-                            .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 8)
-                    }
-                UnevenRoundedRectangle(topLeadingRadius: 5, bottomLeadingRadius: 5, bottomTrailingRadius: 13, topTrailingRadius: 13, style: .continuous)
-                    .fill(t.accent.opacity(0.26))
-                    .overlay(alignment: .leading) {
-                        Text(s.fatMassDisplay).font(strong(12)).foregroundStyle(t.accent)
-                            .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 6)
-                    }
-                    .frame(width: max(64, geo.size.width * fat))
+                ZStack(alignment: .leading) {
+                    lean.fill(t.block1)
+                    lean.fill(wash(t, 0, 0.2))
+                    if labels { label(s.leanMassDisplay, t.onBlock1) }
+                }
+                ZStack(alignment: .leading) {
+                    rest.fill(t.accent.opacity(0.26))
+                    if labels { label(s.fatMassDisplay, t.accent) }
+                }
+                .frame(width: max(labels ? 64 : 8, geo.size.width * fat))
             }
         }
         .frame(height: height)
+    }
+
+    private func label(_ text: String, _ color: Color) -> some View {
+        Text(text).font(strong(12)).foregroundStyle(color)
+            .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 7)
     }
 }
 
@@ -846,24 +850,82 @@ struct HealthWidgetView: View {
 
 // MARK: - Today widget (all three sections)
 
+/// The workout to show in a word or two, and what it is.
+private func trainShort(_ s: HaleSnapshot) -> (label: String, name: String) {
+    if !s.nextWorkout.isEmpty { return ("Up next", s.nextWorkout) }
+    if !s.lastWorkout.isEmpty { return ("Last", s.lastWorkout) }
+    return ("Workout", "–")
+}
+
+/// One tile: calories large, then a line each for weight and the next workout.
+private struct SmallOverview: View {
+    let s: HaleSnapshot
+    var t: WidgetTheme { s.theme }
+    var body: some View {
+        let train = trainShort(s)
+        return VStack(alignment: .leading, spacing: 5) {
+            BigNumber(number: caloriesNumber(s), caption: caloriesCaption(s), size: 34, t: t)
+            Spacer(minLength: 0)
+            MealBlocks(s: s, height: 10)
+            line("Weight", s.weightDisplay.isEmpty ? "–" : s.weightDisplay)
+            line(train.label, train.name)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func line(_ label: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(label).font(plain(11)).foregroundStyle(t.muted).fixedSize()
+            Spacer(minLength: 0)
+            Text(value).font(strong(13)).foregroundStyle(t.text).minimumScaleFactor(0.7)
+        }
+        .lineLimit(1)
+    }
+}
+
+/// One row: food, body and training side by side with the same room each. Every column is a number or
+/// name, a caption, a bar and one more fact.
 private struct MediumOverview: View {
     let s: HaleSnapshot
     var t: WidgetTheme { s.theme }
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top) {
-                BigNumber(number: caloriesNumber(s), caption: caloriesCaption(s), size: 42, t: t)
-                Spacer(minLength: 8)
-                WeightNumber(s: s, size: 26).fixedSize()
+        let weight = splitUnit(s.weightDisplay)
+        return HStack(spacing: 11) {
+            column(caloriesNumber(s), "", caloriesCaption(s),
+                   s.proteinTarget > 0 ? "\(s.proteinConsumed) of \(s.proteinTarget) g protein" : "\(s.proteinConsumed) g protein") {
+                MealBlocks(s: s, height: 14)
             }
-            Spacer(minLength: 0)
-            MealBlocks(s: s, height: 24)
-            HStack(spacing: 6) {
-                Text(trainTitle(s)).font(strong(13)).foregroundStyle(t.text)
-                Text(trainCaption(s)).font(plain(12)).foregroundStyle(t.muted)
+            divider
+            column(s.weightDisplay.isEmpty ? "–" : weight.number, weight.unit,
+                   s.weightDisplay.isEmpty ? "No weight yet" : (s.weightTrend.isEmpty ? "Weight" : s.weightTrend),
+                   s.bodyFatDisplay.isEmpty ? s.goalWeightDisplay : s.bodyFatDisplay) {
+                if s.bodyFatPct > 0 { BodySplit(s: s, height: 14, labels: false) }
             }
-            .lineLimit(1).minimumScaleFactor(0.7)
+            divider
+            column(trainTitle(s), "", s.nextWorkout.isEmpty ? trainCaption(s) : "Up next",
+                   "\(plural(s.workoutsThisWeek, "workout")) this week", size: 21) {
+                WeekColumns(values: s.volumeSeries, t: t).frame(height: 26)
+            }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var divider: some View { Rectangle().fill(t.track).frame(width: 1) }
+
+    private func column<Bar: View>(_ title: String, _ unit: String, _ caption: String, _ fact: String,
+                                   size: CGFloat = 30, @ViewBuilder bar: () -> Bar) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text(title).font(big(size)).foregroundStyle(t.text).minimumScaleFactor(0.55)
+                if !unit.isEmpty { Text(unit).font(plain(11)).foregroundStyle(t.muted) }
+            }
+            .frame(height: 38, alignment: .bottomLeading)
+            Text(caption).font(plain(12)).foregroundStyle(t.muted).minimumScaleFactor(0.7)
+            Spacer(minLength: 4)
+            bar()
+            Text(fact).font(plain(11)).foregroundStyle(t.text).minimumScaleFactor(0.7).padding(.top, 6)
+        }
+        .lineLimit(1)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
@@ -912,7 +974,11 @@ struct OverviewWidgetView: View {
     var s: HaleSnapshot { entry.snapshot }
     var body: some View {
         Group {
-            if family == .systemMedium { MediumOverview(s: s) } else { LargeOverview(s: s) }
+            switch family {
+            case .systemSmall: SmallOverview(s: s)
+            case .systemMedium: MediumOverview(s: s)
+            default: LargeOverview(s: s)
+            }
         }
         .containerBackground(for: .widget) { Glow(t: s.theme) }
     }
@@ -967,7 +1033,7 @@ struct OverviewWidget: Widget {
         }
         .configurationDisplayName("Today")
         .description("Food, training and body in one place.")
-        .supportedFamilies([.systemMedium, .systemLarge])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
 
