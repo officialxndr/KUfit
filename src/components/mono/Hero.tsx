@@ -21,6 +21,7 @@ export function Hero({
   caption,
   captionMuted,
   side,
+  countUp,
   children,
 }: {
   /** A number rolls to its new value; a string renders as is. */
@@ -31,6 +32,8 @@ export function Hero({
   caption: string;
   captionMuted?: string;
   side?: HeroSide[];
+  /** Count up from zero when it first appears, over this many ms. */
+  countUp?: number;
   children?: ReactNode;
 }) {
   const { width, wide } = useLayout();
@@ -44,7 +47,7 @@ export function Hero({
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
           {typeof value === 'number'
-            ? <AnimatedNumber value={value} format={format} variant="hero" style={big} />
+            ? <AnimatedNumber value={value} format={format} variant="hero" style={big} {...(countUp ? { duration: countUp, animateOnMount: true } : null)} />
             : <Text style={[type.hero, big]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>}
           {!!suffix && <Text style={[type.display, { fontSize: size * 0.42, lineHeight: size * 0.5, color: colors.muted }]}>{suffix}</Text>}
         </View>

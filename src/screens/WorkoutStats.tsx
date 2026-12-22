@@ -8,6 +8,7 @@ import { Bars, Columns, Hero, Meter } from '@/components/mono';
 import { MuscleMap } from '@/components/MuscleMap';
 import { DateRangeBar } from '@/components/DateRangeBar';
 import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
+import { averageEffort } from '@/lib/effort';
 import { useDateRange } from '@/lib/useDateRange';
 import { usePullRefresh } from '@/stores/refreshStore';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -23,6 +24,7 @@ interface StatsData {
   workouts: number;
   totalVolume: number;
   avgDuration: number | null;
+  effort: number | null;
   prCount: number;
   prs: PR[];
   muscleCounts: Record<string, number>;
@@ -79,7 +81,7 @@ export function WorkoutStats() {
       volBars[b] += s.totalVolume ?? 0;
     }
 
-    setData({ hasAny: all.length > 0, workouts, totalVolume, avgDuration, prCount, prs, muscleCounts, volBars });
+    setData({ hasAny: all.length > 0, workouts, totalVolume, avgDuration, effort: averageEffort(inWindow), prCount, prs, muscleCounts, volBars });
   }, [fromIso, endIso, days, unit]);
 
   useFocusEffect(refresh);
@@ -118,6 +120,7 @@ export function WorkoutStats() {
               side={[
                 { label: 'Volume', value: formatVolume(data.totalVolume, unit), accent: true },
                 { label: 'Average', value: data.avgDuration ? `${data.avgDuration} min` : '–' },
+                ...(data.effort != null ? [{ label: 'Effort', value: `${data.effort.toFixed(1)} of 10` }] : []),
               ]}
             />
             <Bars bars={data.volBars.map((v) => ({ label: '', value: v, highlight: hasVol && v === maxVol }))} height={104} showLabels={false} />

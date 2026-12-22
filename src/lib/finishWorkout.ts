@@ -1,6 +1,7 @@
 import { useSessionStore } from '@/stores/sessionStore';
 import { workoutEndedAt } from '@/lib/activeWorkout';
 import { useSettingsStore } from '@/stores/settingsStore';
+import { useRefreshStore } from '@/stores/refreshStore';
 import { useActiveCaloriesStore } from '@/stores/activeCaloriesStore';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
@@ -40,7 +41,10 @@ export function finishActiveWorkout(): string | null {
     health
       .getActiveEnergyBurned(start, endIso)
       .then((measured) => {
-        if (measured && measured > 0) workoutRepo.setSessionCalories(id, Math.round(measured));
+        if (measured && measured > 0) {
+          workoutRepo.setSessionCalories(id, Math.round(measured));
+          useRefreshStore.getState().bump(); // the recap may already be on screen
+        }
         useActiveCaloriesStore.getState().refresh(calSource);
       })
       .catch(() => {});
@@ -50,7 +54,10 @@ export function finishActiveWorkout(): string | null {
       .then((bpms) => {
         if (!bpms?.length) return;
         const summary = summarizeHeartRate(bpms);
-        if (summary) workoutRepo.setSessionHeartRate(id, { ...summary, samples: downsample(bpms) });
+        if (summary) {
+          workoutRepo.setSessionHeartRate(id, { ...summary, samples: downsample(bpms) });
+          useRefreshStore.getState().bump();
+        }
       })
       .catch(() => {});
   }

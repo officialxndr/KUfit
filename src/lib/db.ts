@@ -326,6 +326,8 @@ function runMigrations() {
   ensureColumn('workout_sessions', 'minHeartRate', 'REAL');
   ensureColumn('workout_sessions', 'maxHeartRate', 'REAL');
   ensureColumn('workout_sessions', 'heartRateSamplesJson', 'TEXT');
+  // How hard the workout felt, 1 to 10 (null = not rated).
+  ensureColumn('workout_sessions', 'effort', 'INTEGER');
   // Cable attachment (Rope, V-Bar, …) chosen for a performance; history/PRs are keyed on
   // (exercise + attachment) so each attachment is its own progress line.
   ensureColumn('session_exercises', 'attachment', 'TEXT');

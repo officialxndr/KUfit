@@ -282,6 +282,8 @@ export interface WorkoutSession {
   maxHeartRate?: number | null
   /** Downsampled BPM series for the HR-over-time chart. */
   heartRateSamples?: number[] | null
+  /** How hard it felt, 1 to 10; null when not rated. */
+  effort?: number | null
   exercises: SessionExercise[]
   template?: { name: string } | null
   createdAt: string

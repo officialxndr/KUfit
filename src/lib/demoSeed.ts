@@ -220,10 +220,14 @@ export function loadDemoData(spanDays = 365): void {
       if (!exPayload.length) continue;
       const startedAt = new Date(day); startedAt.setHours(17, 30, 0, 0);
       const finishedAt = new Date(startedAt.getTime() + 55 * 60_000);
-      workoutRepo.seedFinishedSession({
+      const id = workoutRepo.seedFinishedSession({
         name: split.name, startedAt: startedAt.toISOString(), finishedAt: finishedAt.toISOString(),
         caloriesBurned: Math.round(rand(280, 460)), exercises: exPayload,
       });
+      workoutRepo.setSessionEffort(id, Math.round(rand(5, 9)));
+      // A climb, a wave per set, and a cool-down.
+      const bpm = Array.from({ length: 56 }, (_, i) => Math.round(96 + 48 * Math.sin((i / 55) * 2.5) + 14 * Math.sin(i * 1.1) + rand(-3, 3)));
+      workoutRepo.setSessionHeartRate(id, { avg: Math.round(bpm.reduce((a, b) => a + b, 0) / bpm.length), min: Math.min(...bpm), max: Math.max(...bpm), samples: bpm });
     }
   });
 }

@@ -76,7 +76,7 @@ export function WorkoutHistory() {
               {prs > 0 && <Badge label={`${prs} PR${prs > 1 ? 's' : ''}`} />}
             </View>
             <FsText variant="caption" numberOfLines={1}>
-              {[`${s.exercises.length} exercises`, `${sets} sets`, durationLabel(s), s.avgHeartRate != null ? `${Math.round(s.avgHeartRate)} bpm` : null].filter(Boolean).join(', ')}
+              {[`${sets} sets`, durationLabel(s), s.effort != null ? `effort ${s.effort}` : null, s.avgHeartRate != null ? `${Math.round(s.avgHeartRate)} bpm` : null].filter(Boolean).join(', ')}
             </FsText>
           </View>
           <FsText variant="body">{formatVolume(s.totalVolume ?? 0, unit)}</FsText>

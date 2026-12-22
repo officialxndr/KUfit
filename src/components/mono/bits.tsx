@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { View, Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
 import { Button, FsText } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
@@ -45,16 +45,37 @@ export function MacroRow({ items, style }: { items: { label: string; value: numb
   );
 }
 
-/** A row of ticks that fill up, e.g. water or progress to a goal. */
-export function Ticks({ value, count = 24, height = 16, style }: { value: number; count?: number; height?: number; style?: StyleProp<ViewStyle> }) {
+/**
+ * A row of ticks that fill up, e.g. water or progress to a goal. `wave` (a delay in ms) lights the
+ * last one and sends a jump along the row, for reaching the goal.
+ */
+export function Ticks({ value, count = 24, height = 16, style, wave }: { value: number; count?: number; height?: number; style?: StyleProp<ViewStyle>; wave?: number }) {
   const on = Math.round(Math.max(0, Math.min(1, value || 0)) * count);
   return (
     <View style={[{ flexDirection: 'row', gap: 3 }, style]}>
       {Array.from({ length: count }, (_, i) => (
-        <View key={i} style={{ flex: 1, height, borderRadius: 3, backgroundColor: i < on ? colors.primary : colors.border }} />
+        <View key={i} style={{ flex: 1, height, borderRadius: Math.min(9, height / 4), backgroundColor: i < on && !(wave != null && i === on - 1) ? colors.primary : colors.border }}>
+          {wave != null && i < on && <Jump delay={wave + 260 + i * 80} light={i === on - 1 ? wave : null} height={height} />}
+        </View>
       ))}
     </View>
   );
+}
+
+/** The lit part of a tick jumping up and landing again. */
+function Jump({ delay, light, height }: { delay: number; light: number | null; height: number }) {
+  const { animate } = useMotion();
+  const y = useSharedValue(0);
+  const on = useSharedValue(light == null || !animate ? 1 : 0);
+  useEffect(() => {
+    if (!animate) { on.value = 1; return; }
+    if (light != null) on.value = withDelay(light, withTiming(1, { duration: 200 }));
+    y.value = withDelay(delay, withSequence(withTiming(-14, { duration: 150, easing: EASE.out }), withTiming(2, { duration: 150 }), withSpring(0, { damping: 10, stiffness: 300 })));
+    // Plays once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const style = useAnimatedStyle(() => ({ opacity: on.value, transform: [{ translateY: y.value }, { scaleY: 1 - y.value * 0.011 }] }));
+  return <Animated.View style={[{ height, borderRadius: Math.min(9, height / 4), backgroundColor: colors.primary }, style]} />;
 }
 
 export interface Bar { label: string; value: number; highlight?: boolean }

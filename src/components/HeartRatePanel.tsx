@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 
 import { Card, FsText } from '@/components/ui';
+import { DrawIn } from '@/components/anim/Reveal';
 import { AreaChart } from '@/components/mono';
 import { maxHeartRate, zoneBreakdown } from '@/lib/heartRate';
 import { colors, radius, space, tint } from '@/theme/tokens';
@@ -20,6 +21,7 @@ export function HeartRatePanel({
   samples,
   age,
   style,
+  draw,
 }: {
   avg: number;
   min: number | null;
@@ -27,8 +29,12 @@ export function HeartRatePanel({
   samples: number[] | null;
   age: number | null;
   style?: object;
+  /** Set to have the line draw itself once this turns true. */
+  draw?: boolean;
 }) {
   const zones = age != null && samples ? zoneBreakdown(samples, maxHeartRate(age)) : null;
+
+  const line = <AreaChart points={(samples ?? []).map((y) => ({ y }))} height={110} />;
 
   return (
     <Card style={{ gap: space[3], ...style }}>
@@ -40,7 +46,11 @@ export function HeartRatePanel({
         <FsText variant="body" style={{ color: colors.muted, marginBottom: 6 }}>{[min != null && `low ${Math.round(min)}`, max != null && `high ${Math.round(max)}`].filter(Boolean).join(', ')}</FsText>
       </View>
 
-      {samples && samples.length >= 2 && <AreaChart points={samples.map((y) => ({ y }))} height={110} bleed={18} />}
+      {samples && samples.length >= 2 && (
+        <View style={{ marginHorizontal: -18 }}>
+          {draw === undefined ? line : <DrawIn play={draw}>{line}</DrawIn>}
+        </View>
+      )}
 
       {zones && (
         <View style={{ gap: space[2] }}>

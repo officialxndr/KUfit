@@ -87,6 +87,7 @@ function mapSession(row: any, exercises: SessionExercise[]): WorkoutSession {
     minHeartRate: row.minHeartRate ?? null,
     maxHeartRate: row.maxHeartRate ?? null,
     heartRateSamples: parseHrSamples(row.heartRateSamplesJson),
+    effort: row.effort ?? null,
     exercises,
     template: row.templateName ? { name: row.templateName } : null,
     createdAt: row.updatedAt ?? row.startedAt,
@@ -866,6 +867,14 @@ export class WorkoutRepo {
     db.runSync(
       `UPDATE workout_sessions SET caloriesBurned = ?, syncStatus = 'pending', updatedAt = ? WHERE localId = ?`,
       [caloriesBurned, new Date().toISOString(), localId]
+    );
+  }
+
+  /** How hard the workout felt, 1 to 10 (null clears it). */
+  setSessionEffort(localId: string, effort: number | null): void {
+    db.runSync(
+      `UPDATE workout_sessions SET effort = ?, syncStatus = 'pending', updatedAt = ? WHERE localId = ?`,
+      [effort, new Date().toISOString(), localId]
     );
   }
 

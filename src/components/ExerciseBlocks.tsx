@@ -3,14 +3,13 @@ import { View, StyleSheet } from 'react-native';
 import { PressableScale } from '@/components/anim/PressableScale';
 import { FsText } from '@/components/ui';
 import { blockRows } from '@/lib/blockRows';
-import { loadFactor } from '@/lib/load';
 import { toDisplay } from '@/lib/units';
+import { volumeOf } from '@/lib/workoutRecap';
 import { colors, radius, space, themedStyles } from '@/theme/tokens';
 import type { SessionExercise, UnitSystem } from '@/types';
 
 /** Weight moved in one exercise (kg). Two-dumbbell work counts both hands. */
-export const exerciseVolume = (e: SessionExercise) =>
-  e.sets.reduce((n, s) => n + s.weightKg * s.reps, 0) * loadFactor(e.exercise);
+export const exerciseVolume = volumeOf;
 
 /** "Dumbbell Incline Press" → "Incline Press": the block is small and the card below has the full name. */
 function shortName(e: SessionExercise): string {
