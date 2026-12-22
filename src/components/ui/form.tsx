@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Switch, View, type KeyboardTypeOptions, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, View, type KeyboardTypeOptions, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Check } from 'lucide-react-native';
 
 import { ModalHeader } from '@/components/ModalHeader';
 import { FsText, Row } from '@/components/ui';
@@ -144,6 +145,26 @@ export function SwitchRow({ title, sub, value, onValueChange, first, disabled }:
   );
 }
 
+/** One option out of a few, with a check on the chosen one. */
+export function ChoiceRow({ title, sub, selected, onPress, first, action }: {
+  title: string; sub?: string; selected: boolean; onPress: () => void; first?: boolean; action?: ReactNode;
+}) {
+  return (
+    <View style={[styles.switch, !first && styles.line]}>
+      <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: selected }} style={styles.choice}>
+        <View style={[styles.radio, selected && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
+          {selected && <Check color={colors.onPrimary} size={14} strokeWidth={3.5} />}
+        </View>
+        <View style={{ flex: 1 }}>
+          <FsText variant="body" style={{ fontWeight: selected ? '600' : '400' }}>{title}</FsText>
+          {!!sub && <FsText variant="caption" style={{ marginTop: 1 }}>{sub}</FsText>}
+        </View>
+      </Pressable>
+      {action}
+    </View>
+  );
+}
+
 const styles = themedStyles(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   body: { paddingHorizontal: PAGE_PADDING, paddingTop: space[2], width: '100%', maxWidth: 720, alignSelf: 'center' },
@@ -157,5 +178,7 @@ const styles = themedStyles(() => StyleSheet.create({
   name: { color: colors.text, fontSize: 34, paddingVertical: space[2], paddingHorizontal: 0 },
   text: { backgroundColor: colors.surface, borderRadius: radius.md, paddingHorizontal: 16, paddingVertical: 13, color: colors.text, fontSize: 16 },
   switch: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingVertical: 12, minHeight: 52 },
+  choice: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
 }));

@@ -16,5 +16,4 @@ export const AI_ENABLED =
 
 /** Device guidance shown wherever on-device AI is offered (onboarding + Settings). */
 export const DEVICE_AI_SUPPORT =
-  'On-device AI runs best on a recent iPhone with 8 GB of RAM (iPhone 15 Pro, 16, or 17). ' +
-  'Older or lower-RAM devices will be slow or fall back to the built-in scanner.';
+  'It runs best on a phone with 8 GB of memory, like an iPhone 15 Pro or newer.';

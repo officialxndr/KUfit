@@ -78,9 +78,9 @@ export interface ModelDef {
 export const MODELS: ModelDef[] = [
   {
     id: 'gemma-4-e2b-q4',
-    label: 'Gemma 4 E2B · Balanced',
-    description: 'Best label accuracy. Larger download, needs a recent 8 GB-RAM phone.',
-    sizeLabel: '~2.6 GB',
+    label: 'Gemma 4 E2B, balanced',
+    description: 'Reads labels best. Needs a recent phone with 8 GB of memory.',
+    sizeLabel: 'about 2.6 GB',
     minRamGB: 8,
     reasoning: 'optional',
     files: [
@@ -90,9 +90,9 @@ export const MODELS: ModelDef[] = [
   },
   {
     id: 'gemma-4-e2b-q3',
-    label: 'Gemma 4 E2B · Smaller',
-    description: 'Smaller + faster, a little less accurate. Lighter on storage and RAM.',
-    sizeLabel: '~2.3 GB',
+    label: 'Gemma 4 E2B, smaller',
+    description: 'A bit faster and a bit less accurate.',
+    sizeLabel: 'about 2.3 GB',
     minRamGB: 6,
     reasoning: 'optional',
     files: [
@@ -102,9 +102,9 @@ export const MODELS: ModelDef[] = [
   },
   {
     id: 'qwen3-vl-2b-instruct-q3',
-    label: 'Qwen3-VL 2B · Instruct',
-    description: 'Smallest download (3-bit). No reasoning step, so faster replies — the quick Qwen pick for label scans.',
-    sizeLabel: '~1.8 GB',
+    label: 'Qwen3-VL 2B, quick',
+    description: 'The smallest. Answers straight away.',
+    sizeLabel: 'about 1.8 GB',
     minRamGB: 6,
     reasoning: 'never',
     files: [
@@ -114,9 +114,9 @@ export const MODELS: ModelDef[] = [
   },
   {
     id: 'qwen3-vl-2b-thinking-q3',
-    label: 'Qwen3-VL 2B · Thinking',
-    description: 'Same size, but reasons before answering — slower, and 3-bit can dent label accuracy.',
-    sizeLabel: '~1.8 GB',
+    label: 'Qwen3-VL 2B, thinking',
+    description: 'Same size, but thinks first, so it’s slower.',
+    sizeLabel: 'about 1.8 GB',
     minRamGB: 6,
     reasoning: 'always',
     files: [

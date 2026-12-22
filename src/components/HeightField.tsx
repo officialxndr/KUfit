@@ -72,7 +72,7 @@ export function HeightField({ valueCm, onChange, system }: {
     <View style={styles.fieldWrap}>
       <TextInput
         value={cm}
-        onChangeText={(t) => { setCm(t); onChange(t.trim() === '' ? null : Number(t)); }}
+        onChangeText={(t) => { setCm(t); const n = Number(t.replace(',', '.')); onChange(t.trim() === '' || !Number.isFinite(n) ? null : n); }}
         placeholder="178"
         placeholderTextColor={colors.muted}
         keyboardType="numeric"
@@ -87,8 +87,8 @@ const styles = themedStyles(() => StyleSheet.create({
   row: { flexDirection: 'row', gap: space[2] },
   fieldWrap: { flex: 1, justifyContent: 'center' },
   input: {
-    backgroundColor: colors.surfaceHigh, borderRadius: radius.md,
-    paddingHorizontal: 14, paddingVertical: 12, paddingRight: 38, color: colors.text, fontSize: 16,
+    backgroundColor: colors.surface, borderRadius: radius.md,
+    paddingHorizontal: 16, paddingVertical: 12, paddingRight: 40, color: colors.text, fontSize: 22,
   },
-  suffix: { position: 'absolute', right: 14, color: colors.muted },
+  suffix: { position: 'absolute', right: 16 },
 }));

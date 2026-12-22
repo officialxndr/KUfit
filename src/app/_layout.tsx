@@ -158,6 +158,7 @@ export default function RootLayout() {
           <Stack.Screen name="feedback" options={{ presentation: 'modal' }} />
           <Stack.Screen name="tip" options={{ presentation: 'modal' }} />
           <Stack.Screen name="share-progress" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="settings/[page]" />
           <Stack.Screen name="guide" options={{ presentation: 'modal' }} />
         </Stack>
       </SafeAreaProvider>

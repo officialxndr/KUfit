@@ -7,7 +7,6 @@ import { Button, Card, FsText, Row, Segmented } from '@/components/ui';
 import { Blocks, Columns, Hero, StatTile, TileGrid } from '@/components/mono';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { useNavStore } from '@/stores/navStore';
 import { formatWeight, toDisplay, UNIT_LABELS } from '@/lib/units';
 import { composition, targetWeightForBodyFat } from '@/lib/bodyComposition';
 import { computeBodyFatView } from '@/lib/bodyFatResolve';
@@ -159,7 +158,7 @@ export function HealthBody() {
   const goalBf = profile.goalMode === 'bodyfat' ? profile.goalBodyFat : null;
   const goalTargetKg = goalBf != null ? targetWeightForBodyFat(leanKg, goalBf) : null;
   const goalDeltaKg = goalTargetKg != null ? weightKg - goalTargetKg : null;
-  const goToSettings = () => useNavStore.getState().setSection('settings');
+  const goToSettings = () => router.push('/settings/bodyfat');
   // Direction-only cue for visceral fat (magnitude isn't reliable from waist alone).
   const waistTrend = computeWaistTrend(measurements, dexa?.date ?? null);
 

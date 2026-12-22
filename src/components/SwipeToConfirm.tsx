@@ -85,9 +85,7 @@ const styles = themedStyles(() => StyleSheet.create({
   track: {
     height: THUMB + PAD * 2,
     borderRadius: radius.full,
-    backgroundColor: 'rgba(239,68,68,0.12)',
-    borderWidth: 1,
-    borderColor: colors.danger,
+    backgroundColor: colors.surfaceHigh,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: space[4],

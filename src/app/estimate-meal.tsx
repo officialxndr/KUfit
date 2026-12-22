@@ -106,7 +106,7 @@ export default function EstimateMeal() {
               <Button title="Pick a photo" variant="soft" onPress={() => pick('library')} />
             </>
           ) : (
-            <Button title="Set up AI" onPress={() => { useNavStore.getState().setSection('settings'); router.back(); }} />
+            <Button title="Set up AI" onPress={() => router.replace('/settings/ai')} />
           )}
         </View>
       )}

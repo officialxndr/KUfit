@@ -1,0 +1,28 @@
+import { View } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
+import { ExternalLink } from 'lucide-react-native';
+
+import { FsText, Row } from '@/components/ui';
+import { colors, space } from '@/theme/tokens';
+
+// Attribution is required by these licenses. Keep every line.
+const CREDITS = [
+  { name: 'ExerciseDB by AscendAPI', what: 'Exercise data, images and demo clips', url: 'https://ascendapi.com' },
+  { name: 'Open Food Facts', what: 'Food and barcode data, under the Open Database License (ODbL)', url: 'https://world.openfoodfacts.org' },
+  { name: 'Gemma by Google', what: 'The AI model that reads labels on your phone', url: 'https://ai.google.dev/gemma' },
+  { name: 'llama.cpp', what: 'Runs that model, through llama.rn', url: 'https://github.com/ggml-org/llama.cpp' },
+];
+
+export function AboutPage() {
+  return (
+    <View>
+      <FsText variant="display">Free, private, no ads</FsText>
+      <FsText variant="body" style={{ color: colors.muted, marginTop: space[2], marginBottom: space[5] }}>
+        Hale has no account and no tracking. Its numbers are estimates to guide you, not medical advice. It stands on the work of these projects.
+      </FsText>
+      {CREDITS.map((c, i) => (
+        <Row key={c.url} first={i === 0} title={c.name} sub={c.what} right={<ExternalLink color={colors.muted} size={17} />} onPress={() => { WebBrowser.openBrowserAsync(c.url).catch(() => {}); }} />
+      ))}
+    </View>
+  );
+}
