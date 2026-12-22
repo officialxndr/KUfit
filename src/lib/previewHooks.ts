@@ -10,6 +10,7 @@ export function installPreviewHooks() {
   (globalThis as Record<string, unknown>).hale = {
     router,
     demo: () => require('@/lib/demoSeed').loadDemoData(120),
+    presets: () => { const m = require('@/lib/presetTemplates'); m.PRESET_TEMPLATES.slice(1, 4).forEach(m.addPresetTemplate); },
     settings: () => require('@/stores/settingsStore').useSettingsStore,
     nav: () => require('@/stores/navStore').useNavStore,
     session: () => require('@/stores/sessionStore').useSessionStore,

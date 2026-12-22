@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View, StyleSheet, Pressable, Modal } from 'react-native';
 import { ChevronLeft, ChevronRight, CalendarRange, CalendarClock } from 'lucide-react-native';
 
-import { Chip, FsText } from '@/components/ui';
+import { FsText, Segmented } from '@/components/ui';
 import { MonthCalendar } from '@/components/MonthCalendar';
 import { PERIODS, type DateRange } from '@/lib/useDateRange';
 import { colors, radius, space, themedStyles } from '@/theme/tokens';
@@ -34,26 +34,27 @@ export function DateRangeBar({ range }: { range: DateRange }) {
 
   return (
     <>
-      <View style={styles.periodRow}>
-        {PERIODS.map((p) => (
-          <Chip key={p.key} label={p.label} selected={range.periodKey === p.key} onPress={() => range.selectPeriod(p.key)} style={styles.segChip} />
-        ))}
-      </View>
+      <Segmented
+        options={PERIODS}
+        value={range.periodKey as typeof PERIODS[number]['key']}
+        onChange={range.selectPeriod}
+        style={{ marginBottom: space[2] }}
+      />
 
       <View style={styles.navRow}>
         <Pressable onPress={range.goBack} hitSlop={8} style={styles.navArrow}><ChevronLeft color={colors.muted} size={20} /></Pressable>
         <Pressable onPress={openJump} hitSlop={6} style={styles.rangeBtn}>
-          <FsText variant="bodyMedium" numberOfLines={1}>{range.rangeLabel}</FsText>
+          <FsText variant="body" numberOfLines={1}>{range.rangeLabel}</FsText>
           <FsText variant="caption" style={{ color: range.periodKey === 'custom' ? colors.primary : colors.muted }}>
-            {range.periodKey === 'custom' ? `custom · ${range.days} days` : `${range.days} days`}
+            {range.periodKey === 'custom' ? `Custom, ${range.days} days` : `${range.days} days`}
           </FsText>
         </Pressable>
         <Pressable onPress={range.goFwd} hitSlop={8} disabled={range.isCurrent} style={[styles.navArrow, range.isCurrent && { opacity: 0.3 }]}><ChevronRight color={colors.muted} size={20} /></Pressable>
         <Pressable onPress={openCustom} hitSlop={6} style={[styles.navArrow, range.periodKey === 'custom' && styles.navArrowOn]} accessibilityLabel="Custom range">
-          <CalendarRange color={range.periodKey === 'custom' ? colors.onPrimary : colors.primary} size={18} />
+          <CalendarRange color={range.periodKey === 'custom' ? colors.onPrimary : colors.text} size={18} />
         </Pressable>
         <Pressable onPress={range.jumpToday} hitSlop={6} disabled={range.isCurrent} style={[styles.navArrow, range.isCurrent && { opacity: 0.35 }]} accessibilityLabel="Jump to today">
-          <CalendarClock color={colors.primary} size={18} />
+          <CalendarClock color={colors.text} size={18} />
         </Pressable>
       </View>
 
@@ -80,12 +81,10 @@ export function DateRangeBar({ range }: { range: DateRange }) {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  periodRow: { flexDirection: 'row', gap: space[1], marginBottom: space[2] },
-  segChip: { flex: 1, alignItems: 'center', paddingHorizontal: space[2] },
-  navRow: { flexDirection: 'row', alignItems: 'center', gap: space[2], marginBottom: space[3] },
-  navArrow: { width: 38, height: 38, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
+  navRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: space[4] },
+  navArrow: { width: 38, height: 38, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center'},
   navArrowOn: { backgroundColor: colors.primary },
   rangeBtn: { flex: 1, alignItems: 'center' },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: space[4] },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: space[4] },
   calCard: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4] },
 }));

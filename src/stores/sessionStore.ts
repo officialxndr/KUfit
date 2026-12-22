@@ -26,6 +26,11 @@ interface SessionState {
   startFromTemplate: (templateLocalId: string, name: string, variant?: string | null) => void;
   addExercise: (exercise: Exercise) => void;
   removeExercise: (localId: string) => void;
+  /**
+   * Trade an exercise for another mid-workout. Finished sets stay logged under the original; the
+   * sets still to do move to the new exercise, in the same place, rest and superset.
+   */
+  swapExercise: (exLocalId: string, exercise: Exercise) => void;
   addSet: (exLocalId: string) => void;
   updateSet: (exLocalId: string, setLocalId: string, patch: Partial<LocalSet>) => void;
   removeSet: (exLocalId: string, setLocalId: string) => void;
@@ -123,6 +128,25 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     set((s) => ({
       exercises: normalizeSupersets(s.exercises.filter((e) => e.localId !== localId)).map((e, i) => ({ ...e, order: i })),
     }));
+    updateLiveActivity(get());
+    syncWatch(get());
+  },
+
+  swapExercise: (exLocalId, exercise) => {
+    set((s) => {
+      const at = s.exercises.findIndex((e) => e.localId === exLocalId);
+      if (at < 0) return s;
+      const old = s.exercises[at];
+      const counter = { n: s.counter };
+      const doneRounds = new Set(old.sets.filter((st) => st.done).map((st) => st.setNumber)).size;
+      const rounds = new Set(old.sets.map((st) => st.setNumber)).size;
+      const le = workoutRepo.buildEmptyLocalExercise(exercise, counter, Math.max(1, rounds - doneRounds), old.sets[0]?.reps);
+      le.restSeconds = old.restSeconds;
+      le.supersetGroup = old.supersetGroup;
+      const kept = doneRounds > 0 ? [{ ...old, sets: old.sets.filter((st) => st.done) }] : [];
+      const next = [...s.exercises.slice(0, at), ...kept, le, ...s.exercises.slice(at + 1)];
+      return { exercises: normalizeSupersets(next).map((e, i) => ({ ...e, order: i })), counter: counter.n };
+    });
     updateLiveActivity(get());
     syncWatch(get());
   },

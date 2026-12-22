@@ -1,19 +1,22 @@
 import { useCallback, useMemo, useState } from 'react';
-import { View, StyleSheet, Pressable, Modal, Alert } from 'react-native';
+import { View, StyleSheet, Pressable, Modal } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { Swipeable } from 'react-native-gesture-handler';
-import { Timer, Trash2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ChevronDown, X } from 'lucide-react-native';
+import { CalendarDays, ChevronLeft, ChevronRight, X } from 'lucide-react-native';
 
-import { Card, FsText, Badge } from '@/components/ui';
+import { Badge, FsText } from '@/components/ui';
+import { Text } from '@/components/ui/Text';
+import { Columns, Hero } from '@/components/mono';
+import { SwipeToDelete } from '@/components/SwipeToDelete';
 import { MonthCalendar } from '@/components/MonthCalendar';
 import { WorkoutSummarySheet } from '@/components/WorkoutSummarySheet';
 import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { usePullRefresh } from '@/stores/refreshStore';
 import { formatVolume } from '@/lib/units';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { type } from '@/theme/text';
+import { colors, radius, space, themedStyles, tint } from '@/theme/tokens';
 import type { WorkoutSession } from '@/types';
-import { isoLocalDay } from '@/lib/date';
+import { isoLocalDay, longDate, parseLocalDay } from '@/lib/date';
 
 // Local day, so an evening workout isn't filed under tomorrow (or a morning one under yesterday).
 const isoDay = (s: string) => isoLocalDay(new Date(s));
@@ -45,101 +48,101 @@ export function WorkoutHistory() {
     setViewMonth((m) => new Date(m.getFullYear(), m.getMonth() + delta, 1));
   };
 
-  const remove = (s: WorkoutSession) =>
-    Alert.alert('Delete workout?', `Remove "${s.name}" from ${new Date(s.startedAt).toLocaleDateString()}? This can't be undone.`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => { workoutRepo.deleteSession(s.id); refresh(); } },
-    ]);
 
   const monthSessions = sessions.filter((s) => ymKey(new Date(s.startedAt)) === ymKey(viewMonth));
   const visible = selectedDate ? monthSessions.filter((s) => isoDay(s.startedAt) === selectedDate) : monthSessions;
 
-  const renderCard = (s: WorkoutSession) => {
+  const renderRow = (s: WorkoutSession) => {
     const sets = s.exercises.reduce((n, e) => n + e.sets.length, 0);
     const prs = s.exercises.reduce((n, e) => n + e.sets.filter((st) => st.isPersonalBest).length, 0);
-    const duration = durationLabel(s);
+    const when = new Date(s.startedAt);
     return (
-      <Swipeable
+      <SwipeToDelete
         key={s.id}
-        overshootRight={false}
-        renderRightActions={() => (
-          <Pressable style={styles.deleteAction} onPress={() => remove(s)}>
-            <Trash2 color={colors.onPrimary} size={18} />
-            <FsText variant="caption" style={{ color: colors.onPrimary }}>Delete</FsText>
-          </Pressable>
-        )}
+        marginBottom={0}
+        onDelete={() => { workoutRepo.deleteSession(s.id); refresh(); }}
+        confirmTitle="Delete workout?"
+        confirmMessage={`Remove "${s.name}" from ${when.toLocaleDateString()}? This can't be undone.`}
       >
-        <Pressable onPress={() => setDetail(s)}>
-          <Card style={{ marginBottom: space[3] }}>
-            <View style={styles.rowTop}>
-              <View style={{ flex: 1 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-                  <FsText variant="cardTitle">{s.name}</FsText>
-                  {prs > 0 && <Badge label={`${prs} PR${prs > 1 ? 's' : ''}`} tone="warning" />}
-                </View>
-                <FsText variant="caption" style={{ marginTop: 2 }}>
-                  {new Date(s.startedAt).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
-                </FsText>
-              </View>
-              {duration && (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <Timer color={colors.muted} size={13} />
-                  <FsText variant="caption">{duration}</FsText>
-                </View>
-              )}
+        <Pressable style={({ pressed }) => [styles.item, pressed && { opacity: 0.6 }]} onPress={() => setDetail(s)}>
+          <View style={styles.day}>
+            <Text style={type.h2}>{when.getDate()}</Text>
+            <Text style={[type.nav, { color: colors.muted }]}>{when.toLocaleDateString(undefined, { weekday: 'short' })}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+              <Text numberOfLines={1} style={[type.cardTitle, { flexShrink: 1 }]}>{s.name}</Text>
+              {prs > 0 && <Badge label={`${prs} PR${prs > 1 ? 's' : ''}`} />}
             </View>
-            <View style={styles.statRow}>
-              <Stat label="Sets" value={String(sets)} />
-              <Stat label="Volume" value={formatVolume(s.totalVolume ?? 0, unit)} />
-              <Stat label="Exercises" value={String(s.exercises.length)} />
-              {s.avgHeartRate != null && <Stat label="Avg HR" value={`${Math.round(s.avgHeartRate)}`} />}
-            </View>
-          </Card>
+            <FsText variant="caption" numberOfLines={1}>
+              {[`${s.exercises.length} exercises`, `${sets} sets`, durationLabel(s), s.avgHeartRate != null ? `${Math.round(s.avgHeartRate)} bpm` : null].filter(Boolean).join(', ')}
+            </FsText>
+          </View>
+          <FsText variant="body">{formatVolume(s.totalVolume ?? 0, unit)}</FsText>
         </Pressable>
-      </Swipeable>
+      </SwipeToDelete>
     );
   };
 
-  return (
+  const monthVolume = monthSessions.reduce((n, s) => n + (s.totalVolume ?? 0), 0);
+  // Every day of the month as a square; brighter = more volume that day.
+  const byDay = new Map<string, number>();
+  for (const s of monthSessions) byDay.set(isoDay(s.startedAt), (byDay.get(isoDay(s.startedAt)) ?? 0) + Math.max(s.totalVolume ?? 0, 1));
+  const top = Math.max(...byDay.values(), 1);
+  const daysInMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 0).getDate();
+  const isThisMonth = ymKey(viewMonth) === ymKey(new Date());
+
+  const overview = (
     <>
-      {/* Month navigator (outer ‹‹ ›› jump a year) */}
       <View style={styles.monthNav}>
-        <Pressable onPress={() => changeMonth(-12)} hitSlop={6} style={styles.navArrow}>
-          <ChevronsLeft color={colors.muted} size={20} />
+        <Pressable style={styles.monthLabel} onPress={() => setCalOpen(true)} accessibilityRole="button">
+          <Text style={type.cardTitle}>{viewMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</Text>
+          <CalendarDays color={colors.muted} size={17} />
         </Pressable>
-        <Pressable onPress={() => changeMonth(-1)} hitSlop={6} style={styles.navArrow}>
-          <ChevronLeft color={colors.text} size={22} />
-        </Pressable>
-        <Pressable style={styles.monthLabel} onPress={() => setCalOpen(true)}>
-          <FsText variant="cardTitle">{viewMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</FsText>
-          <ChevronDown color={colors.muted} size={16} />
-        </Pressable>
-        <Pressable onPress={() => changeMonth(1)} hitSlop={6} style={styles.navArrow}>
-          <ChevronRight color={colors.text} size={22} />
-        </Pressable>
-        <Pressable onPress={() => changeMonth(12)} hitSlop={6} style={styles.navArrow}>
-          <ChevronsRight color={colors.muted} size={20} />
-        </Pressable>
+        <Pressable onPress={() => changeMonth(-1)} onLongPress={() => changeMonth(-12)} hitSlop={8} style={styles.navArrow} accessibilityLabel="Previous month"><ChevronLeft color={colors.muted} size={20} /></Pressable>
+        <Pressable onPress={() => changeMonth(1)} onLongPress={() => changeMonth(12)} disabled={isThisMonth} hitSlop={8} style={[styles.navArrow, isThisMonth && { opacity: 0.3 }]} accessibilityLabel="Next month"><ChevronRight color={colors.muted} size={20} /></Pressable>
       </View>
+      <Hero
+        value={monthSessions.length}
+        caption={monthSessions.length === 1 ? 'workout' : 'workouts'}
+        captionMuted={isThisMonth ? 'this month' : undefined}
+        side={monthVolume > 0 ? [{ label: 'Volume', value: formatVolume(monthVolume, unit), accent: true }] : undefined}
+      />
+      <View style={styles.heat}>
+        {Array.from({ length: daysInMonth }, (_, i) => {
+          const d = isoLocalDay(new Date(viewMonth.getFullYear(), viewMonth.getMonth(), i + 1));
+          const v = byDay.get(d) ?? 0;
+          return (
+            <Pressable
+              key={d}
+              disabled={!v}
+              onPress={() => setSelectedDate(selectedDate === d ? null : d)}
+              accessibilityLabel={`${i + 1}${v ? ', trained' : ''}`}
+              style={[styles.heatCell, v > 0 && { backgroundColor: tint(0.35 + 0.65 * (v / top)) }, selectedDate === d && { borderWidth: 2, borderColor: colors.text }]}
+            />
+          );
+        })}
+      </View>
+    </>
+  );
 
-      <FsText variant="caption" style={{ marginBottom: space[3] }}>
-        {monthSessions.length} session{monthSessions.length !== 1 ? 's' : ''} this month
-      </FsText>
-
+  const list = (
+    <>
       {selectedDate && (
         <Pressable style={styles.filterBanner} onPress={() => setSelectedDate(null)}>
-          <FsText variant="bodyMedium" style={{ flex: 1 }}>
-            {new Date(selectedDate).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}
-          </FsText>
+          <FsText variant="body" style={{ flex: 1 }}>{longDate(selectedDate)}</FsText>
           <X color={colors.muted} size={16} />
         </Pressable>
       )}
+      {visible.length === 0
+        ? <FsText variant="caption">{selectedDate ? 'No workouts on this day.' : 'No workouts this month.'}</FsText>
+        : visible.map(renderRow)}
+    </>
+  );
 
-      {visible.length === 0 ? (
-        <Card><FsText variant="caption">{selectedDate ? 'No workouts on this day.' : 'No workouts this month.'}</FsText></Card>
-      ) : (
-        visible.map(renderCard)
-      )}
+  return (
+    <>
+      <Columns left={overview} right={list} />
 
       <Modal visible={calOpen} transparent animationType="fade" onRequestClose={() => setCalOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setCalOpen(false)}>
@@ -148,7 +151,7 @@ export function WorkoutHistory() {
               month={viewMonth}
               marked={marked}
               selected={selectedDate}
-              onSelectDay={(d) => { setSelectedDate(d); setViewMonth(firstOfMonth(new Date(d))); setCalOpen(false); }}
+              onSelectDay={(d) => { setSelectedDate(d); setViewMonth(firstOfMonth(parseLocalDay(d))); setCalOpen(false); }}
               onMonthChange={changeMonth}
             />
             <FsText variant="caption" style={{ textAlign: 'center', marginTop: space[3] }}>
@@ -163,37 +166,18 @@ export function WorkoutHistory() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.stat}>
-      <FsText variant="overline">{label}</FsText>
-      <FsText variant="bodyMedium" style={{ marginTop: 2 }}>{value}</FsText>
-    </View>
-  );
-}
-
 const styles = themedStyles(() => StyleSheet.create({
-  monthNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space[1] },
-  navArrow: {
-    width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.surface,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  monthLabel: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  monthNav: { flexDirection: 'row', alignItems: 'center', marginBottom: space[2] },
+  navArrow: { paddingHorizontal: 8, paddingVertical: 6 },
+  monthLabel: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  heat: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginBottom: space[4] },
+  heatCell: { width: 26, height: 26, borderRadius: 8, backgroundColor: colors.surface },
+  item: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: 12, backgroundColor: colors.bg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  day: { width: 38 },
   filterBanner: {
-    flexDirection: 'row', alignItems: 'center', gap: space[2],
-    backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.primary,
-    paddingHorizontal: space[3], paddingVertical: space[3], marginBottom: space[3],
+    flexDirection: 'row', alignItems: 'center', gap: space[2], backgroundColor: colors.surface, borderRadius: radius.full,
+    paddingHorizontal: space[4], paddingVertical: 10, marginBottom: space[3],
   },
-  rowTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
-  statRow: { flexDirection: 'row', gap: space[2], marginTop: space[3] },
-  stat: {
-    flex: 1, backgroundColor: colors.surfaceHigh, borderRadius: radius.sm,
-    paddingVertical: space[2], paddingHorizontal: space[3], gap: 2,
-  },
-  deleteAction: {
-    backgroundColor: colors.danger, justifyContent: 'center', alignItems: 'center',
-    width: 80, marginBottom: space[3], borderRadius: radius.lg, gap: 3,
-  },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: space[4] },
-  calCard: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4] },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: space[4] },
+  calCard: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4], width: '100%', maxWidth: 440 },
 }));

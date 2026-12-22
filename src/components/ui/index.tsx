@@ -349,7 +349,7 @@ const styles = themedStyles(() => StyleSheet.create({
   btnSmall: { minHeight: 40, paddingVertical: 4, paddingHorizontal: 16, gap: 6 },
   btnText: { fontSize: 17, lineHeight: 22, fontWeight: '600' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: 12, minHeight: 48 },
-  rowLine: { borderTopWidth: 1, borderTopColor: colors.border },
+  rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',

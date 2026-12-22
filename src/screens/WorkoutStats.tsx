@@ -1,13 +1,12 @@
 import { useCallback, useState } from 'react';
-import { View, StyleSheet, Pressable } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Dumbbell, Timer, Trophy, BarChart2, ChevronRight, Activity } from 'lucide-react-native';
+import { BarChart2 } from 'lucide-react-native';
 
-import { Card, FsText, Badge } from '@/components/ui';
+import { Card, FsText, Row } from '@/components/ui';
+import { Bars, Columns, Hero, Meter } from '@/components/mono';
 import { MuscleMap } from '@/components/MuscleMap';
 import { DateRangeBar } from '@/components/DateRangeBar';
-import { GrowBar } from '@/components/anim/GrowBar';
-import { AnimatedNumber } from '@/components/anim/AnimatedNumber';
 import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
 import { useDateRange } from '@/lib/useDateRange';
 import { usePullRefresh } from '@/stores/refreshStore';
@@ -16,7 +15,6 @@ import { formatWeight, formatVolume } from '@/lib/units';
 import { colors, radius, space, themedStyles } from '@/theme/tokens';
 
 const DAY_MS = 86_400_000;
-const CHART_H = 60;
 const parse = (iso: string) => new Date(`${iso}T00:00:00`);
 
 interface PR { name: string; detail: string; date: string }
@@ -103,112 +101,71 @@ export function WorkoutStats() {
   const hasVol = data.volBars.some((v) => v > 0);
   const maxVol = Math.max(...data.volBars, 1);
 
+  const muscles = Object.entries(data.muscleCounts).sort((a, b) => b[1] - a[1]);
+  const weeks = Math.max(days / 7, 1 / 7);
+  const target = Math.round((12 * days) / 7);
+
   return (
     <>
       <DateRangeBar range={range} />
-
-      <Pressable onPress={() => router.push('/exercise-reports')}>
-        <Card style={styles.reportsRow}>
-          <BarChart2 color={colors.primary} size={22} />
-          <View style={{ flex: 1 }}>
-            <FsText variant="cardTitle">Exercise Reports</FsText>
-            <FsText variant="caption">Per-exercise progress charts &amp; compare</FsText>
-          </View>
-          <ChevronRight color={colors.muted} size={20} />
-        </Card>
-      </Pressable>
-
-      <View style={styles.grid}>
-        <StatCard icon={Dumbbell} label="Workouts" value={data.workouts} />
-        <StatCard icon={Timer} label="Avg duration" value={data.avgDuration ?? 0} suffix=" min" />
-        <StatCard icon={Activity} label="Volume" value={data.totalVolume} format={(v) => formatVolume(v, unit)} />
-        <StatCard icon={Trophy} label="New PRs" value={data.prCount} />
-      </View>
-
-      {Object.keys(data.muscleCounts).length > 0 && (
-        <Card style={{ marginBottom: space[3] }}>
-          <FsText variant="cardTitle" style={{ marginBottom: space[2] }}>Muscle activity · {range.rangeLabel}</FsText>
-          <MuscleMap counts={data.muscleCounts} target={Math.round(12 * days / 7)} />
-        </Card>
-      )}
-
-      <Card style={{ marginBottom: space[3] }}>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: space[3] }}>
-          <FsText variant="cardTitle">Training Volume</FsText>
-          {hasVol && <FsText variant="caption">peak {formatVolume(maxVol, unit)}</FsText>}
-        </View>
-        <View style={{ flexDirection: 'row' }}>
-          {/* y-axis: total volume at top → 0 at bottom (0/0/0 when there's no volume yet) */}
-          <View style={styles.volAxis}>
-            <FsText variant="caption" numberOfLines={1} style={styles.volTick}>{hasVol ? formatVolume(maxVol, unit) : '0'}</FsText>
-            <FsText variant="caption" numberOfLines={1} style={styles.volTick}>{hasVol ? formatVolume(maxVol / 2, unit) : '0'}</FsText>
-            <FsText variant="caption" numberOfLines={1} style={styles.volTick}>0</FsText>
-          </View>
-          <View style={[styles.bars, { flex: 1 }]}>
-            {data.volBars.map((v, i) => (
-              <View key={i} style={styles.barCol}>
-                <GrowBar
-                  index={i}
-                  height={Math.max((v / maxVol) * CHART_H, v > 0 ? 4 : 2)}
-                  style={{ width: '100%', maxWidth: data.volBars.length <= 8 ? 22 : undefined, borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundColor: colors.primary, opacity: v === 0 ? 0.25 : i === data.volBars.length - 1 ? 1 : 0.6 }}
-                />
-              </View>
-            ))}
-          </View>
-        </View>
-        <FsText variant="caption" style={{ marginTop: space[2], textAlign: 'center' }}>{range.rangeLabel}</FsText>
-      </Card>
-
-      <Card>
-        <FsText variant="cardTitle" style={{ marginBottom: space[2] }}>Recent PRs</FsText>
-        {data.prs.length === 0 ? (
-          <FsText variant="caption">No personal bests in this range.</FsText>
-        ) : (
-          data.prs.map((p, i) => (
-            <View key={i} style={[styles.prRow, i > 0 && styles.divider]}>
-              <View style={{ flex: 1 }}>
-                <FsText variant="bodyMedium">{p.name}</FsText>
-                <FsText variant="caption">{p.date}</FsText>
-              </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-                <FsText variant="bodyMedium">{p.detail}</FsText>
-                <Badge label="PR" tone="warning" />
-              </View>
+      <Columns
+        left={
+          <>
+            <Hero
+              value={data.workouts}
+              caption={data.workouts === 1 ? 'workout' : 'workouts'}
+              captionMuted={days >= 14 ? `about ${(data.workouts / weeks).toFixed(1)} a week` : undefined}
+              side={[
+                { label: 'Volume', value: formatVolume(data.totalVolume, unit), accent: true },
+                { label: 'Average', value: data.avgDuration ? `${data.avgDuration} min` : '–' },
+              ]}
+            />
+            <Bars bars={data.volBars.map((v) => ({ label: '', value: v, highlight: hasVol && v === maxVol }))} height={104} showLabels={false} />
+            <View style={styles.axis}>
+              <FsText variant="caption">{range.fmt(fromIso)}</FsText>
+              <FsText variant="caption">{hasVol ? `Best ${formatVolume(maxVol, unit)}` : 'No volume yet'}</FsText>
+              <FsText variant="caption">{range.fmt(endIso)}</FsText>
             </View>
-          ))
-        )}
-      </Card>
+            {muscles.length > 0 && (
+              <Card style={{ marginBottom: space[3] }}>
+                <FsText variant="cardTitle" style={{ marginBottom: space[3] }}>Sets by muscle</FsText>
+                <MuscleMap counts={data.muscleCounts} target={target} />
+                <View style={{ gap: 12, marginTop: space[4] }}>
+                  {muscles.map(([m, n], i) => (
+                    <View key={m} style={{ gap: 6 }}>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                        <FsText variant="body">{m.charAt(0).toUpperCase() + m.slice(1)}</FsText>
+                        <FsText variant="body">{n}</FsText>
+                      </View>
+                      <Meter value={n / muscles[0][1]} tone={i === 0 ? 'accent' : 'ink'} />
+                    </View>
+                  ))}
+                </View>
+              </Card>
+            )}
+          </>
+        }
+        right={
+          <>
+            <Card style={{ marginBottom: space[3], paddingBottom: 8 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                <FsText variant="cardTitle">Personal records</FsText>
+                <FsText variant="cardTitle" style={{ color: colors.primary }}>{String(data.prCount)}</FsText>
+              </View>
+              {data.prs.length === 0
+                ? <FsText variant="caption" style={{ marginBottom: 10 }}>No new records in this range.</FsText>
+                : data.prs.map((p, i) => <Row key={i} first={i === 0} title={p.name} sub={p.date} value={p.detail} />)}
+            </Card>
+            <Row first title="Progress by exercise" sub="Charts for every lift, and compare two" chevron onPress={() => router.push('/exercise-reports')} />
+          </>
+        }
+      />
     </>
-  );
-}
-
-function StatCard({ icon: Icon, label, value, suffix, format }: {
-  icon: typeof Dumbbell; label: string; value: number; suffix?: string; format?: (v: number) => string;
-}) {
-  return (
-    <Card style={styles.statCard}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <Icon color={colors.primary} size={14} />
-        <FsText variant="overline">{label}</FsText>
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 6 }}>
-        <AnimatedNumber value={value} variant="stat" format={format} animateOnMount />
-        {suffix ? <FsText variant="caption">{suffix}</FsText> : null}
-      </View>
-    </Card>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
   empty: { alignItems: 'center', paddingVertical: space[8], gap: space[2] },
-  emptyIcon: { width: 56, height: 56, borderRadius: radius.lg, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', marginBottom: space[2] },
-  reportsRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], marginBottom: space[3] },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginBottom: space[3] },
-  statCard: { width: '48%', flexGrow: 1 },
-  bars: { flexDirection: 'row', alignItems: 'flex-end', height: CHART_H, gap: 2 },
-  barCol: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%' },
-  volAxis: { width: 46, height: CHART_H, justifyContent: 'space-between', alignItems: 'flex-end', paddingRight: 6 },
-  volTick: { fontSize: 9, color: colors.muted, lineHeight: 10 },
-  prRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: space[2] },
-  divider: { borderTopWidth: 1, borderTopColor: colors.border },
+  emptyIcon: { width: 56, height: 56, borderRadius: radius.full, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', marginBottom: space[2] },
+  axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, marginBottom: space[5] },
 }));

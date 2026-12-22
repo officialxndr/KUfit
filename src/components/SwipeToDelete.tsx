@@ -79,7 +79,7 @@ const styles = themedStyles(() => StyleSheet.create({
     flex: 1,
     width: 80,
     backgroundColor: colors.danger,
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 3,

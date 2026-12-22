@@ -835,6 +835,7 @@ export class WorkoutRepo {
         order: te.order,
         sets,
         lastSets,
+        targetReps: te.defaultReps ?? null,
         restSeconds: te.restSeconds ?? DEFAULT_REST_SECONDS,
         supersetGroup,
         attachment: te.attachment ?? null,
@@ -842,10 +843,11 @@ export class WorkoutRepo {
     });
   }
 
-  buildEmptyLocalExercise(exercise: Exercise, counter: { n: number }): LocalExercise {
+  /** `count`/`reps` override how many sets it starts with (used when swapping an exercise). */
+  buildEmptyLocalExercise(exercise: Exercise, counter: { n: number }, count?: number, reps?: number): LocalExercise {
     const nextId = () => String(++counter.n);
     const lastSets = this.getLastSetsForExercise(exercise.id);
-    const sets = this.makeLocalSets(exercise, lastSets, {}, nextId);
+    const sets = this.makeLocalSets(exercise, lastSets, { count, reps }, nextId);
     return {
       localId: nextId(),
       exerciseId: exercise.id,

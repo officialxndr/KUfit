@@ -3,9 +3,9 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, runOnJS } from 'react-native-reanimated';
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
 import { useRouter } from 'expo-router';
-import { Flag, Check, Plus } from 'lucide-react-native';
+import { Check, Plus } from 'lucide-react-native';
 
-import { Card, FsText } from '@/components/ui';
+import { Button, Card, FsText, Segmented } from '@/components/ui';
 import { Dropdown } from '@/components/Dropdown';
 import { StepperField } from '@/components/StepperField';
 import { AnimatedNumber } from '@/components/anim/AnimatedNumber';
@@ -41,6 +41,7 @@ export function MilestoneProgressCard({ compact = false }: { compact?: boolean }
   const setProfile = useSettingsStore((s) => s.setProfile);
   const setSection = useNavStore((s) => s.setSection);
   const router = useRouter();
+  const [open, setOpen] = useState(false);
   const unit = profile.unitSystem;
   const label = UNIT_LABELS[unit].weight;
   const disp = (kg: number) => (unit === 'IMPERIAL' ? kg * LB_PER_KG : kg);
@@ -62,12 +63,11 @@ export function MilestoneProgressCard({ compact = false }: { compact?: boolean }
     return (
       <Card style={{ marginBottom: space[3] }}>
         <View style={styles.headRow}>
-          <Flag color={colors.primary} size={16} />
-          <FsText variant="cardTitle">Milestone Progress</FsText>
+            <FsText variant="cardTitle">Milestones</FsText>
         </View>
         <FsText variant="caption" style={{ marginTop: space[2] }}>
           {noGoal
-            ? 'Set a goal weight in Health → Goals to track milestones toward it.'
+            ? 'Set a goal weight (the target icon up top) to see milestones on the way there.'
             : 'Log at least two weigh-ins to project your milestones.'}
         </FsText>
       </Card>
@@ -145,8 +145,7 @@ export function MilestoneProgressCard({ compact = false }: { compact?: boolean }
       <PressableScale onPress={() => setSection('health', 'weight')}>
         <Card style={{ marginBottom: space[3] }}>
           <View style={styles.headRow}>
-            <Flag color={colors.primary} size={16} />
-            <FsText variant="cardTitle">Milestone Progress</FsText>
+                <FsText variant="cardTitle">Milestones</FsText>
             <FsText variant="caption" style={{ marginLeft: 'auto' }}>{pct}%</FsText>
           </View>
           <ProgressBar progress={result.progress} />
@@ -155,7 +154,7 @@ export function MilestoneProgressCard({ compact = false }: { compact?: boolean }
             <FsText variant="caption">{formatWeight(goalKg!, unit)}</FsText>
           </View>
           {result.reachedGoal ? (
-            <FsText variant="caption" style={{ marginTop: space[2], color: colors.success }}>Goal reached 🎉</FsText>
+            <FsText variant="caption" style={{ marginTop: space[2], color: colors.success }}>Goal reached</FsText>
           ) : next ? (
             <FsText variant="caption" style={{ marginTop: space[2] }}>
               Next: {fmtVal(next.value)} {label}
@@ -229,6 +228,7 @@ export function MilestoneProgressCard({ compact = false }: { compact?: boolean }
     .filter((c) => c.fraction != null && c.railValue != null)
     .map((c) => ({ value: c.railValue!, fraction: c.fraction!, tone: 'custom' as const }));
 
+  const nextIdx = result.markers.findIndex((m) => !m.reached);
   const goalMarker = result.markers.find((m) => m.isGoal);
   const railItems: { value: number; fraction: number; tone: RailTone }[] = [
     { value: toDisplay(startKg, unit), fraction: 0, tone: 'start' },
@@ -246,8 +246,7 @@ export function MilestoneProgressCard({ compact = false }: { compact?: boolean }
   return (
     <Card style={{ marginBottom: space[3] }}>
       <View style={styles.headRow}>
-        <Flag color={colors.primary} size={16} />
-        <FsText variant="cardTitle">Milestone Progress</FsText>
+        <FsText variant="cardTitle">Milestones</FsText>
         <View style={{ marginLeft: 'auto' }}>
           <Dropdown
             label={basisLabel}
@@ -278,7 +277,7 @@ export function MilestoneProgressCard({ compact = false }: { compact?: boolean }
       <View style={styles.headline}>
         <AnimatedNumber value={result.progress * 100} format={(n) => `${Math.round(n)}%`} variant="display" />
         <FsText variant="caption" style={{ marginBottom: 4 }}>
-          {result.reachedGoal ? 'goal reached 🎉' : `${fmtVal(Math.round(remaining * 10) / 10)} ${label} to goal`}
+          {result.reachedGoal ? 'goal reached' : `${fmtVal(Math.round(remaining * 10) / 10)} ${label} to goal`}
         </FsText>
       </View>
 
@@ -293,59 +292,35 @@ export function MilestoneProgressCard({ compact = false }: { compact?: boolean }
       {activeRate != null && Math.abs(activeRate) >= 0.05 && (
         <FsText variant="caption" style={{ marginTop: space[2] }}>
           {byGoalDate
-            ? `${activeRate < 0 ? 'Lose' : 'Gain'} ~${fmtVal(Math.round(Math.abs(activeRate) * 10) / 10)} ${label}/wk to hit ${stats.goalTargetDate}`
-            : `${activeRate < 0 ? 'Losing' : 'Gaining'} ~${fmtVal(Math.round(Math.abs(activeRate) * 10) / 10)} ${label}/wk · current pace`}
+            ? `${activeRate < 0 ? 'Lose' : 'Gain'} ~${fmtVal(Math.round(Math.abs(activeRate) * 10) / 10)} ${label}a week to hit ${stats.goalTargetDate}`
+            : `${activeRate < 0 ? 'Losing' : 'Gaining'} ~${fmtVal(Math.round(Math.abs(activeRate) * 10) / 10)} ${label}a week`}
         </FsText>
       )}
 
       {/* Timeline basis: current pace vs. the pace required to hit the goal date. Only offered
           when a goal date + reachable timeline exist (else the ladder stays on current-rate ETAs). */}
       {requiredRateDisp != null && (
-        <View style={styles.toggle}>
-          {([['current', 'Current rate'], ['goaldate', 'By goal date']] as const).map(([key, lbl]) => {
-            const active = mode === key;
-            return (
-              <Pressable
-                key={key}
-                style={[styles.toggleBtn, active && styles.toggleActive]}
-                onPress={() => setProfile({ milestoneRateMode: key })}
-              >
-                <FsText variant="caption" style={{ color: active ? colors.onPrimary : colors.muted, fontWeight: '600' }}>
-                  {lbl}
-                </FsText>
-              </Pressable>
-            );
-          })}
-        </View>
+        <Segmented style={{ marginTop: space[3] }} options={[{ key: 'current', label: 'At this pace' }, { key: 'goaldate', label: 'By goal date' }]} value={mode} onChange={(k) => setProfile({ milestoneRateMode: k })} />
       )}
 
       {/* Step toggle */}
-      <View style={styles.toggle}>
-        {(['small', 'large'] as const).map((opt) => {
-          const active = profile.milestoneInterval === opt;
-          const v = opt === 'small' ? (unit === 'IMPERIAL' ? 5 : 2.5) : (unit === 'IMPERIAL' ? 10 : 5);
-          return (
-            <Pressable
-              key={opt}
-              style={[styles.toggleBtn, active && styles.toggleActive]}
-              onPress={() => setProfile({ milestoneInterval: opt })}
-            >
-              <FsText variant="caption" style={{ color: active ? colors.onPrimary : colors.muted, fontWeight: '600' }}>
-                {v} {label}
-              </FsText>
-            </Pressable>
-          );
-        })}
-      </View>
+      {open && (
+        <Segmented
+          style={{ marginTop: space[3] }}
+          options={(['small', 'large'] as const).map((k) => ({ key: k, label: `Every ${k === 'small' ? (unit === 'IMPERIAL' ? 5 : 2.5) : unit === 'IMPERIAL' ? 10 : 5} ${label}` }))}
+          value={profile.milestoneInterval}
+          onChange={(k) => setProfile({ milestoneInterval: k })}
+        />
+      )}
 
       {/* Projection ladder */}
       <View style={{ marginTop: space[3] }}>
-        {result.markers.map((m, i) => {
+        {result.markers.filter((m, i) => open || m.isGoal || i === nextIdx).map((m, i) => {
           const reachedAt = m.reached && !m.isGoal ? achievedDate(m.value) : null;
           const right = m.reached
-            ? (m.isGoal ? 'Reached 🎉' : reachedAt ? fmtDate(reachedAt) : 'Reached')
+            ? (m.isGoal ? 'Reached' : reachedAt ? fmtDate(reachedAt) : 'Reached')
             : m.etaDate
-              ? `${fmtDate(m.etaDate)}${m.weeksAway != null ? ` · ~${Math.max(1, Math.round(m.weeksAway))} wk` : ''}`
+              ? `${fmtDate(m.etaDate)}${m.weeksAway != null ? `, ${Math.max(1, Math.round(m.weeksAway))} wk` : ''}`
               : '—';
           return (
             <View key={`${m.value}-${i}`} style={[styles.row, m.isGoal && styles.goalRow]}>
@@ -354,7 +329,7 @@ export function MilestoneProgressCard({ compact = false }: { compact?: boolean }
                   ? <Check color={colors.success} size={14} />
                   : <View style={[styles.dot, m.isGoal && { backgroundColor: colors.primary }]} />}
                 <FsText variant="bodyMedium" style={m.isGoal ? { color: colors.primary, fontWeight: '700' } : undefined}>
-                  {fmtVal(m.value)} {label}{m.isGoal ? ' · goal' : ''}
+                  {fmtVal(m.value)} {label}{m.isGoal ? ' goal' : ''}
                 </FsText>
               </View>
               <FsText
@@ -367,6 +342,10 @@ export function MilestoneProgressCard({ compact = false }: { compact?: boolean }
           );
         })}
       </View>
+
+      {result.markers.length > 2 && (
+        <Button small variant="soft" title={open ? 'Show less' : 'All milestones'} onPress={() => setOpen(!open)} style={{ marginTop: space[3], alignSelf: 'flex-start' }} />
+      )}
 
       {/* Custom milestones — user-set target weights + dates/events */}
       <View style={{ marginTop: space[4] }}>
@@ -383,7 +362,7 @@ export function MilestoneProgressCard({ compact = false }: { compact?: boolean }
         </View>
         {customs.length === 0 ? (
           <FsText variant="caption" style={{ color: colors.muted, marginTop: space[2] }}>
-            Add a target weight to see when you’ll reach it — or a date/event (like Thanksgiving) to see the weight you’re on track for.
+            Add a target weight to see when you’ll reach it, or a date like Thanksgiving to see what you’re on track to weigh.
           </FsText>
         ) : (
           customs.map((c) => (
@@ -583,14 +562,11 @@ const styles = themedStyles(() => StyleSheet.create({
   railItem: { position: 'absolute', top: 0 },
   railTick: { width: 2, height: 6, borderRadius: 1 },
   railLabel: { fontSize: 10, lineHeight: 13, marginTop: 2, fontVariant: ['tabular-nums'], textAlign: 'center' },
-  toggle: { flexDirection: 'row', gap: space[1], marginTop: space[3] },
-  toggleBtn: { flex: 1, paddingVertical: 6, borderRadius: radius.sm, alignItems: 'center', backgroundColor: colors.surfaceHigh },
-  toggleActive: { backgroundColor: colors.primary },
   row: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingVertical: space[2], borderBottomWidth: 1, borderBottomColor: colors.border,
+    paddingVertical: space[2], borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border,
   },
-  goalRow: { borderBottomWidth: 0, backgroundColor: tintBg.primary, borderRadius: radius.sm, paddingHorizontal: space[2], marginTop: 4 },
+  goalRow: { borderBottomWidth: 0, backgroundColor: tintBg.primary, borderRadius: radius.sm, paddingHorizontal: space[3], marginTop: 4 },
   rowLeft: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   dot: { width: 8, height: 8, borderRadius: 4, borderWidth: 1.5, borderColor: colors.muted },
 }));

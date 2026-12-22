@@ -653,6 +653,17 @@ export function SettingsView() {
             trackColor={{ true: colors.primary, false: colors.border }}
           />
         </View>
+        <View style={styles.toggleRow}>
+          <View style={{ flex: 1, marginRight: space[3] }}>
+            <FsText variant="bodyMedium">Suggest heavier weights</FsText>
+            <FsText variant="caption">A quiet line during workouts when you finished every set last time.</FsText>
+          </View>
+          <Switch
+            value={profile.weightHints}
+            onValueChange={(v) => setProfile({ weightHints: v })}
+            trackColor={{ true: colors.primary, false: colors.border }}
+          />
+        </View>
       </Card>
 
       <Card hidden={!show(T.water)} style={{ marginBottom: space[3] }}>

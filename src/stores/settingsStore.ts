@@ -90,6 +90,8 @@ export interface Profile {
   showCoachingNudges: boolean;
   /** When false, skip the celebratory summary screen after finishing a workout. */
   showWorkoutSummary: boolean;
+  /** Offer a small weight increase when last time's sets were all completed. */
+  weightHints: boolean;
   /** Vibration pattern played when a rest timer finishes. */
   restEndHaptic: RestEndHaptic;
   /** Master switch for UI motion (also gated by the OS Reduce-Motion setting). */
@@ -189,6 +191,7 @@ const DEFAULT_PROFILE: Profile = {
   healthWeightSync: false,
   showCoachingNudges: true,
   showWorkoutSummary: true,
+  weightHints: true,
   restEndHaptic: 'pulse',
   animationsEnabled: true,
   confettiEnabled: true,

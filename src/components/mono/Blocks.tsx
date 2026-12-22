@@ -36,13 +36,13 @@ export function Blocks({ blocks, onPress, height = 66 }: { blocks: Block[]; onPr
       {shown.map((b, i) => {
         const [bg, fg] = b.open ? [tint(0.2), colors.primary] : shades[filled++ % shades.length];
         // Every block stays wide enough to read its label and to tap.
-        const grow = Math.max(b.value / total, b.open ? 0.24 : 0.17);
+        const grow = Math.max(b.value / total, 0.001);
         return (
           <Animated.View
             key={b.key}
             layout={animate ? LinearTransition.duration(260) : undefined}
             style={[
-              { flexGrow: grow, flexBasis: 0, backgroundColor: bg, overflow: 'hidden' },
+              { flexGrow: grow, flexBasis: 0, minWidth: Math.min(64, 330 / shown.length - 3), backgroundColor: bg, overflow: 'hidden' },
               i === 0 && styles.first, i === shown.length - 1 && styles.last, i > 0 && i < shown.length - 1 && { borderRadius: 6 },
             ]}
           >
@@ -67,6 +67,6 @@ const styles = themedStyles(() => StyleSheet.create({
   row: { flexDirection: 'row', gap: 3, marginHorizontal: -8, marginBottom: space[4] },
   first: { borderRadius: 6, borderTopLeftRadius: radius.md, borderBottomLeftRadius: radius.md },
   last: { borderTopRightRadius: radius.md, borderBottomRightRadius: radius.md, borderTopLeftRadius: 6, borderBottomLeftRadius: 6 },
-  block: { flex: 1, paddingHorizontal: 9, justifyContent: 'center' },
+  block: { flex: 1, paddingHorizontal: 7, justifyContent: 'center' },
   plus: { position: 'absolute', right: 8, top: 10 },
 }));

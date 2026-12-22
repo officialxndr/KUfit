@@ -1,13 +1,18 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, Pressable, ScrollView, Alert, Modal } from 'react-native';
-import { TextInput } from '@/components/ui/Text';
+import { Text, TextInput } from '@/components/ui/Text';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Swipeable, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useRouter } from 'expo-router';
-import { Check, Plus, Minus, Trash2, X, Timer, Delete, ChevronDown, StickyNote, Info, Link2, Link2Off, Flame, HeartPulse, Scale, ArrowUp, Lightbulb, Eye, EyeOff } from 'lucide-react-native';
+import { ArrowUp, Check, ChevronDown, Delete, Eye, EyeOff, Flame, Lightbulb, Link2, Link2Off, Minus, Plus, Repeat2, Scale, StickyNote, Timer, Trash2, Weight, X } from 'lucide-react-native';
 
-import { FsText, Button, Card } from '@/components/ui';
+import { FsText, Button, Card, IconButton } from '@/components/ui';
+import { Ticks } from '@/components/mono';
+import { SwapSheet } from '@/components/session/SwapSheet';
+import { WarmupSheet } from '@/components/session/WarmupSheet';
+import { nextWeight } from '@/lib/plates';
+import { type } from '@/theme/text';
 import { KebabMenu } from '@/components/KebabMenu';
 import { AttachmentDropdown } from '@/components/AttachmentDropdown';
 import { PerArmDropdown } from '@/components/PerArmDropdown';
@@ -25,8 +30,8 @@ import { haptic, playRestEndHaptic } from '@/lib/haptics';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { health } from '@/lib/health';
 import { caloriesBurnedFromDuration } from '@/lib/activities';
-import { nextSetCell, restAfterSet, supersetRuns, supersetLabels } from '@/lib/supersets';
-import { colors, radius, space, tintBg, themedStyles, tint } from '@/theme/tokens';
+import { buildSetSequence, nextSetCell, restAfterSet, supersetRuns, supersetLabels } from '@/lib/supersets';
+import { colors, radius, space, tintBg, themedStyles, tint, PAGE_PADDING } from '@/theme/tokens';
 import type { LocalExercise, LocalSet } from '@/types';
 
 type Field = 'w' | 'r';
@@ -47,7 +52,7 @@ export default function SessionScreen() {
     active, name, startedAt, exercises,
     addSet, updateSet, removeSet, removeExercise, setNotes, setRestSeconds,
     setExercisePerSide, setAttachment, setUnilateral, setLeadSide, startSuperset, ungroup, discard,
-    setCoachingNote, setCoachingNoteHidden,
+    setCoachingNote, setCoachingNoteHidden, swapExercise,
   } = useSessionStore();
 
   const REST_PRESETS = [30, 60, 90, 120, 180];
@@ -63,7 +68,7 @@ export default function SessionScreen() {
   // src/stores/restStore.ts). Remaining is derived from a wall-clock end time (not a
   // decrementing counter), so it stays correct after the app is backgrounded — JS timers
   // freeze, but `endsAt` doesn't. The 1s `force` re-render below keeps it ticking while active.
-  const { endsAt: restEndsAt, total: restTotal, setId: restSetId, startRest, skipRest } = useRestStore();
+  const { endsAt: restEndsAt, total: restTotal, exId: restExId, setId: restSetId, startRest, skipRest } = useRestStore();
   const restRemaining = restEndsAt > 0 ? Math.max(0, Math.ceil((restEndsAt - Date.now()) / 1000)) : 0;
   const restBuzzed = useRef(0);
   const [notesEx, setNotesEx] = useState<{ id: string; text: string } | null>(null);
@@ -72,6 +77,12 @@ export default function SessionScreen() {
   // `setId` present → editing one set's rest override; absent → the exercise default.
   const [restEx, setRestEx] = useState<{ id: string; setId?: string; seconds: number } | null>(null);
   const [customRest, setCustomRest] = useState('');
+  const [openEx, setOpenEx] = useState<string | null>(null);
+  const [peekEx, setPeekEx] = useState<string | null>(null); // a finished exercise opened again
+  const [swapEx, setSwapEx] = useState<LocalExercise | null>(null);
+  const [warmEx, setWarmEx] = useState<LocalExercise | null>(null);
+  const [dismissed, setDismissed] = useState<Set<string>>(new Set());
+  const weightHints = useSettingsStore((s) => s.profile.weightHints);
 
   // Auto-scroll the focused set into view above the numpad. Row nodes register here;
   // when the focused set changes we measure its offset within the scroll content and
@@ -187,6 +198,47 @@ export default function SessionScreen() {
     ]);
   };
 
+  const completeSet = (ex: LocalExercise, st: LocalSet) => {
+    updateSet(ex.localId, st.localId, { done: true });
+    haptic.success();
+    // Rest only after the last exercise of a superset round (always, for solo exercises).
+    if (restAfterSet(exercises, ex.localId, st.localId)) startRest(ex.localId, st.localId, st.restSeconds ?? (ex.restSeconds || 90));
+  };
+  const toggleSet = (ex: LocalExercise, st: LocalSet) => {
+    if (!st.done) { completeSet(ex, st); return; }
+    updateSet(ex.localId, st.localId, { done: false });
+    if (restSetId === st.localId) skipRest(); // un-checking the set that started the rest cancels it
+  };
+
+  // The set you're on: the first unfinished one of the exercise you opened, else of the workout
+  // (in superset order). The big steppers and "Log set" act on it.
+  const seq = buildSetSequence(exercises);
+  const isDone = (exId: string, setId: string) => exercises.find((e) => e.localId === exId)?.sets.find((s) => s.localId === setId)?.done;
+  const nowCell = seq.find((c) => c.exLocalId === openEx && !isDone(c.exLocalId, c.setLocalId)) ?? seq.find((c) => !isDone(c.exLocalId, c.setLocalId)) ?? null;
+  const nowEx = nowCell ? exercises.find((e) => e.localId === nowCell.exLocalId)! : null;
+  const nowSet = nowEx?.sets.find((s) => s.localId === nowCell!.setLocalId) ?? null;
+  const totalSets = exercises.reduce((n, e) => n + e.sets.length, 0);
+  const doneSets = exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
+  const logNow = () => {
+    if (!nowEx || !nowSet) return;
+    completeSet(nowEx, nowSet);
+    if (openEx && nowEx.sets.every((s) => s.done || s.localId === nowSet.localId)) setOpenEx(null);
+  };
+
+  // A small bump, offered once, only when every set was completed last time.
+  const hintFor = (ex: LocalExercise): number | null => {
+    if (!weightHints || dismissed.has(ex.localId) || ex.sets.some((s) => s.done) || ex.lastSets.length === 0) return null;
+    const last = ex.lastSets.map((s) => ({ weight: wDisp(s.weightKg), reps: s.reps }));
+    const next = nextWeight(last, ex.targetReps || last[0].reps, unit, /leg|glute/i.test(ex.exercise.muscleGroup ?? ''));
+    return next != null && ex.sets.some((s) => wDisp(s.weightKg) < next) ? next : null;
+  };
+  const dismissHint = (id: string) => setDismissed((d) => new Set(d).add(id));
+  const applyHint = (ex: LocalExercise, w: number) => {
+    ex.sets.forEach((s) => updateSet(ex.localId, s.localId, { weightKg: toKg(w, unit) }));
+    haptic.success();
+    dismissHint(ex.localId);
+  };
+
   const press = (key: string) => {
     if (!focus) return;
     const ex = exercises.find((e) => e.localId === focus.ex);
@@ -195,10 +247,7 @@ export default function SessionScreen() {
 
     if (key === 'next') {
       if (focus.field === 'w') { haptic.tap(); focusCell({ ...focus, field: 'r' }); return; }
-      updateSet(ex.localId, st.localId, { done: true });
-      haptic.success();
-      // Rest only after the last exercise of a superset round (always, for solo exercises).
-      if (restAfterSet(exercises, ex.localId, st.localId)) startRest(ex.localId, st.localId, st.restSeconds ?? (ex.restSeconds || 90));
+      completeSet(ex, st);
       // Advance through the round-interleaved sequence — carries into the next exercise.
       const nx = nextSetCell(exercises, ex.localId, st.localId);
       if (nx) focusCell({ ex: nx.exLocalId, set: nx.setLocalId, field: 'w' });
@@ -221,12 +270,14 @@ export default function SessionScreen() {
     setPristine(false);
   };
 
-  const step = (dir: number) => {
-    if (!focus) return;
-    const ex = exercises.find((e) => e.localId === focus.ex);
-    const st = ex?.sets.find((s) => s.localId === focus.set);
+  /** −/+ on the keypad's focused cell, or on the big steppers (which pass the current set). */
+  const step = (dir: number, at: Focus | null = focus) => {
+    if (!at) return;
+    const ex = exercises.find((e) => e.localId === at.ex);
+    const st = ex?.sets.find((s) => s.localId === at.set);
     if (!ex || !st) return;
-    if (focus.field === 'w') {
+    haptic.tap();
+    if (at.field === 'w') {
       updateSet(ex.localId, st.localId, { weightKg: toKg(Math.max(0, wDisp(st.weightKg) + dir * 5), unit) });
     } else {
       updateSet(ex.localId, st.localId, { reps: Math.max(0, st.reps + dir) });
@@ -267,9 +318,7 @@ export default function SessionScreen() {
 
   const Cell = ({ exId, setId, field, value, focused, done }: { exId: string; setId: string; field: Field; value: number; focused: boolean; done?: boolean }) => (
     <Pressable onPress={() => focusCell({ ex: exId, set: setId, field })} style={[styles.cell, done && !focused && styles.cellDone, focused && styles.cellFocused]}>
-      <FsText variant="bodyMedium" style={{ color: value > 0 ? colors.text : colors.muted, fontVariant: ['tabular-nums'] }}>
-        {value > 0 ? value : 0}
-      </FsText>
+      <Text style={[type.cardTitle, { color: value > 0 ? colors.text : colors.muted }]}>{value > 0 ? value : 0}</Text>
     </Pressable>
   );
 
@@ -302,18 +351,44 @@ export default function SessionScreen() {
     if (next.unilateral && (ex.exercise.leadSide ?? 'L') !== next.leadSide) setLeadSide(ex.localId, next.leadSide);
   };
 
-  const renderExercise = (ex: LocalExercise, label?: string) => (
-    <Card key={ex.localId} style={{ marginBottom: space[3] }}>
+  const renderExercise = (ex: LocalExercise, label?: string) => {
+    const done = ex.sets.filter((s) => s.done).length;
+    const open = ex.localId === nowEx?.localId || focus?.ex === ex.localId || ex.localId === peekEx;
+    const title = (
+      <>
+        {!!label && <View style={styles.ssBadge}><Text style={[type.nav, { color: colors.onPrimary, fontWeight: '600' }]}>{label}</Text></View>}
+      </>
+    );
+    if (!open) {
+      const top = ex.sets.filter((s) => s.done).sort((x, y) => y.weightKg - x.weightKg)[0];
+      return (
+        <Pressable
+          key={ex.localId}
+          style={({ pressed }) => [styles.closed, pressed && { opacity: 0.6 }]}
+          onPress={() => (done < ex.sets.length ? setOpenEx(ex.localId) : setPeekEx(ex.localId))}
+          accessibilityRole="button"
+        >
+          <View style={[styles.ring, done === ex.sets.length && done > 0 && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
+            {done === ex.sets.length && done > 0 ? <Check color={colors.onPrimary} size={18} strokeWidth={2.6} /> : <Text style={type.body}>{done || ''}</Text>}
+          </View>
+          <View style={{ flex: 1 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{title}<Text numberOfLines={1} style={[type.body, { flexShrink: 1 }]}>{ex.exercise.name}</Text></View>
+            <FsText variant="caption">{done ? `${done} of ${ex.sets.length} sets` : `${ex.sets.length} ${ex.sets.length === 1 ? 'set' : 'sets'}`}{top ? `, best ${wDisp(top.weightKg)} × ${top.reps}` : ''}</FsText>
+          </View>
+          <ChevronDown color={colors.muted} size={18} />
+        </Pressable>
+      );
+    }
+    const hint = hintFor(ex);
+    return (
+    <Card key={ex.localId} style={styles.openCard}>
       <View style={styles.exHeader}>
         <Pressable style={{ flex: 1 }} onPress={() => router.push(`/exercise/${ex.exercise.id}`)} hitSlop={6}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            {!!label && (
-              <View style={styles.ssBadge}><FsText variant="caption" style={{ color: colors.onPrimary, fontWeight: '700' }}>{label}</FsText></View>
-            )}
-            <FsText variant="cardTitle" style={{ color: colors.primary, flexShrink: 1 }} numberOfLines={1}>{ex.exercise.name}</FsText>
-            <Info color={colors.muted} size={14} />
+            {title}
+            <Text style={[type.h2, { flexShrink: 1 }]} numberOfLines={2}>{ex.exercise.name}</Text>
           </View>
-          {!!ex.exercise.muscleGroup && <FsText variant="caption">{ex.exercise.muscleGroup}</FsText>}
+          <FsText variant="caption">{[ex.exercise.musclesPrimary[0] ?? ex.exercise.muscleGroup, ex.exercise.equipment].filter(Boolean).join(', ')}</FsText>
         </Pressable>
         <KebabMenu
           items={[
@@ -329,8 +404,10 @@ export default function SessionScreen() {
         />
       </View>
 
-      {/* Per-arm + attachment controls sit directly below the name/subheading, above the sets grid. */}
       <View style={styles.metaRow}>
+        <Button small variant="soft" icon={Repeat2} title="Swap" onPress={() => setSwapEx(ex)} />
+        {done === 0 && <Button small variant="soft" icon={Flame} title="Warm up" onPress={() => setWarmEx(ex)} />}
+        {done > 0 && /barbell|smith|bar$/i.test(ex.exercise.equipment ?? '') && <Button small variant="soft" icon={Weight} title="Plates" onPress={() => setWarmEx(ex)} />}
         <PerArmDropdown
           unilateral={ex.exercise.unilateral}
           leadSide={ex.exercise.leadSide}
@@ -342,6 +419,15 @@ export default function SessionScreen() {
           onChange={(v) => setAttachment(ex.localId, v)}
         />
       </View>
+
+      {hint != null && (
+        <View style={styles.hint}>
+          <Pressable style={{ flex: 1 }} onPress={() => applyHint(ex, hint)} hitSlop={6} accessibilityRole="button">
+            <FsText variant="caption">You finished every set last time. <Text style={{ color: colors.primary }}>Use {hint} {weightLabel}</Text></FsText>
+          </Pressable>
+          <Pressable onPress={() => dismissHint(ex.localId)} hitSlop={12} accessibilityLabel="Dismiss"><X color={colors.muted} size={15} /></Pressable>
+        </View>
+      )}
 
       {/* Persistent coaching note (technique cue) — shown every workout, hide/show remembered per-exercise. */}
       {!!ex.exercise.coachingNote && (
@@ -369,11 +455,11 @@ export default function SessionScreen() {
       )}
 
       <View style={styles.gridHead}>
-        <FsText variant="overline" style={styles.colSet}>Set</FsText>
-        <FsText variant="overline" style={styles.colPrev}>Previous</FsText>
-        <FsText variant="overline" style={styles.colCell}>{weightLabel}</FsText>
-        <FsText variant="overline" style={styles.colCell}>Reps</FsText>
-        <View style={styles.colCheck}><Check color={colors.muted} size={13} /></View>
+        <FsText variant="caption" style={styles.colSet}>Set</FsText>
+        <FsText variant="caption" style={styles.colPrev}>Last time</FsText>
+        <FsText variant="caption" style={[styles.colCell, { textAlign: 'center' }]}>{weightLabel}</FsText>
+        <FsText variant="caption" style={[styles.colCell, { textAlign: 'center' }]}>Reps</FsText>
+        <View style={styles.colCheck} />
       </View>
 
       {ex.sets.map((st, i) => {
@@ -387,27 +473,20 @@ export default function SessionScreen() {
             <Swipeable renderRightActions={() => renderSwipeActions(ex, st)} overshootRight={false}>
               <View
                 ref={(n) => { if (n) rowRefs.current.set(st.localId, n as unknown as View); else rowRefs.current.delete(st.localId); }}
-                style={[styles.setRow, st.done && styles.setRowDone]}
+                style={[styles.setRow, nowSet?.localId === st.localId && styles.setRowNow]}
               >
-                <View style={styles.colSet}><View style={[styles.setChip, st.done && styles.setChipDone]}><FsText variant="bodyMedium" style={{ fontVariant: ['tabular-nums'] }}>{`${st.setNumber}${st.side ?? ''}`}</FsText></View></View>
-                <FsText variant="caption" style={[styles.colPrev, { textAlign: 'center', fontVariant: ['tabular-nums'] }]}>
-                  {ghost ? `${wDisp(ghost.weightKg)} × ${ghost.reps}` : '—'}
+                <Text style={[type.body, styles.colSet, { color: nowSet?.localId === st.localId ? colors.primary : colors.muted }]}>{`${st.setNumber}${st.side ?? ''}`}</Text>
+                <FsText variant="caption" style={styles.colPrev}>
+                  {ghost ? `${wDisp(ghost.weightKg)} × ${ghost.reps}` : '–'}
                 </FsText>
                 <View style={styles.colCell}><Cell exId={ex.localId} setId={st.localId} field="w" value={wDisp(st.weightKg)} focused={wFocused} done={st.done} /></View>
                 <View style={styles.colCell}><Cell exId={ex.localId} setId={st.localId} field="r" value={st.reps} focused={rFocused} done={st.done} /></View>
                 <View style={styles.colCheck}>
                   <Pressable
-                    onPress={() => {
-                      const nextDone = !st.done;
-                      updateSet(ex.localId, st.localId, { done: nextDone });
-                      if (nextDone) {
-                        haptic.success();
-                        if (restAfterSet(exercises, ex.localId, st.localId)) startRest(ex.localId, st.localId, st.restSeconds ?? (ex.restSeconds || 90));
-                      } else if (restSetId === st.localId) {
-                        // Un-checking the set that started the rest cancels its timer.
-                        skipRest();
-                      }
-                    }}
+                    onPress={() => toggleSet(ex, st)}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: st.done }}
+                    accessibilityLabel={`Set ${st.setNumber}`}
                     style={[styles.check, st.done && { backgroundColor: colors.success, borderColor: colors.success }]}
                     hitSlop={6}
                   >
@@ -441,53 +520,53 @@ export default function SessionScreen() {
         );
       })}
 
-      <Pressable onPress={() => addSet(ex.localId)} style={styles.addSet}>
-        <Plus color={colors.primary} size={16} strokeWidth={2.4} />
-        <FsText variant="caption" style={{ color: colors.primary }}>Add set</FsText>
+      <Pressable onPress={() => addSet(ex.localId)} style={styles.addSet} accessibilityRole="button">
+        <Plus color={colors.muted} size={17} />
+        <FsText variant="body" style={{ color: colors.muted }}>Add set</FsText>
       </Pressable>
     </Card>
-  );
+    );
+  };
 
   // Rest-timer fill: 100% at the start of the rest, depleting to 0% as it counts down.
   const restPct = restTotal > 0 ? Math.max(0, Math.min(100, (restRemaining / restTotal) * 100)) : 0;
 
+  const restBar = (
+    <View style={styles.rest}>
+      <View style={[styles.restFill, { width: `${restPct}%` }]} />
+      <Text style={[type.cardTitle, { flex: 1, color: colors.text }]}>Rest {mmss(restRemaining)}</Text>
+      <Pressable onPress={() => startRest(restExId ?? '', restSetId ?? '', restRemaining + 30)} hitSlop={8} style={styles.restBtn}><FsText variant="body">+30s</FsText></Pressable>
+      <Pressable onPress={skipRest} hitSlop={8} style={styles.restBtn}><FsText variant="body">Skip</FsText></Pressable>
+    </View>
+  );
+
   return (
     <GestureHandlerRootView style={styles.screen}>
-      <View style={[styles.header, { paddingTop: insets.top + space[3] }]}>
-        <Pressable onPress={onDiscard} hitSlop={10}><X color={colors.text} size={24} /></Pressable>
-        <View style={{ alignItems: 'center' }}>
-          <FsText variant="cardTitle" numberOfLines={1}>{name}</FsText>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <FsText variant="caption" style={{ fontVariant: ['tabular-nums'] }}>{elapsed(startedAt)}</FsText>
-            <Flame color={colors.muted} size={11} />
-            <FsText variant="caption" style={{ fontVariant: ['tabular-nums'] }}>
-              {/* Prefer the Apple Watch's live HR-based calories when it's feeding them;
-                  fall back to the MET estimate otherwise. */}
-              {watchLiveCalories() ?? caloriesBurnedFromDuration(
-                startedAt ? (Date.now() - new Date(startedAt).getTime()) / 60000 : 0,
-                bodyWeightKg
-              )} kcal
-            </FsText>
-            {currentHr != null && (
-              <>
-                <HeartPulse color={colors.danger} size={11} />
-                <FsText variant="caption" style={{ fontVariant: ['tabular-nums'] }}>{currentHr} bpm</FsText>
-              </>
-            )}
-          </View>
+      <View style={[styles.header, { paddingTop: insets.top + space[2] }]}>
+        <IconButton icon={X} label="Discard workout" onPress={onDiscard} />
+        <View style={{ flex: 1, alignItems: 'center' }}>
+          <Text style={type.cardTitle} numberOfLines={1}>{name}</Text>
+          <FsText variant="caption">
+            {/* The Apple Watch's heart-rate based calories when it's feeding them, else an estimate. */}
+            {elapsed(startedAt)}, {watchLiveCalories() ?? caloriesBurnedFromDuration(startedAt ? (Date.now() - new Date(startedAt).getTime()) / 60000 : 0, bodyWeightKg)} kcal{currentHr != null ? `, ${currentHr} bpm` : ''}
+          </FsText>
         </View>
-        <Pressable onPress={onFinish} hitSlop={10}>
-          <FsText variant="bodyMedium" style={{ color: colors.success }}>Finish</FsText>
-        </Pressable>
+        <Button small title="Finish" variant={totalSets > 0 && doneSets === totalSets ? 'accent' : 'soft'} onPress={onFinish} />
       </View>
+      {totalSets > 0 && <Ticks value={doneSets / totalSets} count={Math.min(totalSets, 40)} height={5} style={{ paddingHorizontal: PAGE_PADDING, marginBottom: 4 }} />}
 
       <ScrollView
         ref={scrollRef}
-        contentContainerStyle={{ paddingBottom: focus ? 410 : restRemaining > 0 ? 190 : 120 }}
+        contentContainerStyle={{ paddingBottom: focus ? 410 : nowSet ? 300 : 150 }}
         keyboardShouldPersistTaps="handled"
       >
-        <View ref={contentRef} style={{ paddingHorizontal: space[4], paddingTop: space[4] }}>
-        {exercises.length === 0 && <FsText variant="caption">Add an exercise to begin.</FsText>}
+        <View ref={contentRef} style={styles.content}>
+        {exercises.length === 0 && (
+          <View style={{ paddingVertical: space[8] }}>
+            <Text style={type.display}>What’s first?</Text>
+            <FsText variant="body" style={{ color: colors.muted, marginTop: 4 }}>Add an exercise and your sets will be waiting.</FsText>
+          </View>
+        )}
 
         {(() => {
           const labels = supersetLabels(exercises);
@@ -496,7 +575,7 @@ export default function SessionScreen() {
               <View key={`ss-${run[0].localId}`} style={styles.supersetWrap}>
                 <View style={styles.supersetTag}>
                   <Link2 color={colors.primary} size={13} />
-                  <FsText variant="overline" style={{ color: colors.primary }}>Superset</FsText>
+                  <FsText variant="caption" style={{ color: colors.primary }}>Superset</FsText>
                 </View>
                 {run.map((ex) => renderExercise(ex, labels[ex.localId]))}
               </View>
@@ -506,43 +585,34 @@ export default function SessionScreen() {
           );
         })()}
 
-        <Button title="Add Exercise" variant="ghost" onPress={() => router.push('/exercises?pick=session')} />
-        <FsText variant="caption" style={{ textAlign: 'center', marginTop: space[3] }}>Swipe a set left to delete it.</FsText>
+        <Button title="Add exercise" icon={Plus} variant={exercises.length ? 'soft' : 'primary'} style={[{ marginTop: space[3] }, exercises.length > 0 && { backgroundColor: colors.surface }]} onPress={() => router.push('/exercises?pick=session')} />
+        {exercises.length > 0 && <FsText variant="caption" style={{ textAlign: 'center', marginTop: space[3] }}>Swipe a set left to delete it. Tap a number to type it.</FsText>}
         </View>
       </ScrollView>
 
-      {restRemaining > 0 && !focus && (
-        <View style={[styles.restBanner, { paddingBottom: insets.bottom || space[3] }]}>
-          <View style={styles.restBannerRow}>
-            <Timer color={colors.primary} size={18} />
-            <FsText variant="cardTitle" style={{ flex: 1, fontVariant: ['tabular-nums'] }}>Rest · {mmss(restRemaining)}</FsText>
-            <Pressable onPress={skipRest} hitSlop={8}>
-              <FsText variant="bodyMedium" style={{ color: colors.primary }}>Skip</FsText>
-            </Pressable>
-          </View>
-          <View style={[styles.restBarTrack, { marginTop: space[2] }]}>
-            <View style={[styles.restBarFill, { width: `${restPct}%` }]} />
+      {!focus && (nowSet || restRemaining > 0) && (
+        <View style={[styles.dock, { paddingBottom: (insets.bottom || space[3]) + 4 }]}>
+          <View style={styles.dockIn}>
+            {restRemaining > 0 && restBar}
+            {nowEx && nowSet && (
+              <>
+                <FsText variant="caption" numberOfLines={1} style={{ textAlign: 'center' }}>
+                  Set {nowSet.setNumber}{nowSet.side ? ` (${nowSet.side === 'L' ? 'left' : 'right'})` : ''} of {new Set(nowEx.sets.map((x) => x.setNumber)).size}, {nowEx.exercise.name}
+                </FsText>
+                <View style={{ flexDirection: 'row', gap: space[3] }}>
+                  <BigStep value={wDisp(nowSet.weightKg)} label={weightLabel} onStep={(d) => step(d, { ex: nowEx.localId, set: nowSet.localId, field: 'w' })} onPress={() => focusCell({ ex: nowEx.localId, set: nowSet.localId, field: 'w' })} />
+                  <BigStep value={nowSet.reps} label="reps" onStep={(d) => step(d, { ex: nowEx.localId, set: nowSet.localId, field: 'r' })} onPress={() => focusCell({ ex: nowEx.localId, set: nowSet.localId, field: 'r' })} />
+                </View>
+                <Button title="Log set" onPress={logNow} disabled={nowSet.reps <= 0} />
+              </>
+            )}
           </View>
         </View>
       )}
 
       {focus && (
         <View style={[styles.numpad, { paddingBottom: insets.bottom || space[3] }]}>
-          {restRemaining > 0 && (
-            <View style={styles.restTimerBox}>
-              <View style={styles.restTimerRow}>
-                <Timer color={colors.primary} size={15} />
-                <FsText variant="bodyMedium" style={{ color: colors.primary, flex: 1 }}>Rest</FsText>
-                <FsText variant="bodyMedium" style={{ color: colors.primary, fontVariant: ['tabular-nums'], fontWeight: '700' }}>{mmss(restRemaining)}</FsText>
-                <Pressable onPress={skipRest} hitSlop={8} style={{ marginLeft: space[3] }}>
-                  <FsText variant="bodyMedium" style={{ color: colors.muted }}>Skip</FsText>
-                </Pressable>
-              </View>
-              <View style={styles.restBarTrack}>
-                <View style={[styles.restBarFill, { width: `${restPct}%` }]} />
-              </View>
-            </View>
-          )}
+          {restRemaining > 0 && restBar}
           {(() => {
             const pv = prevValue();
             return pv != null ? (
@@ -582,13 +652,27 @@ export default function SessionScreen() {
         </View>
       )}
 
+      <SwapSheet
+        exercise={swapEx?.exercise ?? null}
+        inWorkout={exercises.map((e) => e.exerciseId)}
+        onPick={(e) => { if (swapEx) { swapExercise(swapEx.localId, e); haptic.success(); } }}
+        onClose={() => setSwapEx(null)}
+      />
+      <WarmupSheet
+        visible={!!warmEx}
+        onClose={() => setWarmEx(null)}
+        name={(warmEx ?? nowEx)?.exercise.name ?? ''}
+        equipment={(warmEx ?? nowEx)?.exercise.equipment}
+        weight={warmEx ? wDisp((warmEx.sets.find((x) => !x.done) ?? warmEx.sets[0])?.weightKg ?? 0) : 0}
+      />
+
       {/* Rest timer config */}
       <Modal visible={!!restEx} transparent animationType="fade" onRequestClose={() => setRestEx(null)}>
         <Pressable style={styles.noteBackdrop} onPress={() => setRestEx(null)}>
           <Pressable style={styles.noteCard} onPress={(e) => e.stopPropagation()}>
             <FsText variant="cardTitle" style={{ marginBottom: space[1] }}>{restEx?.setId ? 'Rest after this set' : 'Rest between sets'}</FsText>
             <FsText variant="caption" style={{ marginBottom: space[3] }}>
-              {restEx?.setId ? 'Custom rest for just this set — overrides the exercise default.' : "Default rest timer for this exercise's sets."}
+              {restEx?.setId ? 'Custom rest for just this set. It replaces the exercise default.' : "Default rest timer for this exercise's sets."}
             </FsText>
             <View style={styles.restPresets}>
               {REST_PRESETS.map((sec) => {
@@ -672,7 +756,7 @@ export default function SessionScreen() {
           <Pressable style={styles.noteCard} onPress={(e) => e.stopPropagation()}>
             <FsText variant="cardTitle" style={{ marginBottom: space[1] }}>Coaching note</FsText>
             <FsText variant="caption" style={{ marginBottom: space[3], color: colors.muted }}>
-              Shows every time you do this exercise — a technique cue to build into a habit.
+              Shows every time you do this exercise. Good for a technique cue you want to turn into a habit.
             </FsText>
             <TextInput
               value={coachingEx?.text ?? ''}
@@ -705,7 +789,7 @@ export default function SessionScreen() {
           <Pressable style={styles.noteCard} onPress={(e) => e.stopPropagation()}>
             <FsText variant="cardTitle" style={{ marginBottom: space[1] }}>Load counting</FsText>
             <FsText variant="caption" style={{ marginBottom: space[3] }}>
-              How the logged weight counts toward volume. Use “Per side” for two-arm dumbbell/kettlebell moves — the weight is per hand, so it counts ×2.
+              How the logged weight counts toward volume. Use “Per side” for two-arm dumbbell/kettlebell moves: the weight is per hand, so it counts twice.
             </FsText>
             <View style={{ flexDirection: 'row', gap: space[2] }}>
               {([{ on: true, label: 'Per side ×2' }, { on: false, label: 'Total' }] as const).map((opt) => {
@@ -729,6 +813,20 @@ export default function SessionScreen() {
   );
 }
 
+/** A big number with − and + beside it. Tapping the number opens the keypad. */
+function BigStep({ value, label, onStep, onPress }: { value: number; label: string; onStep: (dir: number) => void; onPress: () => void }) {
+  return (
+    <View style={styles.big}>
+      <Pressable onPress={() => onStep(-1)} hitSlop={8} style={styles.bigBtn} accessibilityLabel={`Less ${label}`}><Minus color={colors.text} size={20} /></Pressable>
+      <Pressable onPress={onPress} style={{ flex: 1, alignItems: 'center' }} accessibilityLabel={`${value} ${label}. Tap to type`}>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={type.display}>{value}</Text>
+        <FsText variant="caption" style={{ marginTop: -4 }}>{label}</FsText>
+      </Pressable>
+      <Pressable onPress={() => onStep(1)} hitSlop={8} style={styles.bigBtn} accessibilityLabel={`More ${label}`}><Plus color={colors.text} size={20} /></Pressable>
+    </View>
+  );
+}
+
 function Key({ label, icon, onPress }: { label?: string; icon?: React.ReactNode; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.key, pressed && { backgroundColor: colors.border }]}>
@@ -739,19 +837,25 @@ function Key({ label, icon, onPress }: { label?: string; icon?: React.ReactNode;
 
 const styles = themedStyles(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: space[4], paddingBottom: space[3],
-    borderBottomWidth: 1, borderBottomColor: colors.border,
-  },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: PAGE_PADDING, paddingBottom: space[3] },
+  content: { width: '100%', maxWidth: 680, alignSelf: 'center', paddingHorizontal: PAGE_PADDING, paddingTop: space[3] },
+  closed: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: 12, minHeight: 64 },
+  ring: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  openCard: { marginVertical: space[2], marginHorizontal: -6, padding: 16 },
+  hint: { flexDirection: 'row', alignItems: 'center', gap: space[3], marginBottom: space[3] },
+  dock: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingHorizontal: PAGE_PADDING, paddingTop: space[4] },
+  dockIn: { width: '100%', maxWidth: 560, alignSelf: 'center', gap: space[3] },
+  big: { flex: 1, flexDirection: 'row', alignItems: 'center' },
+  bigBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
+  rest: { flexDirection: 'row', alignItems: 'center', gap: space[2], height: 48, borderRadius: 24, paddingLeft: 18, paddingRight: 8, backgroundColor: colors.surfaceHigh, overflow: 'hidden' },
+  restFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: tint(0.35) },
+  restBtn: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 18, backgroundColor: colors.surface },
   exHeader: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: space[2], gap: space[1] },
   supersetWrap: {
-    borderLeftWidth: 3, borderLeftColor: colors.primary,
-    borderRadius: radius.md, backgroundColor: tint(0.05),
-    paddingLeft: space[2], paddingTop: space[2], marginBottom: space[3],
+    borderLeftWidth: 3, borderLeftColor: colors.primary, paddingLeft: space[3], marginVertical: space[2],
   },
   supersetTag: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: space[2], paddingBottom: space[1] },
-  ssBadge: { backgroundColor: colors.primary, borderRadius: 5, paddingHorizontal: 5, paddingVertical: 1 },
+  ssBadge: { backgroundColor: colors.primary, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 1 },
   noteChip: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     backgroundColor: colors.surfaceHigh, borderRadius: radius.sm,
@@ -767,23 +871,21 @@ const styles = themedStyles(() => StyleSheet.create({
     paddingVertical: 4, marginBottom: space[2],
   },
   gridHead: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4 },
-  setRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4, borderRadius: radius.sm, backgroundColor: colors.surface },
-  setRowDone: { backgroundColor: 'rgba(34,197,94,0.18)' },
-  colSet: { width: 36, alignItems: 'center' },
-  colPrev: { flex: 1.2 },
+  setRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4, borderRadius: radius.md, backgroundColor: colors.surface },
+  setRowNow: { backgroundColor: tint(0.1) },
+  colSet: { width: 38, paddingLeft: 10 },
+  colPrev: { flex: 1.2, textAlign: 'center' },
   colCell: { flex: 1, paddingHorizontal: 3 },
   colCheck: { width: 44, alignItems: 'center' },
-  setChip: { width: 28, height: 28, borderRadius: 7, backgroundColor: colors.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
-  setChipDone: { backgroundColor: 'transparent' },
   cell: {
     backgroundColor: colors.surfaceHigh, borderRadius: radius.sm,
-    alignItems: 'center', justifyContent: 'center', paddingVertical: 8,
+    alignItems: 'center', justifyContent: 'center', height: 42,
     borderWidth: 2, borderColor: 'transparent',
   },
   cellFocused: { borderColor: colors.primary, backgroundColor: colors.surface },
   cellDone: { backgroundColor: 'transparent' },
   check: {
-    width: 36, height: 32, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border,
+    width: 34, height: 34, borderRadius: 17, borderWidth: 1.5, borderColor: colors.border,
     alignItems: 'center', justifyContent: 'center',
   },
   restDivider: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingVertical: 6, paddingHorizontal: space[2] },
@@ -793,31 +895,21 @@ const styles = themedStyles(() => StyleSheet.create({
   swipeActions: { flexDirection: 'row', alignItems: 'center' },
   swipeBtn: { width: 72, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', gap: 3 },
   addSet: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: space[2], marginTop: 4, justifyContent: 'center' },
-  restBanner: {
-    position: 'absolute', left: 0, right: 0, bottom: 0,
-    backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border,
-    paddingHorizontal: space[4], paddingTop: space[3],
-  },
-  restBannerRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   numpad: {
     position: 'absolute', left: 0, right: 0, bottom: 0,
-    backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border,
-    padding: space[2], gap: space[2],
+    backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl,
+    padding: space[3], gap: space[2],
   },
-  restTimerBox: { gap: 6, paddingHorizontal: 4, paddingTop: 2 },
-  restTimerRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  restBarTrack: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceHigh, overflow: 'hidden' },
-  restBarFill: { height: '100%', borderRadius: 3, backgroundColor: colors.primary },
   prevBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    paddingVertical: 9, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh,
+    paddingVertical: 9, borderRadius: radius.full, backgroundColor: colors.surfaceHigh,
   },
   padRow: { flexDirection: 'row', gap: space[2] },
   key: { flex: 1, height: 52, borderRadius: radius.md, backgroundColor: colors.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
   keyLabel: { fontSize: 24, lineHeight: 30, color: colors.text, fontWeight: '400' },
   nextKey: { flex: 2, height: 52, borderRadius: radius.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  noteBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: space[6] },
-  noteCard: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4] },
+  noteBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: space[4] },
+  noteCard: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[5], width: '100%', maxWidth: 440 },
   noteInput: {
     backgroundColor: colors.surfaceHigh, borderRadius: radius.md, padding: 12,
     color: colors.text, fontSize: 14, minHeight: 90, textAlignVertical: 'top',
@@ -834,6 +926,6 @@ const styles = themedStyles(() => StyleSheet.create({
   },
   loadOpt: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh },
   loadOptOn: { backgroundColor: colors.primary },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: space[2], marginBottom: space[2] },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2], marginBottom: space[2] },
 }));
 

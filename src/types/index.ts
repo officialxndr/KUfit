@@ -387,6 +387,8 @@ export interface LocalExercise {
   order: number
   sets: LocalSet[]
   lastSets: ExerciseSet[]
+  /** Reps the template asks for, if it came from one. Used by the "ready for more" hint. */
+  targetReps?: number | null
   restSeconds: number
   /** Group key shared by adjacent exercises in a superset (null/undefined = solo). */
   supersetGroup?: string | null

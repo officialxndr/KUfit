@@ -1,11 +1,17 @@
 import { useCallback, useState } from 'react';
 import { View, Pressable, StyleSheet, Alert, Modal } from 'react-native';
-import { TextInput } from '@/components/ui/Text';
+import { Text, TextInput } from '@/components/ui/Text';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { ChevronRight, Play, Plus, Repeat, Trash2, ArrowRightCircle, Pencil, Star, Search, Sparkles, Check } from 'lucide-react-native';
+import { ArrowRightCircle, Check, Pencil, Play, Plus, Search, Star, Trash2 } from 'lucide-react-native';
 import { formatDistanceToNow } from 'date-fns';
 
-import { Card, FsText, Button, SectionHeader, Badge } from '@/components/ui';
+import { Button, Card, Chip, FsText, IconButton, Row } from '@/components/ui';
+import { Columns, LoudPanel, Meter, WeekStrip, weekStart } from '@/components/mono';
+import { KebabMenu, type KebabMenuItem } from '@/components/KebabMenu';
+import { addDays, isoLocalDay, todayLocal } from '@/lib/date';
+import { pickUpNext, type UpNext } from '@/lib/upNext';
+import { usePullRefresh } from '@/stores/refreshStore';
+import { type } from '@/theme/text';
 import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
 import { useSessionStore } from '@/stores/sessionStore';
 import { useTemplateDraftStore } from '@/stores/templateDraftStore';
@@ -20,7 +26,10 @@ export function WorkoutLibrary() {
   const [pickNext, setPickNext] = useState<Routine | null>(null); // routine whose "next" is being chosen
 
   const [templates, setTemplates] = useState<WorkoutTemplate[]>([]);
-  const [exerciseCount, setExerciseCount] = useState(0);
+  const [weekDay, setWeekDay] = useState(todayLocal);
+  const [weekDone, setWeekDone] = useState<Set<string>>(new Set());
+  const [weekSets, setWeekSets] = useState<[string, number][]>([]);
+  const [upNext, setUpNext] = useState<UpNext | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [newName, setNewName] = useState('');
@@ -30,7 +39,6 @@ export function WorkoutLibrary() {
 
   const refresh = useCallback(() => {
     setTemplates(workoutRepo.getTemplates());
-    setExerciseCount(workoutRepo.countExercises());
   }, []);
   useFocusEffect(refresh);
 
@@ -46,7 +54,7 @@ export function WorkoutLibrary() {
   };
   const newTemplate = () => {
     useTemplateDraftStore.getState().reset();
-    Alert.alert('New Template', 'How do you want to build it?', [
+    Alert.alert('New template', 'How do you want to build it?', [
       { text: 'Setup wizard', onPress: () => router.push('/template/new?mode=wizard') },
       { text: 'Blank', onPress: () => router.push('/template/new') },
       { text: 'Cancel', style: 'cancel' },
@@ -109,52 +117,145 @@ export function WorkoutLibrary() {
     startTemplate(t);
   };
 
-  return (
+  // This week's training days for the strip, and the sets each muscle got.
+  const loadWeek = useCallback((day: string) => {
+    const from = weekStart(day), to = addDays(from, 6);
+    const list = workoutRepo.getSessions(400).filter((s) => { const d = isoLocalDay(new Date(s.startedAt)); return d >= from && d <= to; });
+    const sets: Record<string, number> = {};
+    for (const s of list) for (const e of s.exercises) { const m = e.exercise.muscleGroup; if (m) sets[m] = (sets[m] ?? 0) + e.sets.length; }
+    setWeekDone(new Set(list.map((s) => isoLocalDay(new Date(s.startedAt)))));
+    setWeekSets(Object.entries(sets).sort((a, b) => b[1] - a[1]).slice(0, 6));
+    setUpNext(pickUpNext());
+  }, []);
+  useFocusEffect(useCallback(() => loadWeek(weekDay), [loadWeek, weekDay]));
+  usePullRefresh(() => { refresh(); loadWeek(weekDay); });
+
+  const startUpNext = () => {
+    if (session.active) { router.push('/session'); return; }
+    if (!upNext) { startEmpty(); return; }
+    if (upNext.routineId) markDone(upNext.routineId, upNext.template.id);
+    startTemplate(upNext.template);
+  };
+
+  const templateMenu = (t: WorkoutTemplate): KebabMenuItem[] => [
+    ...(t.variants ?? []).map((v) => ({ icon: Play, label: `Start version ${v}`, onPress: () => startTemplate(t, v) })),
+    { icon: Pencil, label: 'Edit', onPress: () => editTemplate(t) },
+    { icon: Trash2, label: 'Delete', danger: true, onPress: () => confirmDeleteTemplate(t) },
+  ];
+  const routineMenu = (r: Routine): KebabMenuItem[] => [
+    { icon: Star, label: defaultRoutineId === r.id ? 'Remove as default' : 'Make default', onPress: () => setDefaultRoutine(defaultRoutineId === r.id ? null : r.id) },
+    ...(r.templateIds.length > 1 ? [{ icon: ArrowRightCircle, label: 'Choose what’s next', onPress: () => setPickNext(r) }] : []),
+    { icon: Pencil, label: 'Edit', onPress: () => startEdit(r) },
+    { icon: Trash2, label: 'Delete', danger: true, onPress: () => confirmDeleteRoutine(r) },
+  ];
+
+  const week = (
     <>
-      {session.active && (
-        <Pressable onPress={() => router.push('/session')}>
-          <Card outlined style={{ marginBottom: space[3], borderColor: colors.primary }}>
-            <View style={styles.rowBetween}>
-              <View>
-                <FsText variant="cardTitle">Workout in progress</FsText>
-                <FsText variant="caption">{session.exercises.length} exercises · tap to continue</FsText>
-              </View>
-              <Play color={colors.primary} size={22} />
-            </View>
-          </Card>
-        </Pressable>
+      <WeekStrip selected={weekDay} marked={weekDone} onSelect={setWeekDay} title={weekDone.size ? `${weekDone.size} ${weekDone.size === 1 ? 'day' : 'days'} trained` : 'This week'} allowFuture={false} />
+      <LoudPanel>
+        <Text style={[type.body, styles.onLoud]}>{session.active ? 'In progress' : upNext ? 'Up next' : 'No plan yet'}</Text>
+        <Text numberOfLines={2} style={[type.display, styles.onLoud, { marginTop: 2, marginBottom: 10 }]}>
+          {session.active ? session.name || 'Workout' : upNext ? upNext.template.name : 'Just lift'}
+        </Text>
+        {!session.active && upNext?.lines.map((l) => (
+          <View key={l.name} style={styles.loudRow}>
+            <Text numberOfLines={1} style={[type.body, styles.onLoud, { flex: 1 }]}>{l.name}</Text>
+            <Text style={[type.body, styles.onLoud]}>{l.sets}</Text>
+          </View>
+        ))}
+        {!session.active && !upNext && <Text style={[type.body, styles.onLoud]}>Start empty and add exercises as you go, or pick a ready-made template below.</Text>}
+        <Button title={session.active ? 'Continue' : 'Start'} onPress={startUpNext} textColor={colors.primary} style={{ marginTop: 18, backgroundColor: colors.onPrimary }} />
+      </LoudPanel>
+      {!session.active && !!upNext && (
+        <Button title="Start an empty workout" variant="soft" onPress={startEmpty} style={{ marginBottom: space[5], backgroundColor: colors.surface }} />
       )}
+      {weekSets.length > 0 && (
+        <Card style={{ marginBottom: space[5] }}>
+          <FsText variant="cardTitle" style={{ marginBottom: space[3] }}>Sets this week</FsText>
+          <View style={{ gap: 10 }}>
+            {weekSets.map(([m, n], i) => (
+              <View key={m} style={styles.setRow}>
+                <FsText variant="caption" style={{ width: 86 }}>{m}</FsText>
+                <View style={{ flex: 1 }}><Meter value={n / weekSets[0][1]} height={10} tone={i === 0 ? 'accent' : 'ink'} color={i === 0 ? undefined : colors.block3} /></View>
+                <FsText variant="body" style={{ width: 26, textAlign: 'right' }}>{n}</FsText>
+              </View>
+            ))}
+          </View>
+        </Card>
+      )}
+    </>
+  );
 
-      {/* ── Routines ── */}
-      <SectionHeader
-        title="Routines"
-        action={
-          !showCreate ? (
-            <Pressable onPress={openCreate} hitSlop={8}>
-              <FsText variant="bodyMedium" style={{ color: colors.primary }}>+ New</FsText>
-            </Pressable>
-          ) : undefined
-        }
-      />
+  const plans = (
+    <>
+      <View style={styles.head}>
+        <FsText variant="h2" style={{ flex: 1 }}>Templates</FsText>
+        <IconButton icon={Plus} label="New template" size={36} onPress={newTemplate} />
+      </View>
+      {templates.length > 5 && (
+        <View style={styles.tplSearch}>
+          <Search color={colors.muted} size={16} />
+          <TextInput value={tplQuery} onChangeText={setTplQuery} placeholder="Search templates" placeholderTextColor={colors.muted} style={styles.tplInput} />
+        </View>
+      )}
+      {labels.length > 1 && (
+        <View style={styles.chipRow}>
+          <Chip label="All" selected={labelFilter === null} onPress={() => setLabelFilter(null)} />
+          {labels.map((l) => <Chip key={l} label={l} selected={labelFilter === l} onPress={() => setLabelFilter(labelFilter === l ? null : l)} />)}
+        </View>
+      )}
+      {templates.length === 0 && <FsText variant="caption" style={{ marginBottom: space[3] }}>Nothing saved yet. Build your own with +, or add a ready-made one.</FsText>}
+      {templates.length > 0 && filteredTemplates.length === 0 && <FsText variant="caption" style={{ marginBottom: space[3] }}>No templates match.</FsText>}
+      {groups.map(([groupLabel, items]) => (
+        <View key={groupLabel || '_'} style={{ marginBottom: space[2] }}>
+          {groups.length > 1 && <FsText variant="caption" style={{ marginTop: space[2] }}>{groupLabel || 'Other'}</FsText>}
+          {items.map((t, i) => {
+            const variants = t.variants ?? [];
+            // What a plain tap starts: the version done least recently.
+            const nextV = variants.length ? pickNextVariant(variants, t.variantLastDones ?? {}) : null;
+            const n = nextV ? t.exercises.filter((e) => e.variant == null || e.variant === nextV).length : t.exercises.length;
+            return (
+              <Row
+                key={t.id}
+                first={i === 0}
+                title={t.name}
+                sub={[`${n} exercises`, nextV && `version ${nextV} next`, t.lastPerformedAt && `${formatDistanceToNow(new Date(t.lastPerformedAt))} ago`].filter(Boolean).join(', ')}
+                onPress={() => editTemplate(t)}
+                right={
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <KebabMenu items={templateMenu(t)} size={18} />
+                    <IconButton icon={Play} label={`Start ${t.name}`} size={40} onPress={() => startTemplate(t, nextV)} />
+                  </View>
+                }
+              />
+            );
+          })}
+        </View>
+      ))}
+      <Row title="Ready-made templates" sub="Add one, then change what you like" chevron onPress={() => router.push('/preset-templates')} />
 
+      <View style={[styles.head, { marginTop: space[6] }]}>
+        <FsText variant="h2" style={{ flex: 1 }}>Routines</FsText>
+        {!showCreate && <IconButton icon={Plus} label="New routine" size={36} onPress={openCreate} />}
+      </View>
       {showCreate && (
-        <Card outlined style={{ marginBottom: space[3], borderColor: colors.primary }}>
-          <FsText variant="bodyMedium" style={{ color: colors.primary, marginBottom: space[3] }}>{editingId ? 'Edit Routine' : 'New Routine'}</FsText>
+        <Card style={{ marginBottom: space[3] }}>
+          <FsText variant="cardTitle" style={{ marginBottom: space[3] }}>{editingId ? 'Edit routine' : 'New routine'}</FsText>
           <TextInput
             value={newName}
             onChangeText={setNewName}
-            placeholder="Routine name…"
+            placeholder="Routine name"
             placeholderTextColor={colors.muted}
             style={styles.input}
           />
           {templates.length === 0 ? (
             <FsText variant="caption" style={{ marginTop: space[3] }}>
-              Create a template first — routines rotate through templates.
+              Save a template first. Routines rotate through your templates.
             </FsText>
           ) : (
             <>
               <FsText variant="overline" style={{ marginTop: space[3], marginBottom: space[2] }}>
-                Select templates · tap to set rotation order
+                Tap templates in the order you want to rotate them
               </FsText>
               <View style={{ gap: 6 }}>
                 {templates.map((t) => {
@@ -192,199 +293,32 @@ export function WorkoutLibrary() {
       )}
 
       {!showCreate && routines.length === 0 && (
-        <Card style={{ marginBottom: space[3] }}>
-          <View style={styles.rowBetween}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3], flex: 1 }}>
-              <View style={styles.iconWrap}>
-                <Repeat color={colors.primary} size={18} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <FsText variant="bodyMedium">Create a routine</FsText>
-                <FsText variant="caption">Auto-rotate through your templates</FsText>
-              </View>
-            </View>
-          </View>
-        </Card>
+        <FsText variant="caption" style={{ marginBottom: space[4] }}>A routine rotates through your templates, so the next one is always ready to start.</FsText>
       )}
-
-      {routines.map((r) => {
+      {routines.map((r, i) => {
         const nextId = getNextTemplateId(r);
         return (
-          <Card key={r.id} style={{ marginBottom: space[3] }}>
-            <View style={styles.rowBetween}>
-              <View style={{ flex: 1 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-                  <FsText variant="cardTitle">{r.name}</FsText>
-                  {defaultRoutineId === r.id && <Badge label="Default" tone="primary" />}
-                </View>
-                <FsText variant="caption">
-                  {r.templateIds.length} workout{r.templateIds.length !== 1 ? 's' : ''} in rotation
-                </FsText>
+          <Row
+            key={r.id}
+            first={i === 0}
+            title={r.name}
+            sub={`${defaultRoutineId === r.id ? 'Default. ' : ''}${nextId ? `Next: ${templateName(nextId)}` : 'No templates'}`}
+            onPress={r.templateIds.length > 1 ? () => setPickNext(r) : undefined}
+            right={
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <KebabMenu items={routineMenu(r)} size={18} />
+                <IconButton icon={Play} label={`Start ${r.name}`} size={40} onPress={() => startRoutine(r)} />
               </View>
-              <Button title="Start" onPress={() => startRoutine(r)} style={{ paddingVertical: 8, paddingHorizontal: 14 }} />
-            </View>
-            {nextId && (
-              <Pressable style={styles.nextChip} onPress={() => setPickNext(r)} hitSlop={6} disabled={r.templateIds.length < 2}>
-                <ArrowRightCircle color={colors.primary} size={14} />
-                <FsText variant="caption" style={{ color: colors.primary, fontWeight: '600' }}>
-                  Next: {templateName(nextId)}
-                </FsText>
-                {r.templateIds.length > 1 && <ChevronRight color={colors.primary} size={13} />}
-              </Pressable>
-            )}
-            <View style={styles.routineActions}>
-              <Pressable
-                style={styles.routineAction}
-                onPress={() => setDefaultRoutine(defaultRoutineId === r.id ? null : r.id)}
-                hitSlop={6}
-              >
-                <Star color={defaultRoutineId === r.id ? colors.warning : colors.muted} size={15} fill={defaultRoutineId === r.id ? colors.warning : 'transparent'} />
-                <FsText variant="caption" style={{ color: defaultRoutineId === r.id ? colors.warning : colors.muted }}>
-                  {defaultRoutineId === r.id ? 'Default' : 'Set default'}
-                </FsText>
-              </Pressable>
-              <Pressable style={styles.routineAction} onPress={() => startEdit(r)} hitSlop={6}>
-                <Pencil color={colors.muted} size={15} />
-                <FsText variant="caption">Edit</FsText>
-              </Pressable>
-              <Pressable style={styles.routineAction} onPress={() => confirmDeleteRoutine(r)} hitSlop={6}>
-                <Trash2 color={colors.danger} size={15} />
-                <FsText variant="caption" style={{ color: colors.danger }}>Delete</FsText>
-              </Pressable>
-            </View>
-          </Card>
+            }
+          />
         );
       })}
+    </>
+  );
 
-      {/* ── Templates ── */}
-      <SectionHeader
-        title="Templates"
-        action={
-          <Pressable onPress={newTemplate} hitSlop={8}>
-            <FsText variant="bodyMedium" style={{ color: colors.primary }}>+ New</FsText>
-          </Pressable>
-        }
-      />
-      <Button title="Quick Start" onPress={startEmpty} style={{ marginBottom: space[3] }} />
-      {templates.length === 0 ? (
-        <Card style={{ marginBottom: space[3] }}>
-          <FsText variant="caption">No templates yet. Build one to start logging workouts.</FsText>
-        </Card>
-      ) : (
-        <>
-          {templates.length > 1 && (
-            <View style={styles.tplSearch}>
-              <Search color={colors.muted} size={16} />
-              <TextInput
-                value={tplQuery}
-                onChangeText={setTplQuery}
-                placeholder="Search templates or labels…"
-                placeholderTextColor={colors.muted}
-                style={{ flex: 1, color: colors.text, paddingVertical: 10, fontSize: 14 }}
-              />
-            </View>
-          )}
-          {labels.length > 0 && (
-            <View style={styles.chipRow}>
-              <Pressable
-                onPress={() => setLabelFilter(null)}
-                style={[styles.filterChip, labelFilter === null && styles.filterChipOn]}
-              >
-                <FsText variant="caption" style={{ color: labelFilter === null ? colors.onPrimary : colors.muted, fontWeight: '600' }}>All</FsText>
-              </Pressable>
-              {labels.map((l) => {
-                const on = labelFilter === l;
-                return (
-                  <Pressable key={l} onPress={() => setLabelFilter(on ? null : l)} style={[styles.filterChip, on && styles.filterChipOn]}>
-                    <FsText variant="caption" style={{ color: on ? colors.onPrimary : colors.muted, fontWeight: '600' }}>{l}</FsText>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
-          {filteredTemplates.length === 0 && (
-            <Card style={{ marginBottom: space[3] }}>
-              <FsText variant="caption">No templates match your filter.</FsText>
-            </Card>
-          )}
-          {groups.map(([groupLabel, items]) => (
-            <View key={groupLabel || '_'}>
-              {(groups.length > 1 || groupLabel) && (
-                <FsText variant="overline" style={{ marginBottom: space[2], color: colors.muted }}>
-                  {groupLabel || 'Unlabeled'}
-                </FsText>
-              )}
-              <View style={styles.grid}>
-                {items.map((t) => {
-                  const variants = t.variants ?? [];
-                  // The version a plain card-tap will start: least-recently-done (auto-alternate).
-                  const nextV = variants.length ? pickNextVariant(variants, t.variantLastDones ?? {}) : null;
-                  const exCount = nextV ? t.exercises.filter((e) => e.variant == null || e.variant === nextV).length : t.exercises.length;
-                  return (
-                    <Pressable key={t.id} style={styles.gridItem} onPress={() => startTemplate(t, nextV)}>
-                      <Card style={{ flex: 1, minHeight: 124, justifyContent: 'space-between' }}>
-                        <FsText variant="cardTitle" numberOfLines={2}>{t.name}</FsText>
-                        <View>
-                          <FsText variant="caption">{exCount} exercises</FsText>
-                          {t.lastPerformedAt && (
-                            <FsText variant="caption">Last {formatDistanceToNow(new Date(t.lastPerformedAt))} ago</FsText>
-                          )}
-                          {variants.length > 0 && (
-                            <View style={styles.variantPills}>
-                              {variants.map((v) => (
-                                <Pressable key={v} onPress={() => startTemplate(t, v)} style={[styles.variantPill, v === nextV && styles.variantPillNext]} hitSlop={4}>
-                                  <FsText variant="caption" style={{ color: v === nextV ? colors.onPrimary : colors.muted, fontWeight: '700' }}>{v}</FsText>
-                                </Pressable>
-                              ))}
-                            </View>
-                          )}
-                        </View>
-                        <View style={styles.tplActions}>
-                          <Pressable onPress={() => editTemplate(t)} hitSlop={8} style={styles.tplActionBtn}>
-                            <Pencil color={colors.muted} size={15} />
-                          </Pressable>
-                          <Pressable onPress={() => confirmDeleteTemplate(t)} hitSlop={8} style={styles.tplActionBtn}>
-                            <Trash2 color={colors.danger} size={15} />
-                          </Pressable>
-                        </View>
-                      </Card>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-          ))}
-        </>
-      )}
-
-      <Pressable onPress={() => router.push('/preset-templates')}>
-        <Card style={{ marginBottom: space[3] }}>
-          <View style={styles.rowBetween}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3], flex: 1 }}>
-              <View style={styles.iconWrap}>
-                <Sparkles color={colors.primary} size={18} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <FsText variant="cardTitle">Pre-set templates</FsText>
-                <FsText variant="caption">Ready-made workouts you can pull in and tweak</FsText>
-              </View>
-            </View>
-            <ChevronRight color={colors.muted} size={20} />
-          </View>
-        </Card>
-      </Pressable>
-
-      <Pressable onPress={() => router.push('/exercises')}>
-        <Card>
-          <View style={styles.rowBetween}>
-            <View>
-              <FsText variant="cardTitle">Exercise Library</FsText>
-              <FsText variant="caption">{exerciseCount} exercises with demos</FsText>
-            </View>
-            <ChevronRight color={colors.muted} size={20} />
-          </View>
-        </Card>
-      </Pressable>
+  return (
+    <>
+      <Columns left={week} right={plans} />
 
       {/* Pick which workout is next in a routine (tap the "Next:" chip). */}
       <Modal visible={!!pickNext} transparent animationType="fade" onRequestClose={() => setPickNext(null)}>
@@ -413,82 +347,17 @@ export function WorkoutLibrary() {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  input: {
-    backgroundColor: colors.surfaceHigh,
-    borderRadius: radius.sm,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    color: colors.text,
-    fontSize: 14,
-  },
-  selectRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[2],
-    padding: space[2],
-    borderRadius: radius.sm,
-    borderWidth: 1.5,
-    borderColor: 'transparent',
-    backgroundColor: colors.surfaceHigh,
-  },
-  orderChip: {
-    width: 24,
-    height: 24,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.sm,
-    backgroundColor: tintBg.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  nextChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: tintBg.primary,
-    borderRadius: radius.sm,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    alignSelf: 'flex-start',
-    marginTop: space[3],
-  },
-  routineActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[4],
-    marginTop: space[3],
-    paddingTop: space[3],
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  routineAction: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3], marginBottom: space[3] },
-  gridItem: { width: '47.5%', flexGrow: 1 },
-  tplSearch: {
-    flexDirection: 'row', alignItems: 'center', gap: space[2],
-    backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border,
-    paddingHorizontal: 12, marginBottom: space[3],
-  },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginBottom: space[3] },
-  filterChip: {
-    paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.full,
-    backgroundColor: colors.surfaceHigh, borderWidth: 1, borderColor: colors.border,
-  },
-  filterChipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  tplActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: space[3], marginTop: space[2], paddingTop: space[2], borderTopWidth: 1, borderTopColor: colors.border },
-  variantPills: { flexDirection: 'row', gap: space[1], marginTop: space[1] },
-  variantPill: { minWidth: 26, paddingVertical: 2, paddingHorizontal: 8, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh, alignItems: 'center' },
-  variantPillNext: { backgroundColor: colors.primary },
-  tplActionBtn: { padding: 2 },
-  pickBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: space[4] },
-  pickCard: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4] },
-  pickRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: space[3], borderTopWidth: 1, borderTopColor: colors.border },
+  onLoud: { color: colors.onPrimary },
+  loudRow: { flexDirection: 'row', gap: space[3], paddingVertical: 4 },
+  setRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  head: { flexDirection: 'row', alignItems: 'center', marginBottom: space[2] },
+  input: { backgroundColor: colors.surfaceHigh, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, color: colors.text, fontSize: 15 },
+  selectRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[3], borderRadius: radius.md, backgroundColor: colors.surfaceHigh },
+  orderChip: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  tplSearch: { flexDirection: 'row', alignItems: 'center', gap: space[2], backgroundColor: colors.surface, borderRadius: radius.full, paddingHorizontal: 16, marginBottom: space[3] },
+  tplInput: { flex: 1, color: colors.text, paddingVertical: 11, fontSize: 15 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginBottom: space[2] },
+  pickBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: space[4] },
+  pickCard: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[5], width: '100%', maxWidth: 440 },
+  pickRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: space[3], borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
 }));

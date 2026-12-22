@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Path, Circle, Line, Defs, LinearGradient, Stop } from 'react-native-svg';
 
 import { Text } from '@/components/ui/Text';
@@ -34,7 +35,7 @@ function smooth(p: [number, number][]): string {
  * full-width chart (`goal` line, dashed `projection` to a target, right-hand scale).
  */
 export function AreaChart({
-  points, faint, height = 150, goal, goalLabel, projection, scale = false, format = (n) => String(Math.round(n)), fill = true, dot = true, strokeWidth = 3,
+  points, faint, height = 150, goal, goalLabel, projection, scale = false, format = (n) => String(Math.round(n)), fill = true, dot = true, strokeWidth = 3, inspect,
 }: {
   points: AreaPoint[];
   /** Raw readings drawn quietly behind the main line. */
@@ -49,6 +50,8 @@ export function AreaChart({
   fill?: boolean;
   dot?: boolean;
   strokeWidth?: number;
+  /** Lets a finger scrub the line. Gets the point index while touching, null on release. */
+  inspect?: (index: number | null) => void;
 }) {
   const [w, setW] = useState(0);
   const pts = points.map((p, i) => ({ x: p.x ?? i, y: p.y }));
@@ -63,8 +66,21 @@ export function AreaChart({
   const Y = (y: number) => height - ((y - lo) / (hi - lo)) * height;
   const line = smooth(pts.map((p) => [X(p.x), Y(p.y)] as [number, number]));
   const last = pts[pts.length - 1];
+  const [sel, setSel] = useState<number | null>(null);
+  const at = useRef<(x: number) => void>(() => {});
+  at.current = (px) => {
+    if (pts.length < 2 || !w) return;
+    let best = 0;
+    pts.forEach((p, i) => { if (Math.abs(X(p.x) - px) < Math.abs(X(pts[best].x) - px)) best = i; });
+    if (best !== sel) { setSel(best); inspect?.(best); }
+  };
+  const end = useRef(() => {});
+  end.current = () => { setSel(null); inspect?.(null); };
+  // Horizontal drags scrub; vertical ones still scroll the page.
+  const pan = useMemo(() => Gesture.Pan().runOnJS(true).activeOffsetX([-6, 6]).failOffsetY([-12, 12])
+    .onStart((e) => at.current(e.x)).onUpdate((e) => at.current(e.x)).onFinalize(() => end.current()), []);
   const ticks = scale ? [hi0, (hi0 + lo0) / 2, lo0] : [];
-  return (
+  const chart = (
     <View style={{ height }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {w > 0 && pts.length >= 2 && (
         <Svg width={w} height={height}>
@@ -80,6 +96,8 @@ export function AreaChart({
           {projection && <Line x1={X(last.x)} y1={Y(last.y)} x2={X(projection.x)} y2={Y(projection.y)} stroke={colors.primary} strokeWidth={2} strokeDasharray="2 6" strokeLinecap="round" />}
           <Path d={line} stroke={colors.primary} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" fill="none" />
           {dot && <Circle cx={X(last.x)} cy={Y(last.y)} r={5} fill={colors.primary} />}
+          {sel != null && pts[sel] && <Line x1={X(pts[sel].x)} x2={X(pts[sel].x)} y1={0} y2={height} stroke={colors.muted} strokeWidth={1} />}
+          {sel != null && pts[sel] && <Circle cx={X(pts[sel].x)} cy={Y(pts[sel].y)} r={6} fill={colors.text} />}
           {projection && <Circle cx={X(projection.x) - 1} cy={Y(projection.y)} r={4.5} fill={colors.bg} stroke={colors.primary} strokeWidth={2} />}
         </Svg>
       )}
@@ -95,6 +113,7 @@ export function AreaChart({
       )}
     </View>
   );
+  return inspect ? <GestureDetector gesture={pan}>{chart}</GestureDetector> : chart;
 }
 
 const styles = themedStyles(() => StyleSheet.create({

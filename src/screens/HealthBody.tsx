@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useState } from 'react';
-import { View, StyleSheet, Pressable } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Scale, TrendingDown, TrendingUp, Minus, Target } from 'lucide-react-native';
+import { Scale, TrendingDown, TrendingUp, Minus } from 'lucide-react-native';
 
-import { Card, FsText, Badge, Button } from '@/components/ui';
-import { AnimatedNumber } from '@/components/anim/AnimatedNumber';
+import { Button, Card, FsText, Row, Segmented } from '@/components/ui';
+import { Blocks, Columns, Hero, StatTile, TileGrid } from '@/components/mono';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useNavStore } from '@/stores/navStore';
@@ -13,7 +13,7 @@ import { composition, targetWeightForBodyFat } from '@/lib/bodyComposition';
 import { computeBodyFatView } from '@/lib/bodyFatResolve';
 import { syncBodyFatGoalWeight } from '@/lib/goalWeight';
 import { haptic } from '@/lib/haptics';
-import { colors, radius, space, themedStyles, tint } from '@/theme/tokens';
+import { colors, radius, space, themedStyles } from '@/theme/tokens';
 import type { WeightEntry, BodyMeasurement, UnitSystem, Sex } from '@/types';
 import { todayLocal } from '@/lib/date';
 
@@ -38,30 +38,28 @@ function joinList(items: string[]): string {
   return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 }
 
-type BfTone = 'success' | 'warning' | 'danger' | 'primary';
 interface BfBand {
   label: string;
   min: number;
   max: number | null; // null = open-ended (High)
-  tone: BfTone;
 }
 
 // Standard ACE/Jackson–Pollock body-fat categories, split by sex (a 32% reading
 // means something very different for a man vs. a woman).
 const BF_BANDS: Record<'MALE' | 'FEMALE', BfBand[]> = {
   MALE: [
-    { label: 'Essential', min: 2, max: 5, tone: 'success' },
-    { label: 'Athletic', min: 6, max: 13, tone: 'success' },
-    { label: 'Fitness', min: 14, max: 17, tone: 'primary' },
-    { label: 'Average', min: 18, max: 24, tone: 'warning' },
-    { label: 'High', min: 25, max: null, tone: 'danger' },
+    { label: 'Essential', min: 2, max: 5 },
+    { label: 'Athletic', min: 6, max: 13 },
+    { label: 'Fitness', min: 14, max: 17 },
+    { label: 'Average', min: 18, max: 24 },
+    { label: 'High', min: 25, max: null },
   ],
   FEMALE: [
-    { label: 'Essential', min: 10, max: 13, tone: 'success' },
-    { label: 'Athletic', min: 14, max: 20, tone: 'success' },
-    { label: 'Fitness', min: 21, max: 24, tone: 'primary' },
-    { label: 'Average', min: 25, max: 31, tone: 'warning' },
-    { label: 'High', min: 32, max: null, tone: 'danger' },
+    { label: 'Essential', min: 10, max: 13 },
+    { label: 'Athletic', min: 14, max: 20 },
+    { label: 'Fitness', min: 21, max: 24 },
+    { label: 'Average', min: 25, max: 31 },
+    { label: 'High', min: 32, max: null },
   ],
 };
 
@@ -104,7 +102,7 @@ export function HealthBody() {
   };
 
   if (!latest) {
-    return <Empty message="Log your weight — or a full DEXA scan — to see body composition." action={{ label: 'Log DEXA scan', onPress: openDexa }} />;
+    return <Empty message="Log your weight, or a full DEXA scan, to see body composition." action={{ label: 'Log DEXA scan', onPress: openDexa }} />;
   }
 
   // Two body-fat sources can coexist: the non-Navy number (a measured %/DEXA estimate,
@@ -152,7 +150,6 @@ export function HealthBody() {
   const fatKg = comp.fatKg;
   const leanKg = comp.ffmKg;          // fat-free mass (incl. bone) — drives FFMI
   const leanSoftKg = comp.leanSoftKg; // muscle/organs/water, bone removed (null without a DEXA)
-  const estimated = source !== 'measured';
   const hM = profile.heightCm ? profile.heightCm / 100 : null;
   const bmi = hM ? weightKg / (hM * hM) : null;
   const ffmi = hM ? leanKg / (hM * hM) : null;
@@ -163,145 +160,96 @@ export function HealthBody() {
   const goalTargetKg = goalBf != null ? targetWeightForBodyFat(leanKg, goalBf) : null;
   const goalDeltaKg = goalTargetKg != null ? weightKg - goalTargetKg : null;
   const goToSettings = () => useNavStore.getState().setSection('settings');
-  // Composition-bar flex weights (×10 → integer ratios). 3-way when bone is known.
-  const leanFlex = Math.round((leanSoftKg ?? leanKg) * 10);
-  const fatFlex = Math.round(fatKg * 10);
-  const boneFlex = boneKg != null ? Math.round(boneKg * 10) : 0;
   // Direction-only cue for visceral fat (magnitude isn't reliable from waist alone).
   const waistTrend = computeWaistTrend(measurements, dexa?.date ?? null);
 
-  return (
-    <>
-      <Card style={{ marginBottom: space[3] }}>
-        <View style={styles.rowBetween}>
-          <View style={{ flex: 1 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <FsText variant="caption">Body Fat</FsText>
-              <View style={[styles.srcPill, estimated && { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border }]}>
-                <FsText variant="caption" style={{ fontSize: 10, color: estimated ? colors.muted : colors.primary, fontWeight: '700' }}>
-                  {source === 'measured'
-                    ? (latest.source === 'CALIPER' ? 'CALIPERS' : 'MEASURED')
-                    : source === 'navy' ? 'U.S. NAVY' : 'ESTIMATED'}
-                </FsText>
-              </View>
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end', marginTop: 2 }}>
-              <AnimatedNumber value={bf} format={(n) => n.toFixed(1)} variant="display" />
-              <FsText variant="cardTitle" style={{ color: colors.muted, marginBottom: 4 }}>%</FsText>
-            </View>
-          </View>
-          <Badge label={band.label} tone={band.tone} />
-        </View>
-        <BodyFatBar bf={bf} sex={profile.sex} />
-        {canChooseSource && (
-          <SourceToggle
-            dexaLabel={dexaSource === 'measured' ? (dexa != null ? 'DEXA' : 'Measured') : 'Estimate'}
-            dexaBf={dexaBf as number}
-            navyBf={navyBf as number}
-            value={preferNavy ? 'navy' : 'dexa'}
-            onChange={(v) => {
-              setProfile({ bodyFatSource: v });
-              // Switching source changes current lean mass → refresh a body-fat-mode goal weight.
-              syncBodyFatGoalWeight();
-            }}
-          />
-        )}
-        {source === 'baseline' && baseline?.bodyFat != null ? (
-          <FsText variant="caption" style={{ marginTop: space[3], color: colors.muted, lineHeight: 17 }}>
-            Estimated from your {shortDate(baseline.date)} reading ({baseline.bodyFat.toFixed(1)}% at {formatWeight(baseline.weightKg, unit)}), assuming lean mass held as you lose weight. After a new DEXA scan, log the measured % to re-baseline.
-          </FsText>
-        ) : source === 'navy' ? (
-          <FsText variant="caption" style={{ marginTop: space[3], color: colors.muted, lineHeight: 17 }}>
-            Estimated from your {measurement ? shortDate(measurement.date) : 'latest'} waist/neck{profile.sex === 'FEMALE' ? '/hip' : ''} measurements (U.S. Navy method). It's an estimate — a DEXA scan is more accurate.
-          </FsText>
-        ) : (
-          <FsText variant="caption" style={{ marginTop: space[3], color: colors.muted }}>
-            Measured on {shortDate(latest.date)}. Log just your weight on other days and we'll estimate from this baseline.
-          </FsText>
-        )}
-      </Card>
+  const w = (kg: number) => String(toDisplay(kg, unit));
+  const label = UNIT_LABELS[unit].weight;
+  const sourceLabel = source === 'measured' ? (latest.source === 'CALIPER' ? 'Calipers' : 'Measured') : source === 'navy' ? 'Tape estimate' : 'Estimate';
 
-      {source !== 'measured' && !hasMeasuredToday && (
-        <Button
-          title={`Save ${bf.toFixed(1)}% as today's reading`}
-          variant="ghost"
-          onPress={() => logReading(bf)}
+  const top = (
+    <>
+      <Hero
+        value={bf}
+        format={(n) => n.toFixed(1)}
+        suffix="%"
+        caption="body fat"
+        captionMuted={band.label.toLowerCase()}
+        side={[{ label: 'Based on', value: sourceLabel }]}
+      />
+      <BodyFatBar bf={bf} sex={profile.sex} />
+      {canChooseSource && (
+        <Segmented
           style={{ marginBottom: space[3] }}
+          options={[
+            { key: 'dexa', label: `${dexaSource === 'measured' ? (dexa != null ? 'DEXA' : 'Measured') : 'Estimate'} ${(dexaBf as number).toFixed(1)}%` },
+            { key: 'navy', label: `U.S. Navy ${(navyBf as number).toFixed(1)}%` },
+          ]}
+          value={preferNavy ? 'navy' : 'dexa'}
+          onChange={(v) => {
+            haptic.tap();
+            setProfile({ bodyFatSource: v });
+            // Switching source changes current lean mass → refresh a body-fat-mode goal weight.
+            syncBodyFatGoalWeight();
+          }}
         />
       )}
+      <FsText variant="caption" style={{ marginBottom: space[4] }}>
+        {source === 'baseline' && baseline?.bodyFat != null
+          ? `Estimated from your ${shortDate(baseline.date)} reading (${baseline.bodyFat.toFixed(1)}% at ${formatWeight(baseline.weightKg, unit)}), assuming your lean mass held. Log a new measurement to reset it.`
+          : source === 'navy'
+            ? `Estimated from your ${measurement ? shortDate(measurement.date) : 'latest'} waist and neck${profile.sex === 'FEMALE' ? ' and hip' : ''} measurements. A DEXA scan is more accurate.`
+            : `Measured ${shortDate(latest.date)}. Log only your weight on other days and Hale estimates from this.`}
+      </FsText>
 
-      <View style={styles.grid}>
-        {leanSoftKg != null ? (
-          <>
-            <Metric label="Lean (soft tissue)" value={formatWeight(leanSoftKg, unit)} tone={colors.success} />
-            <Metric label="Fat Mass" value={formatWeight(fatKg, unit)} tone={colors.muted} />
-            <Metric label="Bone" value={formatWeight(boneKg as number, unit)} />
-          </>
-        ) : (
-          <>
-            <Metric label="Lean Mass" value={formatWeight(leanKg, unit)} tone={colors.success} />
-            <Metric label="Fat Mass" value={formatWeight(fatKg, unit)} tone={colors.muted} />
-          </>
-        )}
-        <Metric label="BMI" value={bmi != null ? bmi.toFixed(1) : 'Add height'} onPress={bmi == null ? goToSettings : undefined} />
-        <Metric label="FFMI" value={ffmi != null ? ffmi.toFixed(1) : 'Add height'} tone={ffmi != null ? colors.primary : undefined} onPress={ffmi == null ? goToSettings : undefined} />
-      </View>
+      {/* What the weight is made of: the same block idea as the food day. */}
+      <Blocks
+        blocks={[
+          { key: 'lean', label: 'Lean', value: leanSoftKg ?? leanKg, display: w(leanSoftKg ?? leanKg) },
+          { key: 'fat', label: 'Fat', value: fatKg, display: w(fatKg) },
+          ...(boneKg != null ? [{ key: 'bone', label: 'Bone', value: boneKg, display: w(boneKg) }] : []),
+        ]}
+      />
+      {source !== 'measured' && !hasMeasuredToday && (
+        <Button title={`Save ${bf.toFixed(1)}% as today’s reading`} variant="soft" onPress={() => logReading(bf)} style={{ marginBottom: space[3], backgroundColor: colors.surface }} />
+      )}
+    </>
+  );
+
+  const rest = (
+    <>
+      <TileGrid>
+        <StatTile label="Weight" value={w(weightKg)} sub={label} />
+        <StatTile label="BMI" value={bmi != null ? bmi.toFixed(1) : 'Add height'} accent={bmi == null} onPress={bmi == null ? goToSettings : undefined} />
+        <StatTile label="FFMI" value={ffmi != null ? ffmi.toFixed(1) : 'Add height'} accent={ffmi == null} onPress={ffmi == null ? goToSettings : undefined} />
+      </TileGrid>
 
       {goalBf != null && goalTargetKg != null && goalDeltaKg != null && (
         <Card style={{ marginBottom: space[3] }}>
-          <View style={styles.rowBetween}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Target color={colors.primary} size={16} />
-              <FsText variant="cardTitle">Body-fat goal</FsText>
-            </View>
-            <Badge label={`${goalBf}%`} tone="primary" />
-          </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: space[3] }}>
-            <View>
+          <FsText variant="cardTitle">Goal: {goalBf}% body fat</FsText>
+          <View style={{ flexDirection: 'row', gap: space[4], marginTop: space[3] }}>
+            <View style={{ flex: 1 }}>
               <FsText variant="caption">Target weight</FsText>
-              <FsText variant="stat" style={{ marginTop: 2 }}>{formatWeight(goalTargetKg, unit)}</FsText>
+              <FsText variant="stat">{formatWeight(goalTargetKg, unit)}</FsText>
             </View>
-            <View style={{ alignItems: 'flex-end' }}>
+            <View style={{ flex: 1 }}>
               <FsText variant="caption">{goalDeltaKg >= 0 ? 'Fat to lose' : 'Room to gain'}</FsText>
-              <FsText variant="stat" style={{ marginTop: 2, color: goalDeltaKg >= 0 ? colors.warning : colors.success }}>
-                {formatWeight(Math.abs(goalDeltaKg), unit)}
-              </FsText>
+              <FsText variant="stat" style={{ color: colors.primary }}>{formatWeight(Math.abs(goalDeltaKg), unit)}</FsText>
             </View>
           </View>
-          <FsText variant="caption" style={{ marginTop: space[3], color: colors.muted, lineHeight: 17 }}>
-            Total mass to reach {goalBf}% body fat, holding your current lean mass ({formatWeight(leanKg, unit)}) constant. Set this in Goals.
+          <FsText variant="caption" style={{ marginTop: space[3] }}>
+            Your weight at {goalBf}% if your lean mass stays at {formatWeight(leanKg, unit)}.
           </FsText>
         </Card>
       )}
 
-      <Card>
-        <FsText variant="cardTitle" style={{ marginBottom: space[3] }}>Composition</FsText>
-        <View style={styles.compBar}>
-          <View style={{ flex: leanFlex, backgroundColor: colors.primary }} />
-          <View style={{ flex: fatFlex, backgroundColor: colors.warning }} />
-          {boneFlex > 0 && <View style={{ flex: boneFlex, backgroundColor: colors.muted }} />}
-        </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[4], marginTop: space[3] }}>
-          <Legend color={colors.primary} label="Lean" value={formatWeight(leanSoftKg ?? leanKg, unit)} />
-          <Legend color={colors.warning} label="Fat" value={formatWeight(fatKg, unit)} />
-          {boneKg != null && <Legend color={colors.muted} label="Bone" value={formatWeight(boneKg, unit)} />}
-        </View>
-        {bmi == null && (
-          <FsText variant="caption" style={{ marginTop: space[3] }}>
-            Add your height in Settings to compute BMI and FFMI.
-          </FsText>
-        )}
-      </Card>
-
-      {dexa ? (
-        <DexaCard dexa={dexa} unit={unit} waistTrend={waistTrend} onUpdate={openDexa} />
-      ) : (
-        <Button title="Log DEXA scan" variant="ghost" onPress={openDexa} style={{ marginTop: space[3] }} />
-      )}
-
-      <Button title="Log skinfold (calipers)" variant="ghost" onPress={openSkinfold} style={{ marginTop: space[3] }} />
+      {dexa && <DexaCard dexa={dexa} unit={unit} waistTrend={waistTrend} />}
+      <Row first title={dexa ? 'Log a new DEXA scan' : 'Log a DEXA scan'} sub="Body fat, bone and visceral fat from a scan" chevron onPress={openDexa} />
+      <Row title="Log skinfold calipers" sub="3 or 7 site" chevron onPress={openSkinfold} />
     </>
   );
+
+  return <Columns left={top} right={rest} />;
 }
 
 function Empty({ message, action }: { message: string; action?: { label: string; onPress: () => void } }) {
@@ -317,124 +265,36 @@ function Empty({ message, action }: { message: string; action?: { label: string;
   );
 }
 
-/** Two-up segmented picker shown when both a DEXA/measured % and a Navy estimate exist —
- *  each option surfaces its own value so you can choose after seeing both numbers. */
-function SourceToggle({ dexaLabel, dexaBf, navyBf, value, onChange }: {
-  dexaLabel: string;
-  dexaBf: number;
-  navyBf: number;
-  value: 'dexa' | 'navy';
-  onChange: (v: 'dexa' | 'navy') => void;
-}) {
-  const opts: { key: 'dexa' | 'navy'; label: string; bf: number }[] = [
-    { key: 'dexa', label: dexaLabel, bf: dexaBf },
-    { key: 'navy', label: 'U.S. Navy', bf: navyBf },
-  ];
-  return (
-    <View style={styles.srcToggle}>
-      {opts.map((o) => {
-        const active = o.key === value;
-        return (
-          <Pressable
-            key={o.key}
-            style={[styles.srcToggleBtn, active && styles.srcToggleActive]}
-            onPress={() => { if (!active) { haptic.tap(); onChange(o.key); } }}
-          >
-            <FsText variant="caption" style={{ color: active ? colors.onPrimary : colors.muted, fontWeight: '600' }}>{o.label}</FsText>
-            <FsText variant="bodyMedium" style={{ marginTop: 1, color: active ? colors.onPrimary : colors.text, fontWeight: '700' }}>
-              {o.bf.toFixed(1)}%
-            </FsText>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-/**
- * Sex-aware body-fat range bar: color-coded segments sized to their real % span
- * (High is open-ended, capped at 40 so segments stay proportionate) with a
- * marker dot at the current reading, labels under each segment, and the bands
- * spelled out so the category reads honestly.
- */
+/** The five standard bands for this sex, the reader's own band lit, and a marker at the reading. */
 function BodyFatBar({ bf, sex }: { bf: number; sex: Sex | null | undefined }) {
   const bands = bandsFor(sex);
   const low = bands[0].min;
-  const cap = 40;
-  const pct = (v: number) => Math.max(0, Math.min(cap, v) - low) / (cap - low) * 100;
+  const cap = 40; // "High" is open-ended; stop the scale here so the bands stay in proportion.
+  const pct = (v: number) => (Math.max(0, Math.min(cap, v) - low) / (cap - low)) * 100;
   const band = bfBand(bf, sex);
-  const toneColor: Record<BfTone, string> = {
-    success: colors.success, primary: colors.primary, warning: colors.warning, danger: colors.danger,
-  };
-  // Segments span from each band's min to the next band's min (last one to the cap),
-  // so they stay contiguous and cover the whole scale.
-  const segWidth = (i: number) => pct(bands[i + 1]?.min ?? cap) - pct(bands[i].min);
+  // Each band runs to the start of the next, so together they cover the whole scale.
+  const seg = (i: number) => pct(bands[i + 1]?.min ?? cap) - pct(bands[i].min);
   return (
-    <View style={{ marginTop: space[3] }}>
-      <View style={{ height: 10, position: 'relative' }}>
-        <View style={[styles.rangeMarker, { left: `${pct(bf)}%`, backgroundColor: toneColor[band.tone] }]} />
-      </View>
-      <View style={styles.rangeBar}>
+    <View style={{ marginBottom: space[4] }}>
+      <View style={{ flexDirection: 'row', gap: 3 }}>
         {bands.map((b, i) => (
-          <View
-            key={b.label}
-            style={[styles.rangeSeg, { width: `${segWidth(i)}%`, backgroundColor: toneColor[b.tone] }]}
-          />
+          <View key={b.label} style={{ flexGrow: seg(i), flexBasis: 0, height: 14, borderRadius: 7, backgroundColor: b === band ? colors.primary : colors.border }} />
         ))}
+        <View style={[styles.marker, { left: `${pct(bf)}%` }]} />
       </View>
-      <View style={styles.rangeLabels}>
-        {bands.map((b, i) => (
-          <FsText key={b.label} variant="caption" style={[styles.rangeLabel, { width: `${segWidth(i)}%` }]}>
-            {b.label}
-          </FsText>
-        ))}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}>
+        <FsText variant="caption" style={{ color: colors.text }}>{band.label} {band.max == null ? `${band.min}% and up` : `${band.min}–${band.max}%`}</FsText>
+        {bands[bands.indexOf(band) - 1] && <FsText variant="caption">{bands[bands.indexOf(band) - 1].label} is {bands[bands.indexOf(band) - 1].max}% or less</FsText>}
       </View>
-      {(sex === 'MALE' || sex === 'FEMALE') && (
-        <FsText variant="caption" style={styles.rangeNote}>
-          {sex === 'MALE' ? 'Men' : 'Women'}:{' '}
-          {bands.map((b) => `${b.label} ${b.max == null ? `≥${b.min}` : `${b.min}–${b.max}`}%`).join(' · ')}
-        </FsText>
-      )}
-    </View>
-  );
-}
-
-function Metric({ label, value, tone, onPress }: { label: string; value: string; tone?: string; onPress?: () => void }) {
-  if (onPress) {
-    // Tappable CTA state (e.g. "Add height") — smaller, accent-colored text so it
-    // reads as an action rather than a stat, and routes to where the data is set.
-    return (
-      <Pressable style={styles.metric} onPress={onPress}>
-        <Card style={{ width: '100%' }}>
-          <FsText variant="overline">{label}</FsText>
-          <FsText variant="bodyMedium" style={{ marginTop: 4, color: colors.primary }}>{value}</FsText>
-        </Card>
-      </Pressable>
-    );
-  }
-  return (
-    <Card style={styles.metric}>
-      <FsText variant="overline">{label}</FsText>
-      <FsText variant="stat" style={tone ? { marginTop: 4, color: tone } : { marginTop: 4 }}>{value}</FsText>
-    </Card>
-  );
-}
-
-function Legend({ color, label, value }: { color: string; label: string; value: string }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: color }} />
-      <FsText variant="caption">{label} <FsText variant="caption" style={{ color: colors.text, fontWeight: '600' }}>{value}</FsText></FsText>
     </View>
   );
 }
 
 /** DEXA-anchored card: held-constant scan values + a direction-only visceral cue. */
-function DexaCard({ dexa, unit, waistTrend, onUpdate }: {
+function DexaCard({ dexa, unit, waistTrend }: {
   dexa: WeightEntry;
   unit: UnitSystem;
   waistTrend: { deltaCm: number } | null;
-  onUpdate: () => void;
 }) {
   const ageDays = Math.max(0, Math.round((Date.now() - new Date(`${dexa.date}T00:00:00`).getTime()) / 86_400_000));
   const ageLabel = ageDays === 0 ? 'today' : `${ageDays} day${ageDays === 1 ? '' : 's'} ago`;
@@ -448,34 +308,33 @@ function DexaCard({ dexa, unit, waistTrend, onUpdate }: {
   let DirIcon: typeof TrendingDown | null = null;
   if (visceral && waistTrend) {
     const mag = `${Math.abs(toLen(waistTrend.deltaCm)).toFixed(1)} ${lenLabel}`;
-    if (waistTrend.deltaCm < -0.5) { dir = { color: colors.success, text: `waist −${mag} since — likely lower` }; DirIcon = TrendingDown; }
-    else if (waistTrend.deltaCm > 0.5) { dir = { color: colors.danger, text: `waist +${mag} since — likely higher` }; DirIcon = TrendingUp; }
-    else { dir = { color: colors.muted, text: 'waist ~steady since' }; DirIcon = Minus; }
+    if (waistTrend.deltaCm < -0.5) { dir = { color: colors.primary, text: `Your waist is ${mag} smaller since, so visceral fat is likely lower.` }; DirIcon = TrendingDown; }
+    else if (waistTrend.deltaCm > 0.5) { dir = { color: colors.text, text: `Your waist is ${mag} bigger since, so visceral fat is likely higher.` }; DirIcon = TrendingUp; }
+    else { dir = { color: colors.muted, text: 'Your waist is about the same since.' }; DirIcon = Minus; }
   }
 
   return (
-    <Card style={{ marginTop: space[3] }}>
+    <Card style={{ marginBottom: space[3] }}>
       <View style={styles.rowBetween}>
         <FsText variant="cardTitle">DEXA scan</FsText>
-        <FsText variant="caption">{shortDate(dexa.date)} · {ageLabel}</FsText>
+        <FsText variant="caption">{ageLabel}</FsText>
       </View>
       <FsText variant="caption" style={{ marginTop: 2, marginBottom: space[3], color: colors.muted }}>
-        Carried from your scan until the next one — bone mass &amp; density barely change.
+        {shortDate(dexa.date)}. Bone barely changes, so these carry over until your next scan.
       </FsText>
       <View style={styles.dexaGrid}>
         {dexa.boneMassKg != null && <Mini label="Bone mass" value={formatWeight(dexa.boneMassKg, unit)} />}
-        {dexa.boneTScore != null && <Mini label="Bone density (T-score)" value={dexa.boneTScore.toFixed(1)} />}
+        {dexa.boneTScore != null && <Mini label="Bone density T-score" value={dexa.boneTScore.toFixed(1)} />}
         {visceral && <Mini label="Visceral fat" value={visceral} />}
       </View>
       {dir && DirIcon && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: space[3] }}>
           <DirIcon color={dir.color} size={14} />
           <FsText variant="caption" style={{ color: dir.color, flex: 1 }}>
-            Visceral fat: {dir.text}. Re-scan to confirm.
+            {dir.text}
           </FsText>
         </View>
       )}
-      <Button title="Log new DEXA scan" variant="ghost" onPress={onUpdate} style={{ marginTop: space[4] }} />
     </Card>
   );
 }
@@ -483,32 +342,20 @@ function DexaCard({ dexa, unit, waistTrend, onUpdate }: {
 function Mini({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.mini}>
-      <FsText variant="caption" style={{ fontSize: 11 }}>{label}</FsText>
-      <FsText variant="bodyMedium" style={{ marginTop: 2 }}>{value}</FsText>
+      <FsText variant="caption">{label}</FsText>
+      <FsText variant="h2">{value}</FsText>
     </View>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  srcPill: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, backgroundColor: tint(0.15) },
-  rangeBar: { flexDirection: 'row', height: 12, borderRadius: radius.full, overflow: 'hidden', backgroundColor: colors.surfaceHigh },
-  rangeSeg: { height: '100%' },
-  rangeMarker: { position: 'absolute', top: 0, width: 10, height: 10, borderRadius: 5, marginLeft: -5, borderWidth: 2, borderColor: colors.surface },
-  rangeLabels: { flexDirection: 'row', marginTop: space[2] },
-  rangeLabel: { textAlign: 'center', fontSize: 9, color: colors.muted },
-  rangeNote: { marginTop: space[1], fontSize: 10, color: colors.muted, lineHeight: 14 },
-  srcToggle: { flexDirection: 'row', gap: space[1], marginTop: space[3] },
-  srcToggleBtn: { flex: 1, paddingVertical: 8, paddingHorizontal: 8, borderRadius: radius.sm, alignItems: 'center', backgroundColor: colors.surfaceHigh },
-  srcToggleActive: { backgroundColor: colors.primary },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginBottom: space[3] },
-  metric: { width: '48%', flexGrow: 1 },
+  marker: { position: 'absolute', top: -5, width: 6, height: 24, borderRadius: 3, marginLeft: -3, backgroundColor: colors.text, borderWidth: 1.5, borderColor: colors.bg },
   dexaGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3], rowGap: space[3] },
   mini: { width: '47%', flexGrow: 1 },
-  compBar: { flexDirection: 'row', height: 20, borderRadius: radius.full, overflow: 'hidden', gap: 2 },
   empty: { alignItems: 'center', paddingVertical: space[8], gap: space[2] },
   emptyIcon: {
-    width: 56, height: 56, borderRadius: radius.lg, backgroundColor: colors.surface,
+    width: 56, height: 56, borderRadius: radius.full, backgroundColor: colors.surface,
     alignItems: 'center', justifyContent: 'center', marginBottom: space[2],
   },
 }));

@@ -1,11 +1,12 @@
-import { useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
-import { TextInput } from '@/components/ui/Text';
+import { Text, TextInput } from '@/components/ui/Text';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { Search, ChevronDown, ChevronRight } from 'lucide-react-native';
+import { ChevronDown, Plus, Search } from 'lucide-react-native';
 
-import { Card, FsText, Button } from '@/components/ui';
+import { Button, FsText, IconButton, Row } from '@/components/ui';
 import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
+import { type } from '@/theme/text';
 import { colors, radius, space, themedStyles } from '@/theme/tokens';
 import type { Exercise } from '@/types';
 
@@ -34,8 +35,9 @@ export function WorkoutExercises() {
   }, [all]);
 
   const q = query.trim().toLowerCase();
-  const matches = q ? all.filter((e) => e.name.toLowerCase().includes(q)).slice(0, 60) : [];
+  const matches = q ? all.filter((e) => `${e.name} ${e.muscleGroup ?? ''} ${e.equipment ?? ''}`.toLowerCase().includes(q)).slice(0, 60) : [];
 
+  const toggle = (k: string) => setExpanded((e) => ({ ...e, [k]: !e[k] }));
   const open = (ex: Exercise) => router.push(`/exercise/${ex.id}`);
 
   return (
@@ -51,110 +53,58 @@ export function WorkoutExercises() {
             style={styles.searchInput}
           />
         </View>
-        <Button title="+ New" onPress={() => router.push('/exercise/new')} style={{ paddingHorizontal: 14 }} />
+        <IconButton icon={Plus} label="New exercise" tone="ink" size={46} onPress={() => router.push('/exercise/new')} />
       </View>
 
       {q ? (
-        <Card style={{ padding: 0 }}>
-          {matches.length === 0 ? (
-            <View style={{ padding: space[4] }}>
-              <FsText variant="caption">No exercises match "{query}".</FsText>
-            </View>
-          ) : (
-            matches.map((ex, i) => (
-              <Pressable key={ex.id} style={[styles.exRow, i > 0 && styles.divider]} onPress={() => open(ex)}>
-                <View style={{ flex: 1 }}>
-                  <FsText variant="bodyMedium" numberOfLines={1}>{ex.name}</FsText>
-                  <FsText variant="caption">
-                    {[ex.muscleGroup, ex.equipment].filter(Boolean).join(' · ') || '—'}
-                  </FsText>
-                </View>
-                <ChevronRight color={colors.muted} size={16} />
-              </Pressable>
-            ))
-          )}
-        </Card>
+        matches.length === 0
+          ? <FsText variant="caption">Nothing matches “{query}”. Try a muscle or machine name.</FsText>
+          : matches.map((ex, i) => <ExerciseRow key={ex.id} ex={ex} first={i === 0} onPress={() => open(ex)} />)
       ) : (
         <>
-        {customs.length > 0 && (
-          <Card style={{ marginBottom: space[3], padding: 0 }}>
-            <Pressable style={styles.groupHead} onPress={() => setExpanded((e) => ({ ...e, [MINE]: !e[MINE] }))}>
-              <FsText variant="bodyMedium" style={{ flex: 1 }}>My exercises</FsText>
-              <FsText variant="caption" style={{ marginRight: space[2] }}>{customs.length}</FsText>
-              <View style={{ transform: [{ rotate: expanded[MINE] ? '0deg' : '-90deg' }] }}>
-                <ChevronDown color={colors.muted} size={16} />
-              </View>
-            </Pressable>
-            {expanded[MINE] &&
-              customs.map((ex) => (
-                <Pressable key={ex.id} style={[styles.exRow, styles.divider]} onPress={() => open(ex)}>
-                  <View style={{ flex: 1 }}>
-                    <FsText variant="body" numberOfLines={1}>{ex.name}</FsText>
-                    <FsText variant="caption">{[ex.muscleGroup, ex.equipment].filter(Boolean).join(' · ') || '—'}</FsText>
-                  </View>
-                  <ChevronRight color={colors.muted} size={16} />
-                </Pressable>
-              ))}
-          </Card>
-        )}
-        {groups.map(([muscle, list]) => {
-          const isOpen = !!expanded[muscle];
-          return (
-            <Card key={muscle} style={{ marginBottom: space[3], padding: 0 }}>
-              <Pressable
-                style={styles.groupHead}
-                onPress={() => setExpanded((e) => ({ ...e, [muscle]: !e[muscle] }))}
-              >
-                <FsText variant="bodyMedium" style={{ flex: 1 }}>{muscle}</FsText>
-                <FsText variant="caption" style={{ marginRight: space[2] }}>{list.length}</FsText>
-                <View style={{ transform: [{ rotate: isOpen ? '0deg' : '-90deg' }] }}>
-                  <ChevronDown color={colors.muted} size={16} />
-                </View>
-              </Pressable>
-              {isOpen &&
-                list.map((ex) => (
-                  <Pressable key={ex.id} style={[styles.exRow, styles.divider]} onPress={() => open(ex)}>
-                    <View style={{ flex: 1 }}>
-                      <FsText variant="body" numberOfLines={1}>{ex.name}</FsText>
-                      {!!ex.equipment && <FsText variant="caption">{ex.equipment}</FsText>}
-                    </View>
-                    <ChevronRight color={colors.muted} size={16} />
-                  </Pressable>
-                ))}
-            </Card>
-          );
-        })}
+          {customs.length > 0 && <Group name="My exercises" list={customs} open={!!expanded[MINE]} onToggle={() => toggle(MINE)} onOpen={open} />}
+          {groups.map(([muscle, list]) => (
+            <Group key={muscle} name={muscle} list={list} open={!!expanded[muscle]} onToggle={() => toggle(muscle)} onOpen={open} />
+          ))}
         </>
       )}
     </>
   );
 }
 
+const ExerciseRow = memo(function ExerciseRow({ ex, first, onPress, hideMuscle }: { ex: Exercise; first?: boolean; onPress: () => void; hideMuscle?: boolean }) {
+  return (
+    <Row
+      first={first}
+      title={ex.name}
+      sub={[hideMuscle ? null : ex.muscleGroup, ex.equipment].filter(Boolean).join(', ') || null}
+      onPress={onPress}
+      chevron
+    />
+  );
+});
+
+/** Big muscle groups hold a few hundred exercises, so they reveal in steps. */
+const STEP = 40;
+function Group({ name, list, open, onToggle, onOpen }: { name: string; list: Exercise[]; open: boolean; onToggle: () => void; onOpen: (e: Exercise) => void }) {
+  const [shown, setShown] = useState(STEP);
+  return (
+    <View style={styles.group}>
+      <Pressable style={styles.groupHead} onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded: open }}>
+        <Text style={[type.h2, { flex: 1, color: open ? colors.primary : colors.text }]}>{name}</Text>
+        <FsText variant="caption">{list.length}</FsText>
+        <View style={{ transform: [{ rotate: open ? '0deg' : '-90deg' }] }}><ChevronDown color={colors.muted} size={18} /></View>
+      </Pressable>
+      {open && list.slice(0, shown).map((ex) => <ExerciseRow key={ex.id} ex={ex} hideMuscle onPress={() => onOpen(ex)} />)}
+      {open && list.length > shown && <Button variant="soft" small title={`Show ${Math.min(STEP, list.length - shown)} more`} onPress={() => setShown((n) => n + STEP)} style={{ marginVertical: space[3] }} />}
+    </View>
+  );
+}
+
 const styles = themedStyles(() => StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', gap: space[2], marginBottom: space[3] },
-  searchRow: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[2],
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 14,
-  },
-  searchInput: { flex: 1, color: colors.text, paddingVertical: 12, fontSize: 14 },
-  groupHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: space[3],
-    paddingHorizontal: space[4],
-  },
-  exRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: space[2],
-    paddingHorizontal: space[4],
-  },
-  divider: { borderTopWidth: 1, borderTopColor: colors.border },
+  searchRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[2], backgroundColor: colors.surface, borderRadius: radius.full, paddingHorizontal: 16 },
+  searchInput: { flex: 1, color: colors.text, paddingVertical: 12, fontSize: 15 },
+  group: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 58 },
 }));

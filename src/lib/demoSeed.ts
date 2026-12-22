@@ -2,6 +2,7 @@ import { db } from '@/lib/db';
 import { foodRepo } from '@/lib/repositories/FoodRepo';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
+import { isoLocalDay } from '@/lib/date';
 import { waterRepo } from '@/lib/repositories/WaterRepo';
 import { useSettingsStore } from '@/stores/settingsStore';
 import type { Profile } from '@/stores/settingsStore';
@@ -15,7 +16,7 @@ import type { Profile } from '@/stores/settingsStore';
  */
 
 const DAY_MS = 86_400_000;
-const iso = (d: Date) => d.toISOString().slice(0, 10);
+const iso = isoLocalDay;
 const dateAgo = (d: number) => iso(new Date(Date.now() - d * DAY_MS));
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
@@ -68,12 +69,11 @@ const SNACKS: MealItems[] = [
   [{ key: 'shake', g: 30 }], [{ key: 'almonds', g: 28 }], [{ key: 'apple', g: 180 }, { key: 'pb', g: 32 }], [{ key: 'greekYogurt', g: 170 }],
 ];
 
-// Workout splits: [name-key, base kg (0 = bodyweight), sets, reps]. Exercises are
-// matched loosely by name against the seeded catalog; missing ones are skipped.
+// Workout splits: [catalog id, base kg (0 = bodyweight), sets, reps]. Missing ids are skipped.
 const SPLITS: { name: string; lifts: [string, number, number, number][] }[] = [
-  { name: 'Push Day', lifts: [['bench press', 60, 4, 8], ['overhead press', 35, 4, 8], ['lateral raise', 8, 3, 15], ['triceps', 25, 3, 12]] },
-  { name: 'Pull Day', lifts: [['deadlift', 100, 3, 5], ['row', 62, 4, 8], ['lat pulldown', 50, 3, 10], ['curl', 15, 3, 12]] },
-  { name: 'Leg Day', lifts: [['squat', 80, 4, 6], ['leg press', 150, 3, 10], ['leg curl', 40, 3, 12], ['calf raise', 60, 3, 15]] },
+  { name: 'Push Day', lifts: [['EIeI8Vf', 60, 4, 8], ['znQUdHY', 35, 4, 8], ['DsgkuIt', 8, 3, 15], ['gAwDzB3', 25, 3, 12]] },
+  { name: 'Pull Day', lifts: [['ila4NZS', 100, 3, 5], ['fUBheHs', 62, 4, 8], ['LEprlgG', 50, 3, 10], ['NbVPDMW', 15, 3, 12]] },
+  { name: 'Leg Day', lifts: [['qXTaZnJ', 80, 4, 6], ['10Z2DXU', 150, 3, 10], ['17lJ1kr', 40, 3, 12], ['dPmaUaU', 60, 3, 15]] },
 ];
 
 // Profile fields the demo fills in **only when unset** so the target-driven visuals
@@ -189,8 +189,7 @@ export function loadDemoData(spanDays = 365): void {
     }
 
     // Workouts: 4/week (Mon/Tue/Thu/Sat) with progressive overload → realistic PRs.
-    const exercises = workoutRepo.getAllExercises();
-    const findEx = (key: string) => exercises.find((e) => e.name.toLowerCase().includes(key));
+    const findEx = (id: string) => workoutRepo.getExerciseByDbId(id);
     const bestKg: Record<string, number> = {};
     let splitIdx = 0;
     for (let d = SPAN; d >= 1; d--) {
