@@ -450,14 +450,14 @@ export class FoodRepo {
     );
   }
 
-  // Distinct recently-logged food items (for quick-add)
+  /** Last logged first. A food you made counts from when you saved it, so it shows before its first log. */
   getRecentFoodItems(limit = 10): FoodItem[] {
     const rows = db.getAllSync(
-      `SELECT fi.* FROM food_logs fl
-       JOIN food_items fi ON fl.foodItemLocalId = fi.localId
-       WHERE fl.deleted = 0
+      `SELECT fi.* FROM food_items fi
+       LEFT JOIN food_logs fl ON fl.foodItemLocalId = fi.localId AND fl.deleted = 0
+       WHERE fl.localId IS NOT NULL OR (fi.isCustom = 1 AND fi.deleted IS NOT 1)
        GROUP BY fi.localId
-       ORDER BY MAX(fl.updatedAt) DESC
+       ORDER BY MAX(COALESCE(fl.updatedAt, fi.updatedAt)) DESC
        LIMIT ?`,
       [limit]
     ) as any[];

@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
-import { X, ScanLine, Star, Pencil, Trash2 } from 'lucide-react-native';
+import { X, Plus, ScanLine, Star, Pencil, Trash2 } from 'lucide-react-native';
 
 import { FsText, Button, IconButton, Row as ListRow, Segmented } from '@/components/ui';
 import { ModalHeader } from '@/components/ModalHeader';
@@ -175,6 +175,9 @@ export default function AddFoodModal() {
     load();
   };
 
+  // Starts from what was typed, so a search with no match becomes the food's name.
+  const newFood = () => router.push({ pathname: '/custom-food', params: { meal, date, name: q.trim() } });
+
   const openScanner = async () => {
     if (!permission?.granted) {
       const res = await requestPermission();
@@ -215,14 +218,19 @@ export default function AddFoodModal() {
     );
   }
 
-  const empty = tab === 'favorites' ? 'Tap the star on a food to keep it here.' : q.trim().length < 2 ? 'Foods you’ve logged show up here.' : 'Try fewer words, or scan the barcode.';
+  const empty = tab === 'favorites' ? 'Tap the star on a food to keep it here.' : q.trim().length < 2 ? 'Foods you’ve logged show up here.' : 'Try fewer words, scan the barcode, or make it a new food.';
   const wide = { width: '100%', maxWidth: 720, alignSelf: 'center' } as const;
   return (
     <View style={styles.screen}>
       <ModalHeader
         title={`Add to ${meal === 'SNACK' ? 'snacks' : meal.toLowerCase()}`}
         onClose={() => router.back()}
-        right={<IconButton icon={ScanLine} label="Scan a barcode" tone="ink" size={44} onPress={openScanner} />}
+        right={
+          <View style={{ flexDirection: 'row', gap: space[2] }}>
+            <IconButton icon={ScanLine} label="Scan a barcode" size={44} onPress={openScanner} />
+            <IconButton icon={Plus} label="New food" tone="ink" size={44} onPress={newFood} />
+          </View>
+        }
       />
       <View style={[wide, { paddingHorizontal: PAGE_PADDING, gap: space[2], paddingTop: space[1], paddingBottom: space[2] }]}>
         <SearchField value={q} onChangeText={(t) => { setQ(t); if (tab !== 'search' && t.trim().length >= 2) setTab('search'); }} placeholder="Search foods and recipes" autoFocus />
@@ -250,7 +258,7 @@ export default function AddFoodModal() {
           <View style={{ paddingTop: space[4], gap: space[2] }}>
             <View style={{ flexDirection: 'row', gap: space[2] }}>
               <Button title="Quick add" variant="soft" small style={{ flex: 1 }} onPress={() => router.push({ pathname: '/quick-add', params: { meal, date } })} />
-              <Button title="New food" variant="soft" small style={{ flex: 1 }} onPress={() => router.push({ pathname: '/custom-food', params: { meal, date } })} />
+              <Button title="New food" variant="soft" small style={{ flex: 1 }} onPress={newFood} />
             </View>
             <Pressable onPress={() => WebBrowser.openBrowserAsync('https://world.openfoodfacts.org').catch(() => {})} hitSlop={6} style={{ paddingVertical: space[3], alignItems: 'center' }}>
               <FsText variant="caption">Food data from Open Food Facts (ODbL)</FsText>

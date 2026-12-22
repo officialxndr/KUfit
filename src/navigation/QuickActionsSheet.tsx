@@ -91,6 +91,7 @@ const styles = themedStyles(() => StyleSheet.create({
   mainLabel: { fontSize: 30, lineHeight: 36, color: colors.onBlock1 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   slot: { flexGrow: 1, flexBasis: '40%' },
-  tile: { flex: 1, minHeight: 104, justifyContent: 'space-between', gap: space[3], padding: 14, borderRadius: radius.lg, backgroundColor: colors.surfaceHigh },
+  // Grow, not `flex: 1`: that counts as no height when a phone sizes the sheet, and the last row falls off the screen.
+  tile: { flexGrow: 1, minHeight: 104, justifyContent: 'space-between', gap: space[3], padding: 14, borderRadius: radius.lg, backgroundColor: colors.surfaceHigh },
   pressed: { opacity: 0.7 },
 }));

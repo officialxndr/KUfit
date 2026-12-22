@@ -13,6 +13,9 @@ import { colors, space, radius, themedStyles, tint } from '@/theme/tokens';
 import { MAIN_SECTIONS, type Section, type SectionKey } from './config';
 
 const FAB = 58;
+/** The mark behind the current section: snug around its icon and name together. */
+const MARK_W = 58;
+const MARK_H = 54;
 
 /**
  * The four sections around a center "+". On a wide screen (`rail`) the same items run down the
@@ -36,11 +39,11 @@ export function BottomNav({
   }, [fabOpen, animate, rot]);
   const spin = useAnimatedStyle(() => ({ transform: [{ rotate: `${rot.value * 45}deg` }] }));
 
-  // Where each section's icon sits, so the mark can slide behind it.
+  // Where each section sits, so the mark can slide behind it.
   const [spots, setSpots] = useState<Partial<Record<SectionKey, { from: number; size: number }>>>({});
   const place = (key: SectionKey, l: LayoutRectangle) =>
-    setSpots((s) => ({ ...s, [key]: rail ? { from: l.y + (l.height - 41) / 2 - 4, size: 31 } : { from: l.x + l.width / 2 - 28, size: 56 } }));
-  const mark = <SlidingHighlight axis={rail ? 'y' : 'x'} at={spots[active] ?? null} style={rail ? [styles.markRail, { left: insets.left + 15 }] : styles.mark} />;
+    setSpots((s) => ({ ...s, [key]: rail ? { from: l.y + (l.height - MARK_H) / 2, size: MARK_H } : { from: l.x + (l.width - MARK_W) / 2, size: MARK_W } }));
+  const mark = <SlidingHighlight axis={rail ? 'y' : 'x'} at={spots[active] ?? null} style={rail ? [styles.markRail, { left: insets.left + (87 - MARK_W) / 2 }] : styles.mark} />;
 
   const tab = (s: Section) => (
     <NavTab key={s.key} item={s} active={s.key === active} rail={rail} onLayout={(l) => place(s.key, l)} onPress={() => { haptic.tap(); onSelect(s.key); }} />
@@ -103,8 +106,8 @@ const styles = themedStyles(() => StyleSheet.create({
     borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10, paddingHorizontal: 8,
   },
   tab: { flex: 1, minHeight: 50, alignItems: 'center', justifyContent: 'center' },
-  mark: { top: 10.5, height: 31, borderRadius: 16, backgroundColor: tint(0.24) },
-  markRail: { width: 56, borderRadius: 16, backgroundColor: tint(0.24) },
+  mark: { top: 10 + (FAB - MARK_H) / 2, height: MARK_H, borderRadius: 18, backgroundColor: tint(0.24) },
+  markRail: { width: MARK_W, borderRadius: 18, backgroundColor: tint(0.24) },
   fabSlot: { width: FAB + 18, alignItems: 'center' },
   fab: { width: FAB, height: FAB, borderRadius: radius.full, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' },
   rail: { backgroundColor: colors.bg, borderRightWidth: 1, borderRightColor: colors.border, alignItems: 'center', gap: space[2] },
