@@ -35,7 +35,8 @@ const PRIVACY_POINTS: [string, string][] = [
   ['No account', 'There’s nothing to sign up for, and nobody else can see your data.'],
   ['No ads or tracking', 'What you log is never sold or used for ads.'],
   ['Free', 'No subscription, and nothing locked away.'],
-  ['What does go out', 'Looking up a food sends its name or barcode to Open Food Facts. Label scans and update checks send technical details, like your phone model, but never what you log.'],
+  ['Food lookups go out', 'The food’s name or barcode goes to Open Food Facts.'],
+  ['So do a few technical details', 'Label scans and update checks send things like your phone model.'],
 ];
 // The AI step needs something to offer: the iPhone's own model, or a build that can download one.
 const HAS_APPLE = !['missing', 'unsupported'].includes(appleAiStatus().state);
