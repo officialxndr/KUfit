@@ -2,6 +2,7 @@
 //
 //   npm run web:preview            build, then serve on http://localhost:8090
 //   npm run web:preview -- --serve serve the last build again
+//   http://localhost:8090/?demo    skip setup and fill in four months of sample data
 //
 // The data is in memory only: a reload starts fresh. Camera, Bluetooth, health, widgets, the watch
 // and on-device AI don't exist here. The rewrites below only work around expo-sqlite and
@@ -34,9 +35,20 @@ function boot(html) {
   const dir = path.join(root, '_expo/static/js/web');
   const worker = `/_expo/static/js/web/${fs.readdirSync(dir).find((f) => /^worker/.test(f))}`;
   return html.replace(entry[0], `<script>(() => {
+    delete Atomics.pause; // expo-sqlite's wait loop times out in browsers that have it
     const W = window.Worker, w = new W('${worker}');
     window.Worker = function () { return w; };
-    const go = () => { const s = document.createElement('script'); s.src = '${entry[1]}'; document.body.append(s); };
+    const go = () => { const s = document.createElement('script'); s.src = '${entry[1]}'; document.body.append(s); if (location.search === '?demo') demo(); };
+    const demo = () => {
+      const h = window.hale;
+      if (!h || !document.getElementById('root').innerText.trim()) return setTimeout(demo, 200);
+      const s = h.settings().getState();
+      s.completeOnboarding();
+      s.setProfile({ name: 'Sam' });
+      h.demo();
+      h.router.replace('/');
+      h.refresh();
+    };
     const first = (ev) => { if (ev.data.id === -1) { w.removeEventListener('message', first); go(); } };
     w.addEventListener('message', first);
     w.postMessage({ type: 'open', id: -1, isSync: false, data: { nativeDatabaseId: -1, databasePath: ':memory:', options: {} } });
