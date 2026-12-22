@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { View, TextInput, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { TextInput } from '@/components/ui/Text';
 
 import { FsText } from '@/components/ui';
 import { cmToFeetInches, feetInchesToCm } from '@/lib/units';

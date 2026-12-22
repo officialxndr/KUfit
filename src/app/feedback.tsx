@@ -1,5 +1,6 @@
 import { useCallback, useState, type ComponentProps } from 'react';
-import { View, TextInput, StyleSheet, Pressable, ScrollView, Alert } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, Alert } from 'react-native';
+import { TextInput } from '@/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { X, Bug, Lightbulb, Camera, Trash2 } from 'lucide-react-native';

@@ -7,7 +7,8 @@ Branch: `redesign` (cut from `beta` at e9b0ec7). `beta` is untouched, so the pre
 2. **Full redesign** of the app in the agreed look: dark Mono, Fredoka Light, horizontal meal blocks, playful through the design itself.
 3. **A 3D animation for every exercise** in the catalog, with the working muscles lit through his clothes.
 4. **Add common exercises and gym machines that are missing.**
-5. **iOS and Android, responsive**, including foldables (iPhone Duo, Galaxy Fold, Pixel Fold).
+5. **iOS and Android, responsive**. Foldables are a nice-to-have, not a priority: flexible layouts where it is cheap.
+5b. **Apple Watch app** (and widgets / Live Activity) restyled to match.
 6. Keep questions and self-made decisions in `docs/REDESIGN-QUESTIONS.md`; report only when entirely finished.
 
 ## Done means

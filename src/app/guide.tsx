@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { View, TextInput, StyleSheet, Pressable, ScrollView } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView } from 'react-native';
+import { TextInput } from '@/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Search, X } from 'lucide-react-native';

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, TextInput, StyleSheet, Pressable, Alert, Modal } from 'react-native';
+import { View, StyleSheet, Pressable, Alert, Modal } from 'react-native';
+import { TextInput } from '@/components/ui/Text';
 import Animated, { useAnimatedRef, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import Sortable, { type SortableGridRenderItem, type SortableGridDragEndParams } from 'react-native-sortables';
 import { GestureHandlerRootView, GestureDetector, Gesture } from 'react-native-gesture-handler';
@@ -278,10 +279,10 @@ export default function NewTemplate() {
         <View style={{ flex: 1 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             {ssLabels[d.exercise.id] && (
-              <View style={styles.ssBadge}><FsText variant="caption" style={{ color: colors.white, fontWeight: '700' }}>{ssLabels[d.exercise.id]}</FsText></View>
+              <View style={styles.ssBadge}><FsText variant="caption" style={{ color: colors.onPrimary, fontWeight: '700' }}>{ssLabels[d.exercise.id]}</FsText></View>
             )}
             {variants.length > 0 && d.variant && (
-              <View style={styles.variantBadge}><FsText variant="caption" style={{ color: colors.white, fontWeight: '700' }}>{d.variant}</FsText></View>
+              <View style={styles.variantBadge}><FsText variant="caption" style={{ color: colors.onPrimary, fontWeight: '700' }}>{d.variant}</FsText></View>
             )}
             <FsText variant="cardTitle" numberOfLines={1}>{d.exercise.name}</FsText>
           </View>
@@ -416,7 +417,7 @@ export default function NewTemplate() {
                 const on = activeVariant === v;
                 return (
                   <Pressable key={v} style={[styles.variantTab, on && styles.variantTabActive]} onPress={() => setActiveVariant(v)}>
-                    <FsText variant="caption" style={{ color: on ? colors.white : colors.muted, fontWeight: '700' }}>{v}</FsText>
+                    <FsText variant="caption" style={{ color: on ? colors.onPrimary : colors.muted, fontWeight: '700' }}>{v}</FsText>
                   </Pressable>
                 );
               })}

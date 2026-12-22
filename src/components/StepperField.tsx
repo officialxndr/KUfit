@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { View, TextInput, Pressable, StyleSheet } from 'react-native';
+import { View, Pressable, StyleSheet } from 'react-native';
+import { TextInput } from '@/components/ui/Text';
 import { Plus, Minus } from 'lucide-react-native';
 
 import { FsText } from '@/components/ui';

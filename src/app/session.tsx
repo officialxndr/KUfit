@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, Alert, Modal, TextInput } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, Alert, Modal } from 'react-native';
+import { TextInput } from '@/components/ui/Text';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Swipeable, GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -25,7 +26,7 @@ import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { health } from '@/lib/health';
 import { caloriesBurnedFromDuration } from '@/lib/activities';
 import { nextSetCell, restAfterSet, supersetRuns, supersetLabels } from '@/lib/supersets';
-import { colors, radius, space, tintBg, themedStyles } from '@/theme/tokens';
+import { colors, radius, space, tintBg, themedStyles, tint } from '@/theme/tokens';
 import type { LocalExercise, LocalSet } from '@/types';
 
 type Field = 'w' | 'r';
@@ -283,8 +284,8 @@ export default function SessionScreen() {
           ])
         }
       >
-        <Trash2 color={colors.white} size={16} />
-        <FsText variant="caption" style={{ color: colors.white }}>Delete</FsText>
+        <Trash2 color={colors.onPrimary} size={16} />
+        <FsText variant="caption" style={{ color: colors.onPrimary }}>Delete</FsText>
       </Pressable>
     </View>
   );
@@ -307,7 +308,7 @@ export default function SessionScreen() {
         <Pressable style={{ flex: 1 }} onPress={() => router.push(`/exercise/${ex.exercise.id}`)} hitSlop={6}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             {!!label && (
-              <View style={styles.ssBadge}><FsText variant="caption" style={{ color: colors.white, fontWeight: '700' }}>{label}</FsText></View>
+              <View style={styles.ssBadge}><FsText variant="caption" style={{ color: colors.onPrimary, fontWeight: '700' }}>{label}</FsText></View>
             )}
             <FsText variant="cardTitle" style={{ color: colors.primary, flexShrink: 1 }} numberOfLines={1}>{ex.exercise.name}</FsText>
             <Info color={colors.muted} size={14} />
@@ -412,7 +413,7 @@ export default function SessionScreen() {
                   >
                     {st.done && (
                       <Animated.View entering={ZoomIn.springify().damping(11).stiffness(180)}>
-                        <Check color={colors.white} size={15} strokeWidth={3} />
+                        <Check color={colors.onPrimary} size={15} strokeWidth={3} />
                       </Animated.View>
                     )}
                   </Pressable>
@@ -575,7 +576,7 @@ export default function SessionScreen() {
             <Key icon={<ChevronDown color={colors.muted} size={22} />} onPress={() => setFocus(null)} />
             <Key label="0" onPress={() => press('0')} />
             <Pressable onPress={() => press('next')} style={styles.nextKey}>
-              <FsText variant="bodyMedium" style={{ color: colors.white }}>{focus.field === 'w' ? 'Next' : 'Done'}</FsText>
+              <FsText variant="bodyMedium" style={{ color: colors.onPrimary }}>{focus.field === 'w' ? 'Next' : 'Done'}</FsText>
             </Pressable>
           </View>
         </View>
@@ -598,7 +599,7 @@ export default function SessionScreen() {
                     style={[styles.restPreset, on && { backgroundColor: colors.primary }]}
                     onPress={() => setRestEx((r) => (r ? { ...r, seconds: sec } : r))}
                   >
-                    <FsText variant="bodyMedium" style={{ color: on ? colors.white : colors.muted }}>
+                    <FsText variant="bodyMedium" style={{ color: on ? colors.onPrimary : colors.muted }}>
                       {sec < 60 ? `${sec}s` : mmss(sec)}
                     </FsText>
                   </Pressable>
@@ -715,7 +716,7 @@ export default function SessionScreen() {
                     style={[styles.loadOpt, sel && styles.loadOptOn]}
                     onPress={() => { if (loadEx) { setExercisePerSide(loadEx.id, opt.on); setLoadEx({ ...loadEx, perSide: opt.on }); haptic.tap(); } }}
                   >
-                    <FsText variant="bodyMedium" style={{ color: sel ? colors.white : colors.muted }}>{opt.label}</FsText>
+                    <FsText variant="bodyMedium" style={{ color: sel ? colors.onPrimary : colors.muted }}>{opt.label}</FsText>
                   </Pressable>
                 );
               })}
@@ -746,7 +747,7 @@ const styles = themedStyles(() => StyleSheet.create({
   exHeader: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: space[2], gap: space[1] },
   supersetWrap: {
     borderLeftWidth: 3, borderLeftColor: colors.primary,
-    borderRadius: radius.md, backgroundColor: 'rgba(99,102,241,0.05)',
+    borderRadius: radius.md, backgroundColor: tint(0.05),
     paddingLeft: space[2], paddingTop: space[2], marginBottom: space[3],
   },
   supersetTag: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: space[2], paddingBottom: space[1] },

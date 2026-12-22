@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { View, TextInput, StyleSheet, Pressable, ScrollView, ActivityIndicator, Image, Alert, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, ActivityIndicator, Image, Alert, KeyboardAvoidingView, Platform } from 'react-native';
+import { TextInput } from '@/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
@@ -146,7 +147,7 @@ export default function EstimateMeal() {
                   const active = m.key === meal;
                   return (
                     <Pressable key={m.key} onPress={() => setMeal(m.key)} style={[styles.mealChip, active && styles.mealChipOn]}>
-                      <FsText variant="caption" style={{ color: active ? colors.white : colors.muted, fontWeight: '600' }}>{m.label}</FsText>
+                      <FsText variant="caption" style={{ color: active ? colors.onPrimary : colors.muted, fontWeight: '600' }}>{m.label}</FsText>
                     </Pressable>
                   );
                 })}

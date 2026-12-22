@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import Svg, { Circle } from 'react-native-svg';
 import Animated, {
   useSharedValue, useAnimatedProps, withTiming, interpolateColor, Easing,

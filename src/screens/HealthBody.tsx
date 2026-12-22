@@ -13,7 +13,7 @@ import { composition, targetWeightForBodyFat } from '@/lib/bodyComposition';
 import { computeBodyFatView } from '@/lib/bodyFatResolve';
 import { syncBodyFatGoalWeight } from '@/lib/goalWeight';
 import { haptic } from '@/lib/haptics';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, radius, space, themedStyles, tint } from '@/theme/tokens';
 import type { WeightEntry, BodyMeasurement, UnitSystem, Sex } from '@/types';
 import { todayLocal } from '@/lib/date';
 
@@ -340,8 +340,8 @@ function SourceToggle({ dexaLabel, dexaBf, navyBf, value, onChange }: {
             style={[styles.srcToggleBtn, active && styles.srcToggleActive]}
             onPress={() => { if (!active) { haptic.tap(); onChange(o.key); } }}
           >
-            <FsText variant="caption" style={{ color: active ? colors.white : colors.muted, fontWeight: '600' }}>{o.label}</FsText>
-            <FsText variant="bodyMedium" style={{ marginTop: 1, color: active ? colors.white : colors.text, fontWeight: '700' }}>
+            <FsText variant="caption" style={{ color: active ? colors.onPrimary : colors.muted, fontWeight: '600' }}>{o.label}</FsText>
+            <FsText variant="bodyMedium" style={{ marginTop: 1, color: active ? colors.onPrimary : colors.text, fontWeight: '700' }}>
               {o.bf.toFixed(1)}%
             </FsText>
           </Pressable>
@@ -491,7 +491,7 @@ function Mini({ label, value }: { label: string; value: string }) {
 
 const styles = themedStyles(() => StyleSheet.create({
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  srcPill: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, backgroundColor: 'rgba(99,102,241,0.15)' },
+  srcPill: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, backgroundColor: tint(0.15) },
   rangeBar: { flexDirection: 'row', height: 12, borderRadius: radius.full, overflow: 'hidden', backgroundColor: colors.surfaceHigh },
   rangeSeg: { height: '100%' },
   rangeMarker: { position: 'absolute', top: 0, width: 10, height: 10, borderRadius: 5, marginLeft: -5, borderWidth: 2, borderColor: colors.surface },

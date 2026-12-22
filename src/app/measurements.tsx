@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { View, TextInput, StyleSheet, Pressable, ScrollView, Alert } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, Alert } from 'react-native';
+import { TextInput } from '@/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -12,7 +13,7 @@ import { FsText, Card, Button, SectionHeader } from '@/components/ui';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { inchesToCm } from '@/lib/units';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, radius, space, themedStyles, tint } from '@/theme/tokens';
 import type { BodyMeasurement } from '@/types';
 import { todayLocal } from '@/lib/date';
 
@@ -147,7 +148,7 @@ const styles = themedStyles(() => StyleSheet.create({
   tapeBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2],
     paddingVertical: space[3], marginBottom: space[3], borderRadius: radius.md,
-    borderWidth: 1, borderColor: colors.primary, backgroundColor: 'rgba(99,102,241,0.08)',
+    borderWidth: 1, borderColor: colors.primary, backgroundColor: tint(0.08),
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   cell: { width: '31%' },

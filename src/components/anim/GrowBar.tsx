@@ -22,7 +22,7 @@ export function GrowBar({
   const h = useSharedValue(animate ? 0 : height);
   useEffect(() => {
     h.value = animate
-      ? withDelay(index * 55, withTiming(height, { duration: CHART.bar, easing: EASE.outStrong }))
+      ? withDelay(Math.min(index, 8) * 45, withTiming(height, { duration: CHART.bar, easing: EASE.outStrong }))
       : height;
   }, [height, animate, index, h]);
   const aStyle = useAnimatedStyle(() => ({ height: h.value }));

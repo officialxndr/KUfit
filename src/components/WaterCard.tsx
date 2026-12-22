@@ -1,9 +1,11 @@
-import { View, Pressable, StyleSheet } from 'react-native';
-import { Droplet, Plus, Undo2 } from 'lucide-react-native';
+import { View, StyleSheet } from 'react-native';
+import { Plus, Undo2 } from 'lucide-react-native';
 
-import { Card, FsText } from '@/components/ui';
+import { Button, Card, FsText, IconButton } from '@/components/ui';
+import { Text } from '@/components/ui/Text';
+import { Ticks } from '@/components/mono';
 import { UNIT_LABELS, mlToDisplay, FL_OZ_ML } from '@/lib/units';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, space, themedStyles } from '@/theme/tokens';
 import type { UnitSystem } from '@/types';
 
 /** Quick-add increments per unit system (a glass/cup and a bottle), stored in ml. */
@@ -32,57 +34,28 @@ export function WaterCard({
   onUndo: () => void;
 }) {
   const label = UNIT_LABELS[unitSystem].volume;
-  const pct = goalMl > 0 ? Math.min(totalMl / goalMl, 1) : 0;
-  const reached = goalMl > 0 && totalMl >= goalMl;
   return (
-    <Card style={{ marginBottom: space[3] }}>
+    <Card style={{ marginTop: space[3], marginBottom: space[3] }}>
       <View style={styles.head}>
-        <View style={styles.titleRow}>
-          <Droplet color={colors.primary} size={16} />
-          <FsText variant="bodyMedium">Water</FsText>
-        </View>
-        <FsText variant="caption" style={{ color: colors.text, fontVariant: ['tabular-nums'] }}>
-          {mlToDisplay(totalMl, unitSystem)} / {mlToDisplay(goalMl, unitSystem)} {label}
-          {reached ? ' · goal reached' : ''}
+        <FsText variant="cardTitle" style={{ flex: 1 }}>Water</FsText>
+        <FsText variant="body">
+          {mlToDisplay(totalMl, unitSystem)}
+          <Text style={{ color: colors.muted }}>{` of ${mlToDisplay(goalMl, unitSystem)} ${label}`}</Text>
         </FsText>
       </View>
-      <View style={styles.track}>
-        <View style={{ width: `${pct * 100}%`, height: '100%', borderRadius: radius.full, backgroundColor: reached ? colors.success : colors.primary }} />
-      </View>
+      <Ticks value={goalMl > 0 ? totalMl / goalMl : 0} count={20} height={20} />
       <View style={styles.btnRow}>
         {increments(unitSystem).map((inc) => (
-          <Pressable key={inc.label} style={styles.pill} onPress={() => onAdd(inc.ml)}>
-            <Plus color={colors.primary} size={14} strokeWidth={2.6} />
-            <FsText variant="caption" style={{ color: colors.primary, fontWeight: '600' }}>
-              {inc.label} · {mlToDisplay(inc.ml, unitSystem)} {label}
-            </FsText>
-          </Pressable>
+          <Button key={inc.label} small variant="soft" icon={Plus} title={`${inc.label}, ${mlToDisplay(inc.ml, unitSystem)}`} onPress={() => onAdd(inc.ml)} />
         ))}
-        <Pressable
-          style={[styles.undo, totalMl <= 0 && { opacity: 0.4 }]}
-          onPress={onUndo}
-          disabled={totalMl <= 0}
-          hitSlop={6}
-        >
-          <Undo2 color={colors.muted} size={16} />
-        </Pressable>
+        <View style={{ flex: 1 }} />
+        <IconButton icon={Undo2} label="Undo last drink" size={36} onPress={onUndo} disabled={totalMl <= 0} style={totalMl <= 0 && { opacity: 0.4 }} />
       </View>
     </Card>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space[2] },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  track: { height: 8, borderRadius: radius.full, backgroundColor: colors.surfaceHigh, overflow: 'hidden' },
+  head: { flexDirection: 'row', alignItems: 'baseline', marginBottom: space[3] },
   btnRow: { flexDirection: 'row', alignItems: 'center', gap: space[2], marginTop: space[3] },
-  pill: {
-    flexDirection: 'row', alignItems: 'center', gap: 5,
-    paddingVertical: 7, paddingHorizontal: 12, borderRadius: radius.full,
-    backgroundColor: 'rgba(99,102,241,0.12)', borderWidth: 1, borderColor: 'rgba(99,102,241,0.30)',
-  },
-  undo: {
-    marginLeft: 'auto', width: 32, height: 32, borderRadius: radius.full,
-    backgroundColor: colors.surfaceHigh, alignItems: 'center', justifyContent: 'center',
-  },
 }));

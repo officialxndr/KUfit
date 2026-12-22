@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, Pressable, Alert, TextInput } from 'react-native';
+import { View, StyleSheet, Pressable, Alert } from 'react-native';
+import { TextInput } from '@/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -184,7 +185,7 @@ export default function ExerciseDetail() {
             {exercise.instructions.map((step, i) => (
               <View key={i} style={styles.stepRow}>
                 <View style={styles.stepNum}>
-                  <FsText variant="caption" style={{ color: colors.white }}>{i + 1}</FsText>
+                  <FsText variant="caption" style={{ color: colors.onPrimary }}>{i + 1}</FsText>
                 </View>
                 <FsText variant="body" style={{ flex: 1 }}>{step}</FsText>
               </View>

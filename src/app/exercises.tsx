@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { View, TextInput, StyleSheet, Pressable, FlatList, ScrollView, Alert } from 'react-native';
+import { View, StyleSheet, Pressable, FlatList, ScrollView, Alert } from 'react-native';
+import { TextInput } from '@/components/ui/Text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
@@ -171,7 +172,7 @@ export default function ExercisesScreen() {
               </View>
               {isPicking ? (
                 <View style={[styles.checkCircle, idx >= 0 && styles.checkCircleOn]}>
-                  {idx >= 0 && <FsText variant="caption" style={{ color: colors.white, fontWeight: '700' }}>{idx + 1}</FsText>}
+                  {idx >= 0 && <FsText variant="caption" style={{ color: colors.onPrimary, fontWeight: '700' }}>{idx + 1}</FsText>}
                 </View>
               ) : (
                 <ChevronRight color={colors.muted} size={18} />

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { View, TextInput, StyleSheet, ScrollView, Pressable, Alert } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Alert } from 'react-native';
+import { TextInput } from '@/components/ui/Text';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { FsText, Button, Chip } from '@/components/ui';

@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
-import { View, TextInput, StyleSheet, Pressable, Alert } from 'react-native';
+import { View, StyleSheet, Pressable, Alert } from 'react-native';
+import { TextInput } from '@/components/ui/Text';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Search, Users, BookOpen, Plus, Trash2, Pencil, Utensils, Star } from 'lucide-react-native';
 

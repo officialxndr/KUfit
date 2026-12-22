@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { View, TextInput, StyleSheet, Pressable, ActivityIndicator, Keyboard } from 'react-native';
+import { View, StyleSheet, Pressable, ActivityIndicator, Keyboard } from 'react-native';
+import { TextInput } from '@/components/ui/Text';
 import { useRouter } from 'expo-router';
 import { Search, Plus, ScanLine } from 'lucide-react-native';
 
@@ -135,7 +136,7 @@ export function FoodSearch() {
           style={styles.scanBtn}
           hitSlop={6}
         >
-          <ScanLine color={colors.white} size={20} />
+          <ScanLine color={colors.onPrimary} size={20} />
         </Pressable>
       </View>
 
@@ -144,7 +145,7 @@ export function FoodSearch() {
           const active = m.key === meal;
           return (
             <Pressable key={m.key} onPress={() => setMeal(m.key)} style={[styles.mealChip, active && styles.mealChipOn]}>
-              <FsText variant="caption" style={{ color: active ? colors.white : colors.muted, fontWeight: '600' }}>{m.label}</FsText>
+              <FsText variant="caption" style={{ color: active ? colors.onPrimary : colors.muted, fontWeight: '600' }}>{m.label}</FsText>
             </Pressable>
           );
         })}

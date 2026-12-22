@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
+import { Fredoka_300Light } from '@expo-google-fonts/fredoka/300Light';
+import { Fredoka_400Regular } from '@expo-google-fonts/fredoka/400Regular';
+import { Fredoka_500Medium } from '@expo-google-fonts/fredoka/500Medium';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { View, ActivityIndicator, AppState } from 'react-native';
@@ -34,6 +38,8 @@ export { CrashScreen as ErrorBoundary } from '@/components/CrashScreen';
 
 export default function RootLayout() {
   const [ready, setReady] = useState(false);
+  // A font that fails to load must never block the app: fall through to the system font.
+  const [fontsLoaded, fontError] = useFonts({ Fredoka_300Light, Fredoka_400Regular, Fredoka_500Medium });
   // Status-bar content must contrast the theme: light icons on dark themes,
   // dark icons on the light theme (otherwise the clock/icons vanish in light mode).
   const preset = useThemeStore((s) => s.preset);
@@ -103,7 +109,7 @@ export default function RootLayout() {
     return () => sub.remove();
   }, []);
 
-  if (!ready) {
+  if (!ready || (!fontsLoaded && !fontError)) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: 'center' }}>
         <ActivityIndicator color={colors.primary} />

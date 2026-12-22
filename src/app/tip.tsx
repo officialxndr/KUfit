@@ -11,7 +11,7 @@ import { useDonationStore } from '@/stores/donationStore';
 import { openSupport } from '@/lib/support';
 import { useMotion } from '@/lib/useMotion';
 import { haptic } from '@/lib/haptics';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, radius, space, themedStyles, tint } from '@/theme/tokens';
 
 /**
  * "Buy the dev a coffee" — the native StoreKit tip jar (iOS). Reached from the Dashboard
@@ -222,7 +222,7 @@ const styles = themedStyles(() =>
       width: 64,
       height: 64,
       borderRadius: 32,
-      backgroundColor: 'rgba(99,102,241,0.12)',
+      backgroundColor: tint(0.12),
       alignItems: 'center',
       justifyContent: 'center',
       alignSelf: 'center',

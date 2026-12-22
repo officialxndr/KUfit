@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { View, TextInput, Pressable, StyleSheet, Modal, ScrollView } from 'react-native';
+import { View, Pressable, StyleSheet, Modal, ScrollView } from 'react-native';
+import { TextInput } from '@/components/ui/Text';
 import { useFocusEffect, useRouter } from 'expo-router';
 import {
   UtensilsCrossed, HeartPulse, Dumbbell, CalendarRange, Plus, X, ChevronRight, Lock, LockOpen, Check,
@@ -21,7 +22,7 @@ import { syncBodyFatGoalWeight, currentLeanMassKg } from '@/lib/goalWeight';
 import { useSettingsStore, type NutrientGoal, type Profile } from '@/stores/settingsStore';
 import { NUTRIENT_DEFS } from '@/lib/offNutrients';
 import { toDisplay, toKg, formatWeight, UNIT_LABELS } from '@/lib/units';
-import { colors, space, radius, themedStyles } from '@/theme/tokens';
+import { colors, space, radius, themedStyles, tint } from '@/theme/tokens';
 import type { ActivityLevel, GoalMode, GoalPhase, GoalType } from '@/types';
 
 const GOAL_TYPES: { key: GoalType; label: string }[] = [
@@ -503,7 +504,7 @@ function TdeeCard({ currentKg, profile, setProfile }: {
               <Pressable
                 key={r.label}
                 onPress={() => setProfile({ calorieGoal: r.value })}
-                style={[styles.tdeeRow, i > 0 && styles.rowDivider, active && { backgroundColor: 'rgba(99,102,241,0.12)' }]}
+                style={[styles.tdeeRow, i > 0 && styles.rowDivider, active && { backgroundColor: tint(0.12) }]}
               >
                 <FsText variant="body">{r.label}</FsText>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
@@ -573,7 +574,7 @@ function Segmented<T extends string>({ options, value, onSelect }: {
         const active = o.key === value;
         return (
           <Pressable key={o.key} style={[styles.segment, active && styles.segmentActive]} onPress={() => onSelect(o.key)}>
-            <FsText variant="caption" style={{ color: active ? colors.white : colors.muted, fontWeight: '600' }}>{o.label}</FsText>
+            <FsText variant="caption" style={{ color: active ? colors.onPrimary : colors.muted, fontWeight: '600' }}>{o.label}</FsText>
           </Pressable>
         );
       })}

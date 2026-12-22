@@ -10,6 +10,9 @@ import type { SectionKey } from '@/navigation/config';
 interface NavState {
   section: SectionKey;
   subTab: string | null;
+  /** Logging streak in days, shown next to the date on Today. */
+  streak: number;
+  setStreak: (streak: number) => void;
   setSection: (section: SectionKey, subTab?: string | null) => void;
   setSubTab: (subTab: string) => void;
 }
@@ -17,6 +20,8 @@ interface NavState {
 export const useNavStore = create<NavState>((set) => ({
   section: 'dashboard',
   subTab: null,
+  streak: 0,
+  setStreak: (streak) => set({ streak }),
   setSection: (section, subTab = null) => set({ section, subTab }),
   setSubTab: (subTab) => set({ subTab }),
 }));

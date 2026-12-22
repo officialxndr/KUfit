@@ -54,7 +54,7 @@ export function MuscleMap({ counts, target = 12 }: { counts: Record<string, numb
           const on = side === s;
           return (
             <Pressable key={s} style={[styles.toggleBtn, on && styles.toggleOn]} onPress={() => setSide(s)}>
-              <FsText variant="caption" style={{ color: on ? colors.white : colors.muted, fontWeight: '600' }}>
+              <FsText variant="caption" style={{ color: on ? colors.onPrimary : colors.muted, fontWeight: '600' }}>
                 {s === 'front' ? 'Front' : 'Back'}
               </FsText>
             </Pressable>

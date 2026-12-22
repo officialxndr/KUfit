@@ -137,7 +137,7 @@ export function HealthWeight() {
             const active = p.key === period;
             return (
               <Pressable key={p.key} style={[styles.toggleBtn, active && styles.toggleActive]} onPress={() => setPeriod(p.key)}>
-                <FsText variant="caption" style={{ color: active ? colors.white : colors.muted, fontWeight: '600' }}>{p.label}</FsText>
+                <FsText variant="caption" style={{ color: active ? colors.onPrimary : colors.muted, fontWeight: '600' }}>{p.label}</FsText>
               </Pressable>
             );
           })}

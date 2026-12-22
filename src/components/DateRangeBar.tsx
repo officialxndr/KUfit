@@ -50,7 +50,7 @@ export function DateRangeBar({ range }: { range: DateRange }) {
         </Pressable>
         <Pressable onPress={range.goFwd} hitSlop={8} disabled={range.isCurrent} style={[styles.navArrow, range.isCurrent && { opacity: 0.3 }]}><ChevronRight color={colors.muted} size={20} /></Pressable>
         <Pressable onPress={openCustom} hitSlop={6} style={[styles.navArrow, range.periodKey === 'custom' && styles.navArrowOn]} accessibilityLabel="Custom range">
-          <CalendarRange color={range.periodKey === 'custom' ? colors.white : colors.primary} size={18} />
+          <CalendarRange color={range.periodKey === 'custom' ? colors.onPrimary : colors.primary} size={18} />
         </Pressable>
         <Pressable onPress={range.jumpToday} hitSlop={6} disabled={range.isCurrent} style={[styles.navArrow, range.isCurrent && { opacity: 0.35 }]} accessibilityLabel="Jump to today">
           <CalendarClock color={colors.primary} size={18} />

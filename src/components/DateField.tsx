@@ -82,7 +82,7 @@ export function DateField({
         return (
           <Pressable key={mo} style={styles.monthCell} onPress={() => { setViewMonth(new Date(y, i, 1)); setCstep('day'); }}>
             <View style={[styles.monthPill, sel && { backgroundColor: colors.primary }]}>
-              <FsText variant="bodyMedium" style={{ color: sel ? colors.white : colors.text }}>{mo}</FsText>
+              <FsText variant="bodyMedium" style={{ color: sel ? colors.onPrimary : colors.text }}>{mo}</FsText>
             </View>
           </Pressable>
         );
@@ -104,7 +104,7 @@ export function DateField({
           return (
             <Pressable key={ci} style={styles.cell} onPress={() => pick(ci)}>
               <View style={[styles.day, sel && { backgroundColor: colors.primary }, !sel && isToday && styles.todayRing]}>
-                <FsText variant="bodyMedium" style={{ color: sel ? colors.white : colors.text }}>{d}</FsText>
+                <FsText variant="bodyMedium" style={{ color: sel ? colors.onPrimary : colors.text }}>{d}</FsText>
               </View>
             </Pressable>
           );

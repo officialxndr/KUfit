@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { View, TextInput, StyleSheet, Pressable, ScrollView, Alert } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, Alert } from 'react-native';
+import { TextInput } from '@/components/ui/Text';
 import { ChevronLeft, Trash2, Plus, Target } from 'lucide-react-native';
 
 import { FsText, Button, Card, Chip, Badge } from '@/components/ui';
@@ -9,7 +10,7 @@ import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { safeRateWarning, MIN_SAFE_CALORIES } from '@/lib/tdee';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { toKg, formatWeight, UNIT_LABELS } from '@/lib/units';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, radius, space, themedStyles, tint } from '@/theme/tokens';
 import type { GoalPhase, GoalType } from '@/types';
 import { todayLocal } from '@/lib/date';
 
@@ -227,7 +228,7 @@ const styles = themedStyles(() => StyleSheet.create({
     paddingHorizontal: 12, paddingVertical: 10, color: colors.text, fontSize: 14,
   },
   iconWrap: {
-    width: 56, height: 56, borderRadius: radius.lg, backgroundColor: 'rgba(99,102,241,0.12)',
+    width: 56, height: 56, borderRadius: radius.lg, backgroundColor: tint(0.12),
     alignItems: 'center', justifyContent: 'center',
   },
 }));

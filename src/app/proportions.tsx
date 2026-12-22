@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { View, TextInput, StyleSheet, Pressable, Alert, ScrollView } from 'react-native';
+import { View, StyleSheet, Pressable, Alert, ScrollView } from 'react-native';
+import { TextInput } from '@/components/ui/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Sparkles } from 'lucide-react-native';

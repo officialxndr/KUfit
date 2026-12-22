@@ -1,0 +1,105 @@
+import { useState } from 'react';
+import { View, StyleSheet } from 'react-native';
+import Svg, { Path, Circle, Line, Defs, LinearGradient, Stop } from 'react-native-svg';
+
+import { Text } from '@/components/ui/Text';
+import { type } from '@/theme/text';
+import { colors, themedStyles } from '@/theme/tokens';
+
+export interface AreaPoint {
+  /** Position along the axis (any unit, e.g. day number). Defaults to the index. */
+  x?: number;
+  y: number;
+}
+
+/** Smooth path through the points (monotone cubic, so it never overshoots a reading). */
+function smooth(p: [number, number][]): string {
+  const n = p.length;
+  if (n < 2) return '';
+  if (n === 2) return `M${p[0]}L${p[1]}`;
+  const d: number[] = [], m: number[] = [];
+  for (let i = 0; i < n - 1; i++) d[i] = (p[i + 1][1] - p[i][1]) / ((p[i + 1][0] - p[i][0]) || 1);
+  m[0] = d[0]; m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i]);
+  let s = `M${p[0][0]},${p[0][1]}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = (p[i + 1][0] - p[i][0]) / 3;
+    s += `C${p[i][0] + h},${p[i][1] + m[i] * h} ${p[i + 1][0] - h},${p[i + 1][1] - m[i + 1] * h} ${p[i + 1][0]},${p[i + 1][1]}`;
+  }
+  return s;
+}
+
+/**
+ * Filled trend line that measures its own width. Also does the small sparkline (no labels) and the
+ * full-width chart (`goal` line, dashed `projection` to a target, right-hand scale).
+ */
+export function AreaChart({
+  points, faint, height = 150, goal, goalLabel, projection, scale = false, format = (n) => String(Math.round(n)), fill = true, dot = true, strokeWidth = 3,
+}: {
+  points: AreaPoint[];
+  /** Raw readings drawn quietly behind the main line. */
+  faint?: AreaPoint[];
+  height?: number;
+  goal?: number | null;
+  goalLabel?: string;
+  /** Where the trend is heading: a dashed line from the last point. */
+  projection?: { x: number; y: number; label?: string } | null;
+  scale?: boolean;
+  format?: (n: number) => string;
+  fill?: boolean;
+  dot?: boolean;
+  strokeWidth?: number;
+}) {
+  const [w, setW] = useState(0);
+  const pts = points.map((p, i) => ({ x: p.x ?? i, y: p.y }));
+  const bg = faint?.map((p, i) => ({ x: p.x ?? i, y: p.y })) ?? [];
+  const all = [...pts, ...bg, ...(projection ? [projection] : [])];
+  const ys = all.map((p) => p.y).concat(goal != null ? [goal] : []);
+  const lo0 = Math.min(...ys), hi0 = Math.max(...ys), pad = (hi0 - lo0) * 0.14 || Math.max(1, Math.abs(hi0) * 0.02);
+  const lo = lo0 - pad, hi = hi0 + pad;
+  const x0 = Math.min(...all.map((p) => p.x)), x1 = Math.max(...all.map((p) => p.x));
+  const right = scale ? 38 : dot ? 7 : 0;
+  const X = (x: number) => ((x - x0) / ((x1 - x0) || 1)) * (w - right);
+  const Y = (y: number) => height - ((y - lo) / (hi - lo)) * height;
+  const line = smooth(pts.map((p) => [X(p.x), Y(p.y)] as [number, number]));
+  const last = pts[pts.length - 1];
+  const ticks = scale ? [hi0, (hi0 + lo0) / 2, lo0] : [];
+  return (
+    <View style={{ height }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {w > 0 && pts.length >= 2 && (
+        <Svg width={w} height={height}>
+          <Defs>
+            <LinearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={colors.primary} stopOpacity={0.3} />
+              <Stop offset="1" stopColor={colors.primary} stopOpacity={0.05} />
+            </LinearGradient>
+          </Defs>
+          {fill && <Path d={`${line}L${X(last.x)},${height}L${X(pts[0].x)},${height}Z`} fill="url(#fill)" />}
+          {goal != null && <Line x1={0} x2={w - right} y1={Y(goal)} y2={Y(goal)} stroke={colors.muted} strokeDasharray="3 5" strokeWidth={1.2} />}
+          {bg.length > 1 && <Path d={smooth(bg.map((p) => [X(p.x), Y(p.y)] as [number, number]))} stroke={colors.muted} strokeOpacity={0.45} strokeWidth={1.4} fill="none" />}
+          {projection && <Line x1={X(last.x)} y1={Y(last.y)} x2={X(projection.x)} y2={Y(projection.y)} stroke={colors.primary} strokeWidth={2} strokeDasharray="2 6" strokeLinecap="round" />}
+          <Path d={line} stroke={colors.primary} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          {dot && <Circle cx={X(last.x)} cy={Y(last.y)} r={5} fill={colors.primary} />}
+          {projection && <Circle cx={X(projection.x) - 1} cy={Y(projection.y)} r={4.5} fill={colors.bg} stroke={colors.primary} strokeWidth={2} />}
+        </Svg>
+      )}
+      {w > 0 && pts.length < 2 && <Text style={[type.caption, styles.empty]}>Two entries and your trend starts here.</Text>}
+      {ticks.map((t, i) => (
+        <Text key={i} style={[type.nav, styles.tick, { top: Math.min(height - 16, Math.max(0, Y(t) - 8)) }]}>{format(t)}</Text>
+      ))}
+      {goal != null && !!goalLabel && w > 0 && (
+        <Text style={[type.nav, styles.goal, { top: Math.min(height - 16, Math.max(0, Y(goal) - 17)) }]}>{goalLabel}</Text>
+      )}
+      {!!projection?.label && w > 0 && (
+        <Text style={[type.nav, styles.proj, { top: Math.max(0, Math.min(height - 16, Y(projection.y) + (Y(projection.y) > height - 30 ? -24 : 10))), right: right + 12 }]}>{projection.label}</Text>
+      )}
+    </View>
+  );
+}
+
+const styles = themedStyles(() => StyleSheet.create({
+  empty: { position: 'absolute', left: 0, right: 0, top: '42%', textAlign: 'center' },
+  tick: { position: 'absolute', right: 0, color: colors.muted },
+  goal: { position: 'absolute', left: 0, color: colors.muted },
+  proj: { position: 'absolute', color: colors.text, fontWeight: '600' },
+}));

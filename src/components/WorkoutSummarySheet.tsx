@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, Modal, TextInput } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, Modal } from 'react-native';
+import { TextInput } from '@/components/ui/Text';
 import { X, Pencil, Plus } from 'lucide-react-native';
 
 import { FsText, Card, Badge, Button } from '@/components/ui';

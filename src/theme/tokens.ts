@@ -30,36 +30,52 @@ export interface ThemeColors {
   macroFat: string;
   ringTrack: string;
   white: string;
+  /** Readable text/icon color on top of `primary`. */
+  onPrimary: string;
+  /** Meal/stack blocks, loudest to quietest, with the text color that sits on each. */
+  block1: string; onBlock1: string;
+  block2: string; onBlock2: string;
+  block3: string; onBlock3: string;
 }
 
 /** Surface palettes (everything except the accent, which is layered on top). */
-type Surface = Omit<ThemeColors, 'primary' | 'primaryHover' | 'macroProtein'>;
+type Surface = Omit<ThemeColors, 'primary' | 'primaryHover' | 'macroProtein' | 'success' | 'onPrimary'>;
 
 export interface SurfacePreset { key: string; label: string; dark: boolean; surface: Surface; }
 
-const STATUS = { success: '#22c55e', warning: '#f59e0b', danger: '#ef4444', macroCarbs: '#f59e0b', macroFat: '#ec4899', white: '#ffffff' };
+const STATUS = { warning: '#ffc53d', danger: '#ff6b7a', white: '#ffffff' };
+const DARK_BLOCKS = {
+  macroCarbs: '#f6f6f7', macroFat: '#a0a0a8',
+  block1: '#f6f6f7', onBlock1: '#0a0a0b', block2: '#b9b9c0', onBlock2: '#0a0a0b', block3: '#5f5f67', onBlock3: '#f6f6f7',
+};
+const LIGHT_BLOCKS = {
+  macroCarbs: '#101012', macroFat: '#77777f',
+  block1: '#101012', onBlock1: '#ffffff', block2: '#5f5f67', onBlock2: '#ffffff', block3: '#c4c4cb', onBlock3: '#101012',
+};
 
 export const SURFACE_PRESETS: Record<string, SurfacePreset> = {
+  // The default "Mono" look. Keeps the original key so saved choices still resolve.
   charcoal: {
-    key: 'charcoal', label: 'Charcoal', dark: true,
-    surface: { bg: '#0a0a0a', surface: '#141414', surfaceHigh: '#1e1e1e', border: '#2a2a2a', text: '#f9f9f9', muted: '#6b7280', ringTrack: '#2a2a2a', ...STATUS },
+    key: 'charcoal', label: 'Mono', dark: true,
+    surface: { bg: '#0a0a0b', surface: '#161618', surfaceHigh: '#242428', border: '#2a2a2e', text: '#f6f6f7', muted: '#a0a0a8', ringTrack: '#2a2a2e', ...STATUS, ...DARK_BLOCKS },
   },
   slate: {
     key: 'slate', label: 'Slate', dark: true,
-    surface: { bg: '#0b0f14', surface: '#121821', surfaceHigh: '#1b2430', border: '#283340', text: '#f1f5f9', muted: '#7b8794', ringTrack: '#283340', ...STATUS },
+    surface: { bg: '#0b0f14', surface: '#141b24', surfaceHigh: '#1f2935', border: '#283340', text: '#f1f5f9', muted: '#98a4b1', ringTrack: '#283340', ...STATUS, ...DARK_BLOCKS },
   },
   mocha: {
     key: 'mocha', label: 'Mocha', dark: true,
-    surface: { bg: '#0f0b0a', surface: '#1a1413', surfaceHigh: '#251c1a', border: '#34282533', text: '#f7f1ee', muted: '#9a8178', ringTrack: '#342825', ...STATUS },
+    surface: { bg: '#0f0b0a', surface: '#1c1614', surfaceHigh: '#2a211e', border: '#342825', text: '#f7f1ee', muted: '#b39c93', ringTrack: '#342825', ...STATUS, ...DARK_BLOCKS },
   },
   light: {
     key: 'light', label: 'Light', dark: false,
-    surface: { bg: '#f4f4f6', surface: '#ffffff', surfaceHigh: '#eaeaee', border: '#d9d9de', text: '#101012', muted: '#6b7280', ringTrack: '#e4e4e8', ...STATUS },
+    surface: { bg: '#f4f4f6', surface: '#ffffff', surfaceHigh: '#e8e8ed', border: '#dcdce2', text: '#101012', muted: '#64646c', ringTrack: '#e0e0e6', ...STATUS, warning: '#a86400', danger: '#d1293d', ...LIGHT_BLOCKS },
   },
 };
 
 export interface AccentPreset { key: string; label: string; hex: string; hover: string; }
 export const ACCENT_PRESETS: AccentPreset[] = [
+  { key: 'blue', label: 'Blue', hex: '#5b95ff', hover: '#86b1ff' },
   { key: 'indigo', label: 'Indigo', hex: '#6366f1', hover: '#818cf8' },
   { key: 'violet', label: 'Violet', hex: '#8b5cf6', hover: '#a78bfa' },
   { key: 'sky', label: 'Sky', hex: '#0ea5e9', hover: '#38bdf8' },
@@ -69,7 +85,7 @@ export const ACCENT_PRESETS: AccentPreset[] = [
 ];
 
 const DEFAULT_PRESET = 'charcoal';
-const DEFAULT_ACCENT = 'indigo';
+const DEFAULT_ACCENT = 'blue';
 
 // ── hex helpers ───────────────────────────────────────────────────────────────
 function clamp(n: number) { return Math.max(0, Math.min(255, Math.round(n))); }
@@ -79,6 +95,11 @@ function parseHex(hex: string): [number, number, number] {
   return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
 }
 function rgba(hex: string, a: number) { const [r, g, b] = parseHex(hex); return `rgba(${r},${g},${b},${a})`; }
+/** Black or white, whichever reads better on `hex`. */
+function readableOn(hex: string) {
+  const [r, g, b] = parseHex(hex).map((c) => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? '#0a0a0b' : '#ffffff';
+}
 function lighten(hex: string, amt: number) {
   const [r, g, b] = parseHex(hex);
   const toHex = (n: number) => clamp(n).toString(16).padStart(2, '0');
@@ -96,7 +117,8 @@ function resolveAccent(accent: string): { primary: string; primaryHover: string 
 function buildColors(presetKey: string, accent: string): ThemeColors {
   const p = (SURFACE_PRESETS[presetKey] ?? SURFACE_PRESETS[DEFAULT_PRESET]).surface;
   const { primary, primaryHover } = resolveAccent(accent);
-  return { ...p, primary, primaryHover, macroProtein: primary };
+  // One accent does all the talking: "good" is the accent too, not a separate green.
+  return { ...p, primary, primaryHover, macroProtein: primary, success: primary, onPrimary: readableOn(primary) };
 }
 
 // ── persistence (synchronous, so the first paint is already themed) ───────────
@@ -128,11 +150,14 @@ export const tintBg = {
   primary: rgba(colors.primary, 0.1),
 };
 
+/** A wash of the accent at the given strength. Call it inside `themedStyles`/render, never at module level. */
+export const tint = (alpha: number) => rgba(colors.primary, alpha);
+
 export const radius = {
-  sm: 8, // chips, small buttons
-  md: 12, // primary buttons, inputs
-  lg: 16, // cards, sheets
-  xl: 24, // bottom sheets / modal top corners
+  sm: 12, // chips, small tiles
+  md: 16, // inputs, inner tiles
+  lg: 24, // cards, sheets
+  xl: 32, // bottom sheets / modal top corners
   full: 9999, // pills, FAB, badges
 } as const;
 
@@ -142,6 +167,7 @@ export const space = {
   2: 8,
   3: 12,
   4: 16,
+  5: 20,
   6: 24,
   8: 32,
 } as const;
@@ -163,7 +189,7 @@ export const shadow = {
   },
 };
 
-export const PAGE_PADDING = space[4];
+export const PAGE_PADDING = 20;
 
 // ── runtime theming ───────────────────────────────────────────────────────────
 let themeVersion = 0;

@@ -75,7 +75,7 @@ export function SwipeToConfirm({
         style={[styles.thumb, { transform: [{ translateX: x }] }]}
         {...(disabled ? {} : pan.panHandlers)}
       >
-        {done ? <Check color={colors.white} size={22} strokeWidth={3} /> : <ChevronsRight color={colors.white} size={22} />}
+        {done ? <Check color={colors.onPrimary} size={22} strokeWidth={3} /> : <ChevronsRight color={colors.onPrimary} size={22} />}
       </Animated.View>
     </View>
   );

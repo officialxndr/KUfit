@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, TextInput, StyleSheet, Pressable, ScrollView, FlatList, ActivityIndicator, Alert, Keyboard, BackHandler } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, FlatList, ActivityIndicator, Alert, Keyboard, BackHandler } from 'react-native';
+import { TextInput } from '@/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { X, Search, Plus, Minus, Trash2 } from 'lucide-react-native';

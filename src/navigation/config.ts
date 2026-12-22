@@ -1,36 +1,11 @@
 /**
- * Navigation shell config — ported from the FitSelf Design System mock
- * (`FitSelf Design System/ui_kits/app/index.html`).
- *
- * The shell is a two-level nav: a top section switcher (AppHeader) plus a
- * contextual bottom bar (BottomNav). On Dashboard/Settings the bottom bar shows
- * the section LAUNCHER; on Food/Workout/Health it shows that section's sub-tabs.
- * The center "+" FAB opens section-specific quick actions (FAB_ACTIONS).
+ * Navigation shell config. Two levels: the bottom bar (a side rail when unfolded) switches
+ * sections, and the text tabs under the title switch views inside one. The "+" opens quick
+ * actions for the section you are in (FAB_ACTIONS).
  */
 import {
-  LayoutDashboard,
-  UtensilsCrossed,
-  Dumbbell,
-  HeartPulse,
-  Settings,
-  Calendar,
-  Flame,
-  Target,
-  LayoutGrid,
-  Trophy,
-  BarChart2,
-  Activity,
-  Ruler,
-  Search,
-  ScanLine,
-  Repeat,
-  Plus,
-  Utensils,
-  Scale,
-  TrendingUp,
-  Sparkles,
-  Percent,
-  type LucideIcon,
+  House, UtensilsCrossed, Dumbbell, Settings, Flame, LayoutGrid, Activity, Ruler, Search, ScanLine,
+  Repeat, Plus, Sparkles, Percent, type LucideIcon,
 } from 'lucide-react-native';
 
 export type SectionKey = 'dashboard' | 'food' | 'workout' | 'health' | 'settings';
@@ -38,7 +13,6 @@ export type SectionKey = 'dashboard' | 'food' | 'workout' | 'health' | 'settings
 export interface NavItem {
   key: string;
   label: string;
-  icon: LucideIcon;
 }
 
 export interface Section {
@@ -47,51 +21,42 @@ export interface Section {
   icon: LucideIcon;
 }
 
-/** Top-level sections, shown in the AppHeader dropdown. */
+/** Top-level sections. The bottom bar (or side rail) shows the first four; Settings opens from the avatar. */
 export const SECTIONS: Section[] = [
-  { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { key: 'dashboard', label: 'Today', icon: House },
   { key: 'food', label: 'Food', icon: UtensilsCrossed },
-  { key: 'workout', label: 'Workout', icon: Dumbbell },
-  { key: 'health', label: 'Health', icon: HeartPulse },
+  { key: 'workout', label: 'Train', icon: Dumbbell },
+  { key: 'health', label: 'Body', icon: Activity },
   { key: 'settings', label: 'Settings', icon: Settings },
 ];
 
-/**
- * Contextual bottom-nav tabs per section. Sections absent here (dashboard,
- * settings) fall back to the LAUNCHER. The first tab is the section default.
- */
+export const MAIN_SECTIONS = SECTIONS.filter((s) => s.key !== 'settings');
+
+/** Text tabs under the title, per section. The first one is the default. */
 export const SECTION_TABS: Partial<Record<SectionKey, NavItem[]>> = {
   dashboard: [
-    { key: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { key: 'reports', label: 'Reports', icon: BarChart2 },
+    { key: 'overview', label: 'Today' },
+    { key: 'reports', label: 'Stats' },
   ],
   food: [
-    { key: 'today', label: 'Today', icon: Calendar },
-    { key: 'recipes', label: 'Recipes', icon: Utensils },
-    { key: 'search', label: 'Search', icon: Search },
-    { key: 'trends', label: 'Stats', icon: BarChart2 },
+    { key: 'today', label: 'Today' },
+    { key: 'recipes', label: 'Recipes' },
+    { key: 'search', label: 'Search' },
+    { key: 'trends', label: 'Stats' },
   ],
   workout: [
-    { key: 'library', label: 'Library', icon: LayoutGrid },
-    { key: 'history', label: 'History', icon: Trophy },
-    { key: 'exercises', label: 'Exercises', icon: Dumbbell },
-    { key: 'stats', label: 'Stats', icon: BarChart2 },
+    { key: 'library', label: 'Library' },
+    { key: 'history', label: 'History' },
+    { key: 'exercises', label: 'Exercises' },
+    { key: 'stats', label: 'Stats' },
   ],
   health: [
-    { key: 'weight', label: 'Weight', icon: Activity },
-    { key: 'body', label: 'Body', icon: Scale },
-    { key: 'measure', label: 'Measure', icon: Ruler },
-    { key: 'trends', label: 'Stats', icon: BarChart2 },
+    { key: 'weight', label: 'Weight' },
+    { key: 'body', label: 'Body' },
+    { key: 'measure', label: 'Measure' },
+    { key: 'trends', label: 'Stats' },
   ],
 };
-
-/** On dashboard/settings, the bottom bar is a launcher into the other sections. */
-export const LAUNCHER: NavItem[] = [
-  { key: 'food', label: 'Food', icon: UtensilsCrossed },
-  { key: 'workout', label: 'Workout', icon: Dumbbell },
-  { key: 'health', label: 'Health', icon: HeartPulse },
-  { key: 'settings', label: 'Settings', icon: Settings },
-];
 
 export interface FabAction {
   key: string;
@@ -125,12 +90,4 @@ export const FAB_ACTIONS: Partial<Record<SectionKey, FabAction[]>> = {
   ],
 };
 
-/** The bottom-nav tabs to show for a section (its sub-tabs, or the launcher). */
-export function navTabsFor(section: SectionKey): NavItem[] {
-  return SECTION_TABS[section] ?? LAUNCHER;
-}
-
-/** Whether a key names a top-level section (launcher taps switch sections). */
-export function isSectionKey(key: string): key is SectionKey {
-  return SECTIONS.some((s) => s.key === key);
-}
+export const tabsFor = (section: SectionKey): NavItem[] => SECTION_TABS[section] ?? [];

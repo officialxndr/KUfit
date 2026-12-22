@@ -310,7 +310,7 @@ export function MilestoneProgressCard({ compact = false }: { compact?: boolean }
                 style={[styles.toggleBtn, active && styles.toggleActive]}
                 onPress={() => setProfile({ milestoneRateMode: key })}
               >
-                <FsText variant="caption" style={{ color: active ? colors.white : colors.muted, fontWeight: '600' }}>
+                <FsText variant="caption" style={{ color: active ? colors.onPrimary : colors.muted, fontWeight: '600' }}>
                   {lbl}
                 </FsText>
               </Pressable>
@@ -330,7 +330,7 @@ export function MilestoneProgressCard({ compact = false }: { compact?: boolean }
               style={[styles.toggleBtn, active && styles.toggleActive]}
               onPress={() => setProfile({ milestoneInterval: opt })}
             >
-              <FsText variant="caption" style={{ color: active ? colors.white : colors.muted, fontWeight: '600' }}>
+              <FsText variant="caption" style={{ color: active ? colors.onPrimary : colors.muted, fontWeight: '600' }}>
                 {v} {label}
               </FsText>
             </Pressable>

@@ -107,7 +107,7 @@ export function HealthGoals() {
             const active = Math.abs(r - rate) < 0.001;
             return (
               <Pressable key={r} style={[styles.rateBtn, active && styles.rateActive]} onPress={() => applyRate(r)}>
-                <FsText variant="bodyMedium" style={{ color: active ? colors.white : colors.muted }}>{r} {weightLabel}</FsText>
+                <FsText variant="bodyMedium" style={{ color: active ? colors.onPrimary : colors.muted }}>{r} {weightLabel}</FsText>
               </Pressable>
             );
           })}

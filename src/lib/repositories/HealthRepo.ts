@@ -75,6 +75,13 @@ export class HealthRepo {
     ) as any[]).map(mapWeightEntry);
   }
 
+  /** The last `n` weigh-ins in kg, oldest first (for sparklines). */
+  getWeightTrend(n: number): number[] {
+    return (db.getAllSync(
+      `SELECT weightKg FROM weight_entries WHERE deleted = 0 ORDER BY date DESC LIMIT ?`, [n]
+    ) as { weightKg: number }[]).map((r) => r.weightKg).reverse();
+  }
+
   getLatestWeightEntry(): WeightEntry | null {
     const row = db.getFirstSync(
       `SELECT * FROM weight_entries WHERE deleted = 0 ORDER BY date DESC LIMIT 1`

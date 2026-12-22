@@ -134,8 +134,8 @@ export function TapeMeasureView({ onBack, onChanged }: { onBack: () => void; onC
                 onPress={() => setSite(s.key)}
                 style={[styles.chip, done && styles.chipDone, sel && styles.chipOn]}
               >
-                {done && <Check color={sel ? colors.white : colors.success} size={12} strokeWidth={3} />}
-                <FsText variant="caption" style={{ color: sel ? colors.white : done ? colors.success : colors.muted, fontWeight: '600' }}>
+                {done && <Check color={sel ? colors.onPrimary : colors.success} size={12} strokeWidth={3} />}
+                <FsText variant="caption" style={{ color: sel ? colors.onPrimary : done ? colors.success : colors.muted, fontWeight: '600' }}>
                   {s.label}
                 </FsText>
               </Pressable>

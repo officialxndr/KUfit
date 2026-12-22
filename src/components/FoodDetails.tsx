@@ -151,7 +151,7 @@ function NutrientRow({ label, text }: { label: string; text: string }) {
 function ScorePill({ label, color }: { label: string; color: string }) {
   return (
     <View style={[styles.scorePill, { backgroundColor: color }]}>
-      <FsText variant="caption" style={{ color: colors.white, fontWeight: '700' }}>{label}</FsText>
+      <FsText variant="caption" style={{ color: colors.onPrimary, fontWeight: '700' }}>{label}</FsText>
     </View>
   );
 }

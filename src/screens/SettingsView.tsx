@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { View, TextInput, StyleSheet, Pressable, Alert, Switch, Modal, Platform } from 'react-native';
+import { View, StyleSheet, Pressable, Alert, Switch, Modal, Platform } from 'react-native';
+import { TextInput } from '@/components/ui/Text';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 
@@ -732,8 +733,8 @@ export function SettingsView() {
           you can buy me a coffee to support development — totally optional, and it unlocks nothing.
         </FsText>
         <Pressable onPress={openSupportFlow} style={styles.supportBtn}>
-          <Coffee color={colors.white} size={18} />
-          <FsText variant="bodyMedium" style={{ color: colors.white, fontWeight: '600' }}>Buy me a coffee</FsText>
+          <Coffee color={colors.onPrimary} size={18} />
+          <FsText variant="bodyMedium" style={{ color: colors.onPrimary, fontWeight: '600' }}>Buy me a coffee</FsText>
         </Pressable>
       </Card>
 

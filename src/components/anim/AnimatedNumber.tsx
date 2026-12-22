@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Text, TextStyle } from 'react-native';
+import { TextStyle } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { type } from '@/theme/text';
 import { DURATION } from '@/theme/motion';
 import { useMotion } from '@/lib/useMotion';

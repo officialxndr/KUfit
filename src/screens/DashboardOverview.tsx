@@ -1,21 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Pressable, StyleSheet, Alert, Image } from 'react-native';
+import { View, Pressable, StyleSheet, Alert } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { UserCircle, Dumbbell, Ruler, AlertTriangle, Flame } from 'lucide-react-native';
-import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import { AlertTriangle, ChevronRight, Droplet, Plus } from 'lucide-react-native';
 
-import { Card, FsText } from '@/components/ui';
-import { CalorieMacroCard } from '@/components/CalorieMacroCard';
+import { Button, Card, FsText, IconButton, Row } from '@/components/ui';
+import { Text } from '@/components/ui/Text';
+import { AreaChart, Bars, Blocks, Columns, Hero, LoudPanel, MacroRow, Ticks, type Block } from '@/components/mono';
 import { MilestoneProgressCard } from '@/components/MilestoneProgressCard';
 import { GoalWarning } from '@/components/GoalWarning';
 import { ReminderBanner } from '@/components/ReminderBanner';
 import { DonationBanner } from '@/components/DonationBanner';
-import { AnimatedNumber } from '@/components/anim/AnimatedNumber';
-import { GrowBar } from '@/components/anim/GrowBar';
 import { PressableScale } from '@/components/anim/PressableScale';
 import { Confetti } from '@/components/anim/Confetti';
 import { useMotion } from '@/lib/useMotion';
-import { resolveAvatarUri } from '@/lib/avatar';
 import { foodRepo } from '@/lib/repositories/FoodRepo';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
@@ -28,22 +25,23 @@ import { useActiveCaloriesStore } from '@/stores/activeCaloriesStore';
 import { useNavStore } from '@/stores/navStore';
 import { useSessionStore } from '@/stores/sessionStore';
 import { usePullRefresh } from '@/stores/refreshStore';
-import { formatWeight } from '@/lib/units';
-import { colors, space, radius, themedStyles } from '@/theme/tokens';
-import type { HealthStats, WorkoutSession } from '@/types';
+import { formatWeight, toDisplay, mlToDisplay, UNIT_LABELS, FL_OZ_ML } from '@/lib/units';
+import { waterRepo } from '@/lib/repositories/WaterRepo';
+import { haptic } from '@/lib/haptics';
+import { pickUpNext, type UpNext } from '@/lib/upNext';
+import { useRoutineStore } from '@/stores/routineStore';
+import { type } from '@/theme/text';
+import { colors, space, radius, themedStyles, tint } from '@/theme/tokens';
+import type { FoodLog, HealthStats, MealType, WorkoutSession } from '@/types';
 import { isoLocalDay } from '@/lib/date';
 
 const DAY_MS = 86_400_000;
-const WEEKDAY = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+const WEEKDAY = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const MEALS: { key: MealType; label: string }[] = [
+  { key: 'BREAKFAST', label: 'Breakfast' }, { key: 'LUNCH', label: 'Lunch' }, { key: 'DINNER', label: 'Dinner' }, { key: 'SNACK', label: 'Snacks' },
+];
 
 const isoDate = isoLocalDay;
-
-function greeting() {
-  const h = new Date().getHours();
-  if (h < 12) return 'Good morning';
-  if (h < 18) return 'Good afternoon';
-  return 'Good evening';
-}
 
 function fmtAge(iso: string): string {
   const days = Math.round((Date.now() - new Date(iso).getTime()) / DAY_MS);
@@ -68,8 +66,11 @@ export function DashboardOverview() {
 
   const [totals, setTotals] = useState({ calories: 0, protein: 0, carbs: 0, fat: 0 });
   const [stats, setStats] = useState<HealthStats | null>(null);
+  const [logs, setLogs] = useState<FoodLog[]>([]);
+  const [waterMl, setWaterMl] = useState(0);
+  const [weights, setWeights] = useState<number[]>([]);
+  const [upNext, setUpNext] = useState<UpNext | null>(null);
   const [week, setWeek] = useState<WeekBar[]>([]);
-  const [streak, setStreak] = useState(0);
   const [recent, setRecent] = useState<WorkoutSession[]>([]);
   const [dueReminder, setDueReminder] = useState<ReminderKey | null>(null);
   const [celebrate, setCelebrate] = useState(false);
@@ -81,6 +82,10 @@ export function DashboardOverview() {
     const dayTotals = foodRepo.getDayTotals(todayIso);
     const sessions = workoutRepo.getSessions(3);
     setTotals(dayTotals);
+    setLogs(foodRepo.getLogs(todayIso));
+    setWaterMl(waterRepo.getWaterTotal(todayIso));
+    setWeights(healthRepo.getWeightTrend(30));
+    setUpNext(pickUpNext());
     setStats(healthRepo.computeStats(profile.goalWeightKg, healthRepo.getActiveGoalPhase()?.endDate ?? profile.goalDate));
     setRecent(sessions);
 
@@ -109,13 +114,7 @@ export function DashboardOverview() {
     }
     setWeek(bars);
 
-    // Streak: consecutive days up to today with any calories logged.
-    let s = 0;
-    for (let i = bars.length - 1; i >= 0; i--) {
-      if (bars[i].calories > 0) s++;
-      else break;
-    }
-    setStreak(s);
+    useNavStore.getState().setStreak(foodRepo.getLoggingStreak(todayIso));
     useActiveCaloriesStore.getState().refresh(profile.activeCalorieSource);
   }, [profile.goalWeightKg, profile.goalDate, profile.activeCalorieSource]);
 
@@ -149,15 +148,32 @@ export function DashboardOverview() {
 
   const targets = resolveTargets(profile);
   const goalStat = goalDateStat(stats, profile.goalDateMode);
-  const avatarUri = useMemo(() => resolveAvatarUri(profile.avatarUri), [profile.avatarUri]);
   const goal = targets.calorieTarget ?? 0;
-  const maxV = Math.max(goal, ...week.map((b) => b.calories), 1) * 1.1;
+  const left = Math.round(goal - totals.calories);
+  const system = profile.unitSystem;
 
-  const dateLabel = new Date().toLocaleDateString(undefined, {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  });
+  // The day as blocks: what each meal took, then the open slot for what is left.
+  const mealCals = (k: MealType) => logs.filter((l) => l.meal === k).reduce((s, l) => s + logCalories(l), 0);
+  const nextMeal = nextMealOf(logs);
+  const blocks: Block[] = [
+    ...MEALS.map((m) => ({ key: m.key as string, label: m.label, value: mealCals(m.key) })),
+    ...(goal > 0 && left > 0
+      ? [{ key: 'ADD', label: MEALS.find((m) => m.key === nextMeal)!.label, value: left, open: true }]
+      : [{ key: 'ADD', label: 'Add food', value: Math.max(totals.calories * 0.25, 1), display: ' ', open: true }]),
+  ];
+  const onBlock = (k: string) => {
+    if (k === 'ADD') router.push({ pathname: '/add-food', params: { meal: nextMeal, date: isoDate(new Date()) } });
+    else setSection('food', 'today');
+  };
+  const cup = system === 'IMPERIAL' ? 8 * FL_OZ_ML : 250;
+  const addWater = () => { waterRepo.addWater(isoDate(new Date()), cup); haptic.tap(); setWaterMl(waterRepo.getWaterTotal(isoDate(new Date()))); };
+  const startNext = () => {
+    if (session.active) { router.push('/session'); return; }
+    if (!upNext) { session.startEmpty(); router.push('/session'); return; }
+    if (upNext.routineId) useRoutineStore.getState().markDone(upNext.routineId, upNext.template.id);
+    session.startFromTemplate(upNext.template.id, upNext.template.name);
+    router.push('/session');
+  };
 
   const weeklyChange = stats?.weeklyChange ?? null;
   const showPace = stats?.dailyCalorieDelta != null && !stats.onTrack && profile.showCoachingNudges;
@@ -180,251 +196,155 @@ export function DashboardOverview() {
     setDueReminder(null);
   };
 
-  return (
+  const food = (
     <>
-      {celebrate && confetti && <Confetti onDone={() => setCelebrate(false)} />}
-      {/* Greeting */}
-      <View style={styles.greetRow}>
-        <View style={styles.greetLeft}>
-          {avatarUri ? (
-            <Image source={{ uri: avatarUri }} style={styles.greetAvatar} />
-          ) : (
-            <UserCircle color={colors.muted} size={44} strokeWidth={1.25} />
-          )}
-          <View>
-            <FsText variant="h1">{greeting()}</FsText>
-            {!!profile.name && (
-              <FsText variant="caption" style={{ marginTop: 2 }}>{profile.name}</FsText>
-            )}
+      {goal > 0 ? (
+        <Hero
+          value={Math.abs(left)}
+          format={(n) => Math.round(n).toLocaleString()}
+          caption={left >= 0 ? 'kcal left' : 'kcal over'}
+          side={[
+            { label: 'Eaten', value: Math.round(totals.calories).toLocaleString() },
+            { label: activeCaloriesForDisplay(profile) > 0 ? 'Goal + burned' : 'Goal', value: Math.round(goal).toLocaleString() },
+          ]}
+        />
+      ) : (
+        <Hero value={totals.calories} format={(n) => Math.round(n).toLocaleString()} caption="kcal eaten today" />
+      )}
+      <Blocks blocks={blocks} onPress={onBlock} />
+      <MacroRow items={[
+        { label: 'Protein', value: totals.protein, target: targets.proteinTarget },
+        { label: 'Carbs', value: totals.carbs, target: targets.carbsTarget },
+        { label: 'Fat', value: totals.fat, target: targets.fatTarget },
+      ]} />
+      {profile.trackWater && (
+        <Card style={styles.water}>
+          <Droplet color={colors.primary} size={18} />
+          <Text style={type.body}>
+            {mlToDisplay(waterMl, system)}
+            <Text style={[type.body, { color: colors.muted }]}>{` of ${mlToDisplay(profile.waterGoalMl, system)} ${UNIT_LABELS[system].volume}`}</Text>
+          </Text>
+          <Ticks value={profile.waterGoalMl > 0 ? waterMl / profile.waterGoalMl : 0} count={10} style={{ flex: 1 }} />
+          <IconButton icon={Plus} label="Add a cup of water" onPress={addWater} size={36} style={{ backgroundColor: colors.surfaceHigh }} />
+        </Card>
+      )}
+    </>
+  );
+
+  const rest = (
+    <>
+      <LoudPanel>
+        <Text style={[type.body, styles.onLoud]}>{session.active ? 'In progress' : upNext ? 'Up next' : 'Ready when you are'}</Text>
+        <Text numberOfLines={2} style={[type.display, styles.onLoud, { marginTop: 2, marginBottom: 10 }]}>
+          {session.active ? session.name || 'Workout' : upNext ? upNext.template.name : 'Train'}
+        </Text>
+        {!session.active && upNext?.lines.map((l) => (
+          <View key={l.name} style={styles.loudRow}>
+            <Text numberOfLines={1} style={[type.body, styles.onLoud, { flex: 1 }]}>{l.name}</Text>
+            <Text style={[type.body, styles.onLoud]}>{l.sets}</Text>
           </View>
-        </View>
-        <FsText variant="caption">{dateLabel}</FsText>
+        ))}
+        {!session.active && !upNext && (
+          <Text style={[type.body, styles.onLoud]}>Start an empty workout, or save a template and it will wait for you here.</Text>
+        )}
+        <Button
+          title={session.active ? 'Continue' : 'Start'}
+          onPress={startNext}
+          style={{ marginTop: 18, backgroundColor: colors.onPrimary }}
+          textColor={colors.primary}
+        />
+      </LoudPanel>
+
+      <View style={styles.pair}>
+        <PressableScale style={{ flex: 1 }} onPress={() => setSection('health', 'weight')}>
+          <Card style={styles.tile}>
+            <FsText variant="caption">Weight</FsText>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={type.h1}>
+              {stats?.current ? toDisplay(stats.current.weightKg, system) : '–'}
+              {weeklyChange != null && Math.abs(weeklyChange) >= 0.05 && (
+                <Text style={[type.caption, { color: colors.primary }]}>{`  ${weeklyChange > 0 ? '+' : '−'}${toDisplay(Math.abs(weeklyChange), system)}`}</Text>
+              )}
+            </Text>
+            <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+              {weights.length > 1
+                ? <AreaChart points={weights.map((y) => ({ y }))} height={48} fill={false} strokeWidth={2.5} />
+                : <FsText variant="caption">Log a weigh-in to start your trend.</FsText>}
+            </View>
+          </Card>
+        </PressableScale>
+        <PressableScale style={{ flex: 1 }} onPress={() => setSection('food', 'trends')}>
+          <Card style={styles.tile}>
+            <FsText variant="caption" style={{ marginBottom: 8 }}>Last 7 days</FsText>
+            <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+              <Bars bars={week.map((b, i) => ({ label: b.label, value: b.calories, highlight: i === week.length - 1 }))} height={62} line={goal} />
+            </View>
+          </Card>
+        </PressableScale>
       </View>
 
-      {/* Reminder nudge (dismissible) */}
-      {dueReminder && (
-        <ReminderBanner reminderKey={dueReminder} onPress={onReminderPress} onDismiss={onReminderDismiss} />
-      )}
-
-      <DonationBanner />
-
-      {/* Calorie + macros */}
-      <PressableScale onPress={() => setSection('food', 'today')}>
-        <Card style={{ marginBottom: space[3] }}>
-          <CalorieMacroCard
-            calories={totals.calories}
-            protein={totals.protein}
-            carbs={totals.carbs}
-            fat={totals.fat}
-            targets={targets}
-            burned={activeCaloriesForDisplay(profile)}
-          />
-          <FsText variant="caption" style={styles.tapHint}>Tap to log food →</FsText>
-        </Card>
-      </PressableScale>
-
-      {/* This week */}
-      <Card style={{ marginBottom: space[3] }}>
-        <View style={styles.cardHead}>
-          <FsText variant="cardTitle">This Week</FsText>
-          {streak > 0 && (
-            <View style={styles.streak}>
-              <FlamePulse />
-              <FsText variant="caption" style={{ color: colors.warning, fontWeight: '600' }}>
-                {streak} day streak
-              </FsText>
-            </View>
-          )}
-        </View>
-        <View style={styles.chart}>
-          {week.map((b, i) => {
-            // Logged days get a clear minimum height so a small day still reads as "logged"
-            // and stands apart from the faint empty-day baseline.
-            const h = b.calories > 0 ? Math.max((b.calories / maxV) * 64, 12) : 4;
-            const hit = goal > 0 && b.calories >= goal * 0.8;
-            return (
-              <View key={i} style={styles.barCol}>
-                <View style={styles.barTrack}>
-                  <GrowBar
-                    index={i}
-                    height={h}
-                    style={{
-                      borderTopLeftRadius: 3,
-                      borderTopRightRadius: 3,
-                      backgroundColor: b.calories > 0 ? colors.primary : colors.surfaceHigh,
-                      opacity: b.calories === 0 ? 1 : hit ? 1 : 0.75,
-                    }}
-                  />
-                </View>
-                <FsText variant="caption" style={{ fontSize: 10 }}>{b.label}</FsText>
-              </View>
-            );
-          })}
-        </View>
-      </Card>
-
-      {/* Weight */}
-      <PressableScale onPress={() => setSection('health', 'weight')}>
-        <Card style={{ marginBottom: space[3] }}>
-          <View style={styles.cardHead}>
-            <View>
-              <FsText variant="caption">Current Weight</FsText>
-              {stats?.current ? (
-                <AnimatedNumber
-                  value={stats.current.weightKg}
-                  format={(n) => formatWeight(n, profile.unitSystem)}
-                  variant="stat"
-                />
-              ) : (
-                <FsText variant="stat">—</FsText>
-              )}
-              {weeklyChange != null && (
-                <FsText
-                  variant="caption"
-                  style={{ color: weeklyChange < 0 ? colors.success : weeklyChange > 0 ? colors.danger : colors.muted, marginTop: 2 }}
-                >
-                  {weeklyChange > 0 ? '+' : ''}
-                  {formatWeight(Math.abs(weeklyChange), profile.unitSystem)} this week
-                </FsText>
-              )}
-            </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              <FsText variant="caption">{goalStat.label}</FsText>
-              <FsText variant="bodyMedium" style={{ marginTop: 2 }}>{goalStat.value}</FsText>
-            </View>
-          </View>
-        </Card>
-      </PressableScale>
-
-      {/* Milestone progress toward goal (tap → Weight tab) */}
       <MilestoneProgressCard compact />
-
       <GoalWarning message={safetyWarning} />
 
-      {/* Pace alert */}
       {pace && (
         <Pressable onPress={() => setSection('health', 'weight')}>
-          <Card outlined style={{ marginBottom: space[3], padding: 0, overflow: 'hidden' }}>
-            <View style={styles.alertHead}>
-              <AlertTriangle color={colors.warning} size={16} />
-              <FsText variant="bodyMedium" style={{ color: colors.warning }}>{pace.title}</FsText>
-              <FsText variant="caption" style={{ marginLeft: 'auto' }}>Pace →</FsText>
+          <Card style={{ marginBottom: space[3] }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], marginBottom: 4 }}>
+              <AlertTriangle color={colors.warning} size={17} />
+              <FsText variant="bodyMedium" style={{ flex: 1 }}>{pace.title}</FsText>
+              <ChevronRight color={colors.muted} size={18} />
             </View>
-            <View style={{ padding: space[4], paddingTop: space[3] }}>
-              <FsText variant="caption">{pace.message}</FsText>
-            </View>
+            <FsText variant="caption">{pace.message}</FsText>
           </Card>
         </Pressable>
       )}
 
-      {/* Recent workouts */}
-      <Card style={{ marginBottom: space[3] }}>
-        <View style={styles.cardHead}>
-          <FsText variant="cardTitle">Recent Workouts</FsText>
-          <Pressable onPress={() => setSection('workout', 'history')} hitSlop={8}>
-            <FsText variant="caption" style={{ color: colors.primary }}>See all →</FsText>
-          </Pressable>
+      {recent.length > 0 && (
+        <View style={{ marginTop: space[2] }}>
+          <View style={styles.listHead}>
+            <FsText variant="cardTitle">Recent workouts</FsText>
+            <Pressable onPress={() => setSection('workout', 'history')} hitSlop={10}>
+              <FsText variant="body" style={{ color: colors.primary }}>See all</FsText>
+            </Pressable>
+          </View>
+          {recent.map((w, i) => <Row key={w.id} first={i === 0} title={w.name} right={<FsText variant="caption">{fmtAge(w.startedAt)}</FsText>} />)}
         </View>
-        {recent.length === 0 ? (
-          <FsText variant="caption">No workouts logged yet.</FsText>
-        ) : (
-          recent.map((w, i) => (
-            <View key={w.id} style={[styles.recentRow, i > 0 && styles.recentDivider]}>
-              <View>
-                <FsText variant="bodyMedium">{w.name}</FsText>
-                <FsText variant="caption">{fmtAge(w.startedAt)}</FsText>
-              </View>
-              <Dumbbell color={colors.muted} size={16} />
-            </View>
-          ))
-        )}
-      </Card>
+      )}
+      {goalStat.value !== '—' && (
+        <Row title={goalStat.label} value={goalStat.value} first={recent.length === 0} onPress={() => setSection('health', 'weight')} />
+      )}
+    </>
+  );
 
-      {/* Quick actions */}
-      <View style={{ flexDirection: 'row', gap: space[3] }}>
-        <PressableScale
-          style={{ flex: 1 }}
-          onPress={() => {
-            session.startEmpty();
-            router.push('/session');
-          }}
-        >
-          <Card style={styles.quick}>
-            <Dumbbell color={colors.primary} size={28} />
-            <FsText variant="bodyMedium">Log Workout</FsText>
-          </Card>
-        </PressableScale>
-        <PressableScale style={{ flex: 1 }} onPress={() => router.push('/measurements')}>
-          <Card style={styles.quick}>
-            <Ruler color={colors.primary} size={28} />
-            <FsText variant="bodyMedium">Measurements</FsText>
-          </Card>
-        </PressableScale>
-      </View>
+  return (
+    <>
+      {celebrate && confetti && <Confetti onDone={() => setCelebrate(false)} />}
+      {dueReminder && (
+        <ReminderBanner reminderKey={dueReminder} onPress={onReminderPress} onDismiss={onReminderDismiss} />
+      )}
+      <Columns left={food} right={rest} />
+      <DonationBanner />
     </>
   );
 }
 
-/** The streak flame, gently pulsing to draw the eye when a streak is alive. */
-function FlamePulse() {
-  const { animate } = useMotion();
-  const s = useSharedValue(1);
-  useEffect(() => {
-    if (animate) {
-      s.value = withRepeat(withSequence(
-        withTiming(1.18, { duration: 700 }),
-        withTiming(1, { duration: 700 }),
-      ), -1, false);
-    } else s.value = 1;
-  }, [animate, s]);
-  const st = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
-  return (
-    <Animated.View style={st}>
-      <Flame color={colors.warning} size={13} />
-    </Animated.View>
-  );
+const logCalories = (l: FoodLog) =>
+  (l.foodItem ? l.foodItem.calories : l.custom ? l.custom.calories : l.recipe?.nutrition?.perServingCalories ?? 0) * l.servingQty;
+
+/** The meal you'd most likely log next: the first empty one that fits the time of day. */
+function nextMealOf(logs: FoodLog[]): MealType {
+  const has = (m: MealType) => logs.some((l) => l.meal === m);
+  const h = new Date().getHours();
+  if (h < 11 && !has('BREAKFAST')) return 'BREAKFAST';
+  if (h < 16 && !has('LUNCH')) return 'LUNCH';
+  if (h >= 16 && !has('DINNER')) return 'DINNER';
+  return 'SNACK';
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  greetRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: space[4],
-  },
-  greetLeft: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  greetAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surfaceHigh },
-  calRow: { flexDirection: 'row', alignItems: 'center', gap: space[6] },
-  tapHint: { textAlign: 'center', marginTop: space[3] },
-  cardHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: space[3],
-  },
-  streak: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  chart: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    height: 80,
-    gap: space[2],
-  },
-  barCol: { flex: 1, alignItems: 'center', gap: 6 },
-  barTrack: { width: '100%', maxWidth: 28, height: 64, justifyContent: 'flex-end' },
-  alertHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[2],
-    paddingHorizontal: space[4],
-    paddingVertical: space[3],
-    backgroundColor: 'rgba(245,158,11,0.10)',
-  },
-  recentRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: space[2],
-  },
-  recentDivider: { borderTopWidth: 1, borderTopColor: colors.border },
-  quick: { alignItems: 'flex-start', gap: space[2] },
+  onLoud: { color: colors.onPrimary },
+  loudRow: { flexDirection: 'row', gap: space[3], paddingVertical: 4 },
+  water: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingLeft: 16, paddingRight: 10, marginBottom: space[3] },
+  pair: { flexDirection: 'row', gap: 10, marginBottom: space[3] },
+  tile: { flex: 1, minHeight: 142, padding: 16 },
+  listHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 },
 }));

@@ -70,7 +70,7 @@ export function ExerciseInfoSheet({ exercise, onClose }: { exercise: Exercise | 
                     <FsText variant="overline" style={{ marginBottom: space[2] }}>Instructions</FsText>
                     {exercise.instructions.map((step, i) => (
                       <View key={i} style={styles.stepRow}>
-                        <View style={styles.stepNum}><FsText variant="caption" style={{ color: colors.white }}>{i + 1}</FsText></View>
+                        <View style={styles.stepNum}><FsText variant="caption" style={{ color: colors.onPrimary }}>{i + 1}</FsText></View>
                         <FsText variant="body" style={{ flex: 1 }}>{step}</FsText>
                       </View>
                     ))}

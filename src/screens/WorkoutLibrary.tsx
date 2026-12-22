@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { View, Pressable, TextInput, StyleSheet, Alert, Modal } from 'react-native';
+import { View, Pressable, StyleSheet, Alert, Modal } from 'react-native';
+import { TextInput } from '@/components/ui/Text';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { ChevronRight, Play, Plus, Repeat, Trash2, ArrowRightCircle, Pencil, Star, Search, Sparkles, Check } from 'lucide-react-native';
 import { formatDistanceToNow } from 'date-fns';
@@ -167,7 +168,7 @@ export function WorkoutLibrary() {
                     >
                       <View style={[styles.orderChip, on && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
                         {on ? (
-                          <FsText variant="caption" style={{ color: colors.white, fontWeight: '700' }}>{pos}</FsText>
+                          <FsText variant="caption" style={{ color: colors.onPrimary, fontWeight: '700' }}>{pos}</FsText>
                         ) : (
                           <Plus color={colors.muted} size={13} />
                         )}
@@ -289,13 +290,13 @@ export function WorkoutLibrary() {
                 onPress={() => setLabelFilter(null)}
                 style={[styles.filterChip, labelFilter === null && styles.filterChipOn]}
               >
-                <FsText variant="caption" style={{ color: labelFilter === null ? colors.white : colors.muted, fontWeight: '600' }}>All</FsText>
+                <FsText variant="caption" style={{ color: labelFilter === null ? colors.onPrimary : colors.muted, fontWeight: '600' }}>All</FsText>
               </Pressable>
               {labels.map((l) => {
                 const on = labelFilter === l;
                 return (
                   <Pressable key={l} onPress={() => setLabelFilter(on ? null : l)} style={[styles.filterChip, on && styles.filterChipOn]}>
-                    <FsText variant="caption" style={{ color: on ? colors.white : colors.muted, fontWeight: '600' }}>{l}</FsText>
+                    <FsText variant="caption" style={{ color: on ? colors.onPrimary : colors.muted, fontWeight: '600' }}>{l}</FsText>
                   </Pressable>
                 );
               })}
@@ -332,7 +333,7 @@ export function WorkoutLibrary() {
                             <View style={styles.variantPills}>
                               {variants.map((v) => (
                                 <Pressable key={v} onPress={() => startTemplate(t, v)} style={[styles.variantPill, v === nextV && styles.variantPillNext]} hitSlop={4}>
-                                  <FsText variant="caption" style={{ color: v === nextV ? colors.white : colors.muted, fontWeight: '700' }}>{v}</FsText>
+                                  <FsText variant="caption" style={{ color: v === nextV ? colors.onPrimary : colors.muted, fontWeight: '700' }}>{v}</FsText>
                                 </Pressable>
                               ))}
                             </View>

@@ -108,7 +108,7 @@ export default function WorkoutSummary() {
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
         <Animated.View style={[styles.content, contentStyle]}>
           <View style={styles.trophyWrap}>
-            <Trophy color={colors.white} size={40} />
+            <Trophy color={colors.onPrimary} size={40} />
           </View>
           <FsText variant="display" style={{ textAlign: 'center' }}>{fromHistory ? 'Workout' : 'Workout Complete'}</FsText>
           <FsText variant="bodyMedium" style={{ textAlign: 'center', color: colors.muted, marginBottom: space[6] }}>

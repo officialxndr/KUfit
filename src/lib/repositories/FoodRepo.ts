@@ -1,5 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import { db } from '@/lib/db';
+import { addDays } from '@/lib/date';
 import type { CustomLog, FoodDetails, FoodItem, FoodLog, MealType, Recipe, RecipeIngredient, SavedMeal, SavedMealItem } from '@/types';
 
 /** Safely parse a stored `detailsJson` blob back into FoodDetails (null on absent/bad data). */
@@ -610,6 +611,17 @@ export class FoodRepo {
       ]
     );
     return localId;
+  }
+
+  /** Days in a row with food logged, ending at `today` (today may still be empty). */
+  getLoggingStreak(today: string): number {
+    const days = new Set((db.getAllSync(
+      `SELECT DISTINCT date FROM food_logs WHERE deleted = 0 AND date <= ? ORDER BY date DESC LIMIT 1000`, [today]
+    ) as { date: string }[]).map((r) => r.date));
+    let day = days.has(today) ? today : addDays(today, -1);
+    let n = 0;
+    while (days.has(day)) { n++; day = addDays(day, -1); }
+    return n;
   }
 
   // ── Daily stats ─────────────────────────────────────────────────────────────

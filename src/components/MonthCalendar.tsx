@@ -75,7 +75,7 @@ export function MonthCalendar({
               <View style={[styles.day, isSelected && { backgroundColor: colors.primary }, !isSelected && isToday && styles.todayRing]}>
                 <FsText
                   variant="bodyMedium"
-                  style={{ color: isSelected ? colors.white : isMarked ? colors.text : colors.muted, opacity: allowAllDays || isMarked || isSelected ? 1 : 0.4 }}
+                  style={{ color: isSelected ? colors.onPrimary : isMarked ? colors.text : colors.muted, opacity: allowAllDays || isMarked || isSelected ? 1 : 0.4 }}
                 >
                   {d}
                 </FsText>

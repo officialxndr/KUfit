@@ -64,8 +64,8 @@ export function WorkoutHistory() {
         overshootRight={false}
         renderRightActions={() => (
           <Pressable style={styles.deleteAction} onPress={() => remove(s)}>
-            <Trash2 color={colors.white} size={18} />
-            <FsText variant="caption" style={{ color: colors.white }}>Delete</FsText>
+            <Trash2 color={colors.onPrimary} size={18} />
+            <FsText variant="caption" style={{ color: colors.onPrimary }}>Delete</FsText>
           </Pressable>
         )}
       >

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  View, TextInput, StyleSheet, Pressable, FlatList, Alert, Keyboard,
-} from 'react-native';
+import { View, StyleSheet, Pressable, FlatList, Alert, Keyboard } from 'react-native';
+import { TextInput } from '@/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';

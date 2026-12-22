@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  View, TextInput, StyleSheet, Pressable, Modal, ScrollView, Dimensions,
-  Platform, Animated, PanResponder, Keyboard,
-} from 'react-native';
+import { View, StyleSheet, Pressable, Modal, ScrollView, Dimensions, Platform, Animated, PanResponder, Keyboard } from 'react-native';
+import { TextInput } from '@/components/ui/Text';
 import { ChevronDown, Star, Scale as ScaleIcon } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -370,7 +368,7 @@ export function FoodQuantitySheet({
                         onPress={() => setWeighing((w) => !w)}
                         accessibilityLabel="Weigh on Bluetooth scale"
                       >
-                        <ScaleIcon color={weighing ? colors.white : colors.primary} size={18} />
+                        <ScaleIcon color={weighing ? colors.onPrimary : colors.primary} size={18} />
                       </Pressable>
                     )}
                   </View>
@@ -411,7 +409,7 @@ export function FoodQuantitySheet({
                       <View style={styles.previewToggle}>
                         {(['food', 'day'] as const).map((m) => (
                           <Pressable key={m} onPress={() => setPreview(m)} style={[styles.previewSeg, preview === m && styles.previewSegOn]}>
-                            <FsText variant="caption" style={{ color: preview === m ? colors.white : colors.muted, fontWeight: '600' }}>
+                            <FsText variant="caption" style={{ color: preview === m ? colors.onPrimary : colors.muted, fontWeight: '600' }}>
                               {m === 'food' ? 'This food' : 'Day total'}
                             </FsText>
                           </Pressable>

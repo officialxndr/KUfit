@@ -11,9 +11,7 @@ import { useRoutineStore, getNextTemplateId } from '@/stores/routineStore';
 import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
 import {
   FAB_ACTIONS,
-  SECTION_TABS,
-  navTabsFor,
-  isSectionKey,
+  tabsFor,
   type SectionKey,
 } from './config';
 import { AppHeader } from './AppHeader';
@@ -43,6 +41,7 @@ import { GoalsEditorModal } from '@/components/GoalsEditor';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { registerMainScroll, emitMainScrollNearEnd } from '@/lib/appScroll';
 import { todayLocal } from '@/lib/date';
+import { useLayout, MAX_CONTENT } from '@/lib/useLayout';
 
 const today = todayLocal;
 
@@ -50,10 +49,9 @@ const today = todayLocal;
 const SECTION_ORDER: SectionKey[] = ['dashboard', 'food', 'workout', 'health', 'settings'];
 
 /**
- * The app's main shell — a two-level nav recreated from the design mock:
- * top section switcher (AppHeader), contextual bottom bar (BottomNav), and a
- * center "+" FAB opening section-specific quick actions. Sub-views are plain
- * content fragments rendered inside a single scroll area.
+ * The app's main shell: section title + text tabs (AppHeader), one scroll area, and the section
+ * bar with the "+" (BottomNav), which becomes a side rail on an unfolded or tablet-size screen.
+ * Sub-views are plain content fragments rendered inside the scroll area.
  */
 export function AppShell() {
   const router = useRouter();
@@ -80,9 +78,12 @@ export function AppShell() {
     setTimeout(() => setRefreshing(false), 500);
   };
 
-  const tabs = navTabsFor(section);
-  const usesSubTabs = !!SECTION_TABS[section];
-  const activeSub = usesSubTabs ? subTab ?? tabs[0].key : section;
+  const { wide } = useLayout();
+  const tabs = tabsFor(section);
+  const activeSub = tabs.length ? subTab ?? tabs[0].key : section;
+  // Where Settings' back arrow returns to.
+  const cameFrom = useRef<SectionKey>('dashboard');
+  if (section !== 'settings') cameFrom.current = section;
   const routines = useRoutineStore((s) => s.routines);
   const defaultRoutineId = useRoutineStore((s) => s.defaultRoutineId);
   const defaultRoutine = routines.find((r) => r.id === defaultRoutineId) ?? routines[0] ?? null;
@@ -96,8 +97,7 @@ export function AppShell() {
     return base;
   }, [section, defaultRoutine]);
   const showFab = !!fabActions && fabActions.length > 0;
-  // Settings is reachable/leavable via the header switcher, so it needs no bottom bar.
-  const showBottomNav = section !== 'settings';
+  const showNav = section !== 'settings' || wide;
 
   // Direction for the screen transition: compare the new section/sub-tab position
   // to the previous one so content slides in from the side you moved toward.
@@ -110,11 +110,6 @@ export function AppShell() {
     orderRef.current = order;
   }
 
-  // Bottom-nav tap: launcher items switch sections; sub-tabs set the sub-tab.
-  const onTab = (key: string) => {
-    if (usesSubTabs) setSubTab(key);
-    else if (isSectionKey(key)) setSection(key);
-  };
 
   const openAddFood = () =>
     router.push({ pathname: '/add-food', params: { meal: 'SNACK', date: today() } });
@@ -173,15 +168,21 @@ export function AppShell() {
     }
   };
 
+  const nav = showNav ? (
+    <BottomNav active={section} onSelect={(k) => setSection(k)} onFab={() => setSheetOpen(true)} showFab={showFab} fabOpen={sheetOpen} rail={wide} />
+  ) : null;
+
   return (
-    <View style={styles.root} key={themeVersion}>
+    <View style={[styles.root, wide && { flexDirection: 'row' }]} key={themeVersion}>
+      {wide && nav}
+      <View style={{ flex: 1 }}>
       <AppHeader
         section={section}
-        onSwitch={(s: SectionKey) => setSection(s)}
+        activeTab={activeSub}
+        onTab={setSubTab}
         onOpenProfile={() => setSection('settings')}
-        rightAction={section === 'dashboard' || section === 'food' || section === 'health' || section === 'workout'
-          ? { icon: Target, onPress: () => setGoalsOpen(true) }
-          : undefined}
+        onBack={() => setSection(cameFrom.current)}
+        rightAction={section !== 'settings' ? { icon: Target, onPress: () => setGoalsOpen(true), label: 'Goals' } : undefined}
       />
 
       <ScrollView
@@ -205,16 +206,8 @@ export function AppShell() {
         </ScreenTransition>
       </ScrollView>
 
-      {showBottomNav && (
-        <BottomNav
-          tabs={tabs}
-          activeKey={activeSub}
-          onTab={onTab}
-          showFab={showFab}
-          onFab={() => setSheetOpen(true)}
-          fabOpen={sheetOpen}
-        />
-      )}
+      </View>
+      {!wide && nav}
 
       <QuickActionsSheet
         visible={sheetOpen}
@@ -263,7 +256,10 @@ const styles = themedStyles(() => StyleSheet.create({
   scroll: { flex: 1 },
   content: {
     paddingHorizontal: PAGE_PADDING,
-    paddingTop: space[4],
+    paddingTop: space[3],
     paddingBottom: space[8] * 2,
+    width: '100%',
+    maxWidth: MAX_CONTENT,
+    alignSelf: 'center',
   },
 }));
