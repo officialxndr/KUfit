@@ -5,7 +5,7 @@ pre-submission checklist, marketing, store-listing copy, what analytics the stor
 you, and the donation setup. See also **[PRIVACY.md](./PRIVACY.md)**.
 
 > Positioning in one line: **a free, private, no-account, no-subscription fitness
-> tracker — your data never leaves your phone.** That's the whole pitch; lead with it
+> tracker — what you log stays on your phone.** That's the whole pitch; lead with it
 > everywhere.
 
 ---
@@ -47,9 +47,19 @@ you, and the donation setup. See also **[PRIVACY.md](./PRIVACY.md)**.
 - **HealthKit** gets extra scrutiny — needs the usage strings (present) + a hosted
   **privacy policy URL** (use `PRIVACY.md`). Be ready to say "read-only, on-device, never
   transmitted."
-- **App Privacy questionnaire**: "Data Not Collected" is **not safe yet**. We collect nothing, but Google ML Kit (the
-  label reader) sends Google technical details and an installation number, and Expo's update check sends an installation
-  number. Declare those (diagnostics and identifiers, not linked to the user, no tracking), or remove both first.
+- **App Privacy questionnaire** (App Store Connect → App Privacy). Decided: keep Google ML Kit and declare it. Answer
+  **Yes, we collect data**, then pick these four. For every one: **not linked** to the user, **not used for tracking**.
+
+  | Data type | Purpose | Why |
+  |---|---|---|
+  | Identifiers → Device ID | Analytics, App Functionality | ML Kit and Expo's update check each send an installation number |
+  | Usage Data → Product Interaction | Analytics | ML Kit reports that a scan ran |
+  | Diagnostics → Performance Data | Analytics | ML Kit reports how fast it was |
+  | Diagnostics → Other Diagnostic Data | Analytics | ML Kit reports phone model, versions, errors |
+
+  Leave Health & Fitness, Contact Info, Photos and Location unticked: none of it reaches us or a partner. The same four are
+  in `app.json` (`privacyManifests`); keep both and `PRIVACY.md` in step.
+  Sources: [ML Kit](https://developers.google.com/ml-kit/ios-data-disclosure), [Apple](https://developer.apple.com/app-store/app-privacy-details/).
 - Camera / Bluetooth / Notifications usage strings are present.
 
 ---
@@ -96,7 +106,7 @@ frame everything as "the private, free alternative."
 
 **Promotional text (≤170):**
 > Track food, workouts, weight, and body stats — all on your phone. No account, no ads,
-> no subscription. Your data never leaves your device. Free, forever.
+> no subscription. What you log stays on your phone. Free, forever.
 
 **Description:** (see the full draft in the project notes / earlier listing — privacy-first
 intro, then NUTRITION / WORKOUTS / HEALTH & PROGRESS / REPORTS / PRIVACY BY DESIGN

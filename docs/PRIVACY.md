@@ -15,7 +15,8 @@ phone; the exceptions are listed below.
 
 **Nothing.** We run no analytics. Hale has no advertising, no tracking, and no user
 accounts. We do not collect your name, email, location, device identifiers, or any of
-the health, food, workout, weight, or measurement information you enter.
+the health, food, workout, weight, or measurement information you enter. Two building blocks of
+the app, Google ML Kit and Expo, send a few technical details to their makers. Both are described below.
 
 ## Where your data is stored
 
@@ -37,8 +38,8 @@ Hale works offline. These are the only things that use the network:
   a random number for this installation. It says nothing about you or what you log.
 - **Label reader (Google ML Kit).** Without AI turned on, nutrition labels are read by Google's ML Kit,
   on your phone. The photo and its text are never uploaded. ML Kit may send Google technical details:
-  phone model and system version, app version, how fast it ran, and a random number for this
-  installation. See [Google's ML Kit terms](https://developers.google.com/ml-kit/terms).
+  phone model and system version, app version, image size, that a scan ran, how fast it was, any error,
+  and a random number for this installation. See [Google's ML Kit terms](https://developers.google.com/ml-kit/terms).
 - **AI model download (opt-in).** If you choose a downloadable AI model, the file comes from Hugging Face
   (`huggingface.co`). Nothing you log is sent.
 - **Home server (opt-in, off by default).** If you enter the address of your own Hale Hub server, Hale sends

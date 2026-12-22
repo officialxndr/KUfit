@@ -65,6 +65,8 @@ Removed `android.permission.RECORD_AUDIO` from `app.json` and set `recordAudioAn
 ## Should address
 
 ### 4. Health-data App Privacy "nutrition label"
+_Dec 22, 2026: "collects nothing" below is out of date. Use the answers in [LAUNCH.md](./LAUNCH.md)._
+
 The code collects nothing and usage strings are good, but App Store Connect still requires filling out the **App Privacy** questionnaire — explicitly declare Health & Fitness data as "not collected" / "stays on device." Apple also requires that HealthKit data not be used for advertising or shared with third parties, and that a privacy policy exists. Both are satisfied, but the policy URL must be reachable from App Store Connect — host `docs/PRIVACY.md` publicly and put that URL in the listing.
 
 ### 5. Add a brief health disclaimer — ✅ ADDED (onboarding)

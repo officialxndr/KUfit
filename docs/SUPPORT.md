@@ -38,5 +38,5 @@ No. Hale has no accounts, no ads, and no tracking.
 
 ## Privacy
 
-Hale collects nothing and never transmits your personal data. Full details:
+What you log stays on your phone, and we never see it. Full details:
 [Privacy Policy](https://github.com/officialxndr/KUfit/blob/main/docs/PRIVACY.md).

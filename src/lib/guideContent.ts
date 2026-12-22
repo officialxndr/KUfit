@@ -396,7 +396,7 @@ export const GUIDE: GuideSection[] = [
       },
       {
         title: 'Private',
-        body: 'Everything stays on this phone. No account and no tracking. Food searches go to Open Food Facts, and photos only leave if you connect your own AI service.',
+        body: 'What you log stays on this phone. No account and no tracking. Food searches go to Open Food Facts, photos only leave if you connect your own AI service, and label scans and update checks send a few technical details.',
         keywords: 'privacy data offline account',
       },
       {

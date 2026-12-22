@@ -33,9 +33,9 @@ import type { ActiveCalorieSource, ActivityLevel, GoalType, Sex, UnitSystem } fr
 const ACTIVITIES: ActivityLevel[] = ['SEDENTARY', 'LIGHT', 'MODERATE', 'ACTIVE', 'VERY_ACTIVE'];
 const PRIVACY_POINTS: [string, string][] = [
   ['No account', 'There’s nothing to sign up for, and nobody else can see your data.'],
-  ['No ads or tracking', 'Nothing is measured or sold.'],
+  ['No ads or tracking', 'What you log is never sold or used for ads.'],
   ['Free', 'No subscription, and nothing locked away.'],
-  ['One thing does go out', 'When you look up a food, its name or barcode goes to Open Food Facts. Nothing about you goes with it.'],
+  ['What does go out', 'Looking up a food sends its name or barcode to Open Food Facts. Label scans and update checks send technical details, like your phone model, but never what you log.'],
 ];
 // The AI step needs something to offer: the iPhone's own model, or a build that can download one.
 const HAS_APPLE = !['missing', 'unsupported'].includes(appleAiStatus().state);
