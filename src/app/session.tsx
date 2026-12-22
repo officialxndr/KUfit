@@ -6,7 +6,7 @@ import Animated, { ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Swipeable, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useRouter } from 'expo-router';
-import { ArrowUp, Check, ChevronDown, Delete, Eye, EyeOff, Flame, Lightbulb, Link2, Link2Off, Minus, Plus, Repeat2, Scale, StickyNote, Timer, Trash2, Weight, X } from 'lucide-react-native';
+import { ArrowUp, Check, ChevronDown, ChevronUp, Delete, Eye, EyeOff, Flame, Lightbulb, Link2, Link2Off, Minus, Plus, Repeat2, Scale, StickyNote, Timer, Trash2, Weight, X } from 'lucide-react-native';
 
 import { FsText, Button, IconButton } from '@/components/ui';
 import { Ticks } from '@/components/mono';
@@ -71,7 +71,7 @@ export default function SessionScreen() {
   const finishing = useRef(false);
   const [focus, setFocus] = useState<Focus | null>(null);
   const [pristine, setPristine] = useState(true);
-  const focusCell = (next: Focus) => { setFocus(next); setPristine(true); };
+  const focusCell = (next: Focus) => { setFocus(next); setPristine(true); setFolded(null); };
   // Rest lives in a shared store (driven by either the phone or the Apple Watch — see
   // src/stores/restStore.ts). Remaining is derived from a wall-clock end time (not a
   // decrementing counter), so it stays correct after the app is backgrounded — JS timers
@@ -87,6 +87,7 @@ export default function SessionScreen() {
   const [customRest, setCustomRest] = useState('');
   const [openEx, setOpenEx] = useState<string | null>(null);
   const [peekEx, setPeekEx] = useState<string | null>(null); // a finished exercise opened again
+  const [folded, setFolded] = useState<string | null>(null); // the exercise you're on, closed by hand
   const [swapEx, setSwapEx] = useState<LocalExercise | null>(null);
   const [infoEx, setInfoEx] = useState<LocalExercise['exercise'] | null>(null);
   const [warmEx, setWarmEx] = useState<LocalExercise | null>(null);
@@ -166,6 +167,14 @@ export default function SessionScreen() {
     return () => { cancelled = true; clearInterval(t); };
   }, [active]);
 
+  // The set that was just logged, while its row celebrates. It keeps its exercise open that long.
+  const [moment, setMoment] = useState<{ exId: string; setId: string; best: string | null } | null>(null);
+  useEffect(() => {
+    if (!moment) return;
+    const t = setTimeout(() => setMoment(null), moment.best ? MOMENT.best : MOMENT.logged);
+    return () => clearTimeout(t);
+  }, [moment]);
+
   const backToWorkout = (subTab: string) => {
     // /session is a fullScreenModal pushed over /(tabs). Set the target sub-tab on the
     // (still-mounted) tabs underneath, then POP the modal to reveal it. Using
@@ -177,6 +186,7 @@ export default function SessionScreen() {
   };
   // Redirect home if the session ends — but not when we're finishing (that routes to the summary).
   useEffect(() => { if (!active && !finishing.current) backToWorkout('library'); }, [active]);
+  // Every hook goes above this line: leaving the workout stops here, and React crashes if it then sees fewer.
   if (!active && !finishing.current) return null;
 
   const wDisp = (kg: number) => Math.round(toDisplay(kg, unit));
@@ -207,13 +217,6 @@ export default function SessionScreen() {
     ]);
   };
 
-  // The set that was just logged, while its row celebrates. It keeps its exercise open that long.
-  const [moment, setMoment] = useState<{ exId: string; setId: string; best: string | null } | null>(null);
-  useEffect(() => {
-    if (!moment) return;
-    const t = setTimeout(() => setMoment(null), moment.best ? MOMENT.best : MOMENT.logged);
-    return () => clearTimeout(t);
-  }, [moment]);
   /** Better than every set before it, in the past and in this workout. A first time isn't a record. */
   const isBest = (ex: LocalExercise, st: LocalSet) => {
     const now = epley1RM(st.weightKg, st.reps);
@@ -244,6 +247,19 @@ export default function SessionScreen() {
   const nowSet = nowEx?.sets.find((s) => s.localId === nowCell!.setLocalId) ?? null;
   const totalSets = exercises.reduce((n, e) => n + e.sets.length, 0);
   const doneSets = exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
+  const nowOpen = !!nowEx && nowEx.localId !== folded;
+  const openExercise = (ex: LocalExercise) => {
+    if (ex.sets.every((s) => s.done)) { setPeekEx(ex.localId); return; }
+    setOpenEx(ex.localId);
+    setPeekEx(null);
+    setFolded(null);
+  };
+  const closeExercise = (ex: LocalExercise) => {
+    if (ex.localId === nowEx?.localId) setFolded(ex.localId);
+    if (peekEx === ex.localId) setPeekEx(null);
+    if (focus?.ex === ex.localId) setFocus(null);
+    if (moment?.exId === ex.localId) setMoment(null);
+  };
   const logNow = () => {
     if (!nowEx || !nowSet) return;
     completeSet(nowEx, nowSet);
@@ -385,7 +401,7 @@ export default function SessionScreen() {
 
   const renderExercise = (ex: LocalExercise, label?: string) => {
     const done = ex.sets.filter((s) => s.done).length;
-    const open = ex.localId === nowEx?.localId || focus?.ex === ex.localId || ex.localId === peekEx || ex.localId === moment?.exId;
+    const open = (nowOpen && ex.localId === nowEx?.localId) || focus?.ex === ex.localId || ex.localId === peekEx || ex.localId === moment?.exId;
     const title = (
       <>
         {!!label && <View style={styles.ssBadge}><Text style={[type.nav, { color: colors.onPrimary, fontWeight: '600' }]}>{label}</Text></View>}
@@ -397,8 +413,9 @@ export default function SessionScreen() {
         <Pressable
           key={ex.localId}
           style={({ pressed }) => [styles.closed, pressed && { opacity: 0.6 }]}
-          onPress={() => (done < ex.sets.length ? setOpenEx(ex.localId) : setPeekEx(ex.localId))}
+          onPress={() => openExercise(ex)}
           accessibilityRole="button"
+          accessibilityState={{ expanded: false }}
         >
           <View style={[styles.ring, done === ex.sets.length && done > 0 && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
             {done === ex.sets.length && done > 0 ? <Check color={colors.onPrimary} size={18} strokeWidth={2.6} /> : <Text style={type.body}>{done || ''}</Text>}
@@ -434,6 +451,9 @@ export default function SessionScreen() {
             { icon: Trash2, label: 'Delete exercise', danger: true, onPress: () => confirmRemoveExercise(ex.localId, ex.exercise.name) },
           ]}
         />
+        <Pressable onPress={() => closeExercise(ex)} hitSlop={8} style={styles.fold} accessibilityRole="button" accessibilityLabel={`Close ${ex.exercise.name}`}>
+          <ChevronUp color={colors.muted} size={20} />
+        </Pressable>
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.metaScroll} contentContainerStyle={styles.metaRow}>
@@ -649,10 +669,10 @@ export default function SessionScreen() {
               <Text style={[type.h1, { flex: 1, color: colors.bg }]}>{mmss(restRemaining)}<Text style={[type.body, { color: colors.bg }]}> rest</Text></Text>
               <Pressable onPress={() => startRest(restExId ?? '', restSetId ?? '', restRemaining + 30)} hitSlop={6} style={styles.restText}><Text style={[type.body, { color: colors.bg }]}>+30s</Text></Pressable>
               <Pressable onPress={skipRest} hitSlop={6} style={styles.restText}><Text style={[type.body, { color: colors.bg }]}>Skip</Text></Pressable>
-              {nowSet && <Button title="Log set" icon={Check} onPress={logNow} disabled={nowSet.reps <= 0} style={{ backgroundColor: colors.bg, height: 50 }} textColor={colors.text} />}
+              {nowSet && nowOpen && <Button title="Log set" icon={Check} onPress={logNow} disabled={nowSet.reps <= 0} style={{ backgroundColor: colors.bg, height: 50 }} textColor={colors.text} />}
             </View>
           ) : (
-            nowEx && nowSet && <Button title={`Log set ${nowSet.setNumber}${nowSet.side ? (nowSet.side === 'L' ? ', left' : ', right') : ''}`} icon={Check} onPress={logNow} disabled={nowSet.reps <= 0} style={[styles.dockInner, { height: 62 }]} />
+            nowEx && nowSet && (!nowOpen ? <Button title={`Back to ${nowEx.exercise.name}`} variant="soft" onPress={() => openExercise(nowEx)} style={[styles.dockInner, { height: 62 }]} /> : <Button title={`Log set ${nowSet.setNumber}${nowSet.side ? (nowSet.side === 'L' ? ', left' : ', right') : ''}`} icon={Check} onPress={logNow} disabled={nowSet.reps <= 0} style={[styles.dockInner, { height: 62 }]} />)
           )}
         </View>
       )}
@@ -889,6 +909,7 @@ const styles = themedStyles(() => StyleSheet.create({
   rest: { flexDirection: 'row', alignItems: 'center', gap: space[2], height: 48, borderRadius: 24, paddingLeft: 18, paddingRight: 8, backgroundColor: colors.surfaceHigh, overflow: 'hidden' },
   restFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: tint(0.35) },
   restBtn: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 18, backgroundColor: colors.surface },
+  fold: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
   exHeader: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: space[2], gap: space[1] },
   supersetWrap: {
     borderLeftWidth: 3, borderLeftColor: colors.primary, paddingLeft: space[3], marginVertical: space[2],
