@@ -3,6 +3,7 @@ import Animated, { LinearTransition } from 'react-native-reanimated';
 import { Plus } from 'lucide-react-native';
 
 import { Text } from '@/components/ui/Text';
+import { useLayout } from '@/lib/useLayout';
 import { useMotion } from '@/lib/useMotion';
 import { type } from '@/theme/text';
 import { colors, radius, space, themedStyles, tint } from '@/theme/tokens';
@@ -24,6 +25,7 @@ export interface Block {
  */
 export function Blocks({ blocks, onPress, height = 66 }: { blocks: Block[]; onPress?: (key: string) => void; height?: number }) {
   const { animate } = useMotion();
+  const { width } = useLayout();
   const shown = blocks.filter((b) => b.value > 0 || b.open);
   const total = shown.reduce((s, b) => s + Math.max(b.value, 0), 0) || 1;
   const shades = [
@@ -42,7 +44,7 @@ export function Blocks({ blocks, onPress, height = 66 }: { blocks: Block[]; onPr
             key={b.key}
             layout={animate ? LinearTransition.duration(260) : undefined}
             style={[
-              { flexGrow: grow, flexBasis: 0, minWidth: Math.min(68, 345 / shown.length - 3), backgroundColor: bg, overflow: 'hidden' },
+              { flexGrow: grow, flexBasis: 0, minWidth: Math.min(68, Math.min(345, width - 24) / shown.length - 3), backgroundColor: bg, overflow: 'hidden' },
               i === 0 && styles.first, i === shown.length - 1 && styles.last, i > 0 && i < shown.length - 1 && { borderRadius: 6 },
             ]}
           >

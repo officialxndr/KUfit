@@ -6,8 +6,9 @@ import { BottomSheet } from '@/components/BottomSheet';
 import { Dropdown } from '@/components/Dropdown';
 import { FsText, IconButton } from '@/components/ui';
 import { MonthCalendar } from '@/components/MonthCalendar';
+import { useLayout } from '@/lib/useLayout';
 import { PERIODS, type DateRange } from '@/lib/useDateRange';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, space, themedStyles } from '@/theme/tokens';
 
 type CalMode = 'jump' | 'start' | 'end';
 const parse = (iso: string) => new Date(`${iso}T00:00:00`);
@@ -33,15 +34,16 @@ export function DateRangeBar({ range }: { range: DateRange }) {
   };
   const calTitle = calMode === 'start' ? 'Select start date' : calMode === 'end' ? 'Select end date' : 'Jump to date';
 
+  const { tiny } = useLayout();
   return (
     <>
-      <View style={styles.navRow}>
+      <View style={[styles.navRow, tiny && { flexWrap: 'wrap' }]}>
         <IconButton icon={ChevronLeft} label="Earlier" size={38} onPress={range.goBack} />
-        <Pressable onPress={openJump} hitSlop={6} style={styles.rangeBtn} accessibilityRole="button" accessibilityLabel={`${range.rangeLabel}. Pick a date`}>
+        <Pressable onPress={openJump} hitSlop={6} style={!tiny && styles.rangeBtn} accessibilityRole="button" accessibilityLabel={`${range.rangeLabel}. Pick a date`}>
           <FsText variant="cardTitle" numberOfLines={1} adjustsFontSizeToFit>{range.rangeLabel}</FsText>
         </Pressable>
         <IconButton icon={ChevronRight} label="Later" size={38} onPress={range.goFwd} disabled={range.isCurrent} />
-        <View style={{ flex: 1 }} />
+        {!tiny && <View style={{ flex: 1 }} />}
         <Dropdown
           big
           active={false}
@@ -73,6 +75,4 @@ export function DateRangeBar({ range }: { range: DateRange }) {
 const styles = themedStyles(() => StyleSheet.create({
   navRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: space[4] },
   rangeBtn: { flexShrink: 1 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: space[4] },
-  calCard: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4] },
 }));
