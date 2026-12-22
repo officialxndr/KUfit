@@ -339,6 +339,8 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
   into the full `exercises` list** (never rebuild from the filtered view — that drops hidden versions).
 - **Workout volume** counts two-arm dumbbell/kettlebell work ×2 via `loadFactor` (`exercise.perSide`,
   default by equipment). 1RM/top-weight stay per-hand. Compute volume from sets × factor, not a stored total.
+- **Who gets the per-arm choice**: `canSplitSides()` in `lib/unilateral.ts` (by name + equipment; custom exercises and
+  ones already split always do). After adding exercises, check theirs reads right.
 - **Per-arm + attachments**: per-arm/lead-side + load counting are **global per-exercise defaults**
   (`exercises.unilateral`/`leadSide`/`perSide`) — set once, reused on every add. A **cable attachment** is
   **per-performance** (`session_exercises.attachment`), and history/PRs/ghosts key on **(exercise +

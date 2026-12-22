@@ -18,6 +18,7 @@ import { type } from '@/theme/text';
 import { KebabMenu } from '@/components/KebabMenu';
 import { AttachmentDropdown } from '@/components/AttachmentDropdown';
 import { PerArmDropdown } from '@/components/PerArmDropdown';
+import { canSplitSides } from '@/lib/unilateral';
 import { useSessionStore } from '@/stores/sessionStore';
 import { useRestStore } from '@/stores/restStore';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -419,11 +420,11 @@ export default function SessionScreen() {
         {done === 0 && <Button small variant="soft" icon={Flame} title="Warm up" onPress={() => setWarmEx(ex)} />}
         {done > 0 && /barbell|smith|bar$/i.test(ex.exercise.equipment ?? '') && <Button small variant="soft" icon={Weight} title="Plates" onPress={() => setWarmEx(ex)} />}
         <Button small variant="soft" icon={Timer} title={mmss(ex.restSeconds || 90)} onPress={() => { setRestEx({ id: ex.localId, seconds: ex.restSeconds || 90 }); setCustomRest(''); }} accessibilityLabel="Rest between sets" />
-        <PerArmDropdown
+        {canSplitSides(ex.exercise) && <PerArmDropdown
           unilateral={ex.exercise.unilateral}
           leadSide={ex.exercise.leadSide}
           onChange={(next) => applyPerArm(ex, next)}
-        />
+        />}
         <AttachmentDropdown
           equipment={ex.exercise.equipment}
           value={ex.attachment ?? null}

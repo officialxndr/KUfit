@@ -14,6 +14,7 @@ import { ModalHeader } from '@/components/ModalHeader';
 import { KebabMenu } from '@/components/KebabMenu';
 import { AttachmentDropdown } from '@/components/AttachmentDropdown';
 import { PerArmDropdown } from '@/components/PerArmDropdown';
+import { canSplitSides } from '@/lib/unilateral';
 import { useTemplateDraftStore, type DraftExercise } from '@/stores/templateDraftStore';
 import { useNavStore } from '@/stores/navStore';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -312,11 +313,11 @@ export default function NewTemplate() {
         <>
           {/* Per-arm + attachment sit above the numeric fields, below the name/muscle label. */}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], marginBottom: space[2] }}>
-            <PerArmDropdown
+            {canSplitSides(d.exercise) && <PerArmDropdown
               unilateral={d.exercise.unilateral}
               leadSide={d.exercise.leadSide}
               onChange={(next) => applyPerArm(d, next)}
-            />
+            />}
             <AttachmentDropdown
               equipment={d.exercise.equipment}
               value={d.attachment ?? null}

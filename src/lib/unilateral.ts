@@ -95,3 +95,34 @@ export function removeSetOrRound(sets: LocalSet[], setLocalId: string, unilatera
     : sets.filter((s) => s.localId !== setLocalId);
   return renumberRounds(remaining);
 }
+
+// Named as one-sided work: always worth a left and a right set.
+const ONE_SIDED = /\b(one|single)[- ](arm|leg|hand)|unilateral|iso-lateral|b-stance|alternat|lunge|split squat|step[- ]up|pistol|shrimp|cossack|curtse?y|airplane|copenhagen|archer|side[- ](lying|plank|bridge|bend|hip)|suitcase|windmill|bent press|turkish|meadows|landmine (press|lateral)|kickback|hip (abduct|adduct)|outer hip|femoral|side crunch|woodchop|pallof|judo|cable (standing lift|twist$)|torso rotation|arm side/i;
+// Both hands or both feet share one load, or the body moves as a whole.
+const TWO_SIDED = /squat|deadlift|good morning|thruster|hip thrust|hip lift|bridge|pull[- ]through|pullover|push[- ]?up|pull[- ]?up|chin-up|\bdips?\b|burpee|jump|jerk|high pull\b|swing|two[- ](arm|leg)|double|\brope\b|(close|wide|narrow|parallel)[- ]grip|v-bar|cable bar|cross-?over|cable cross$|kayak|twin|upright row|face pull|rear pulldown|t[- ]bar|shrug|(machine|lever|kettlebell|cable) bent-over row|hyperextension|back extension|inverse leg curl|farmer|around world|cuban|iron cross|scott press|[wyt]-(press|raise)|jefferson|squeeze|waiter|seesaw|supper|figure 8|rotary/i;
+// Equipment you hold or stand under with both sides at once.
+const SHARED_LOAD = /barbell|ez bar|trap bar|smith|tire|rope|sled|bike|assisted|ab wheel|bodyweight|weighted/i;
+// Two-sided even though the name says "alternating" and the like.
+const NEVER = /two[- ](arm|leg)|double|seesaw|v-up|bear crawl|heel touch|leg kick|lunge with jump|squat jump|mountain climber|leg raise$|planche|to side plank|abduction$|adduction$/i;
+const STRETCH = /stretch/i;
+const WHOLE_STRETCH = /chest|back|spine|\blat\b|abdom|all fours|frog|triple|lying glutes/i;
+
+/**
+ * Does logging a left and a right set make sense for this exercise? Decides whether the choice is
+ * offered. The user's own exercises always get it, and so does anything already set that way, so it
+ * can be turned off again.
+ */
+export function canSplitSides(ex: {
+  name: string; equipment?: string | null; muscleGroup?: string | null; isCustom?: boolean | null; unilateral?: boolean | null;
+}): boolean {
+  if (ex.isCustom || ex.unilateral) return true;
+  const { name } = ex;
+  const equipment = ex.equipment ?? '';
+  if (ex.muscleGroup === 'Cardio') return false;
+  // The abduction machines move both legs; standing or lying ones do one.
+  if (NEVER.test(name) && !(/duction$/i.test(name) && !/machine|band/i.test(equipment))) return false;
+  if (ONE_SIDED.test(name)) return true;
+  if (STRETCH.test(name)) return !WHOLE_STRETCH.test(name);
+  if (/waist|neck/i.test(ex.muscleGroup ?? '')) return false;
+  return !SHARED_LOAD.test(equipment) && !TWO_SIDED.test(name);
+}

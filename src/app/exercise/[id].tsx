@@ -8,6 +8,7 @@ import { MuscleLine, Steps } from '@/components/ExerciseFacts';
 import { LoadDropdown } from '@/components/LoadDropdown';
 import { ModalHeader } from '@/components/ModalHeader';
 import { PerArmDropdown } from '@/components/PerArmDropdown';
+import { canSplitSides } from '@/lib/unilateral';
 import { AreaChart, Columns } from '@/components/mono';
 import { Button, FsText, Row, SectionHeader } from '@/components/ui';
 import { TextInput } from '@/components/ui/Text';
@@ -142,8 +143,8 @@ export default function ExerciseDetail() {
       </View>
       <View>
         <SectionHeader title="How you log it" />
-        <Row first title="One arm at a time" sub="Logs a left and a right set" right={<PerArmDropdown unilateral={exercise.unilateral} leadSide={exercise.leadSide} onChange={applyPerArm} />} />
-        <Row title="Weight counts" sub="Choose per side when you hold one in each hand" right={<LoadDropdown perSide={isPerSide(exercise)} onChange={applyPerSide} />} />
+        {canSplitSides(exercise) && <Row first title="One side at a time" sub="Logs a left and a right set" right={<PerArmDropdown unilateral={exercise.unilateral} leadSide={exercise.leadSide} onChange={applyPerArm} />} />}
+        <Row first={!canSplitSides(exercise)} title="Weight counts" sub="Choose per side when you hold one in each hand" right={<LoadDropdown perSide={isPerSide(exercise)} onChange={applyPerSide} />} />
       </View>
       {/* Only the user's own exercises can be deleted — app-provided ones have no delete. */}
       {exercise.isCustom && <Button variant="soft" icon={Trash2} title="Delete exercise" textColor={colors.danger} onPress={onDelete} />}

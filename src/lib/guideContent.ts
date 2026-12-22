@@ -175,8 +175,8 @@ export const GUIDE: GuideSection[] = [
         keywords: 'search filter machine cable',
       },
       {
-        title: 'One arm at a time',
-        body: 'Set an exercise to one at a time and each set gets a left and a right row. You pick which side goes first.',
+        title: 'One side at a time',
+        body: 'Where it makes sense, like curls and lunges, you can set an exercise to one at a time, and each set gets a left and a right row. You pick which side goes first.',
         keywords: 'unilateral single arm leg side',
       },
       {
