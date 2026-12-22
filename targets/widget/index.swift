@@ -317,6 +317,53 @@ private func caloriesFraction(_ s: HaleSnapshot) -> Double {
     s.calorieTarget > 0 ? min(1, max(0, Double(s.caloriesConsumed) / Double(s.calorieTarget))) : 0
 }
 
+/// What's left to eat, large, with what's been eaten beside it.
+private struct CaloriesPair: View {
+    let s: HaleSnapshot
+    var size: CGFloat
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 10) {
+            BigNumber(number: caloriesNumber(s), caption: s.calorieTarget <= 0 ? "eaten" : (s.caloriesLeft >= 0 ? "left" : "over"),
+                      size: size, t: s.theme)
+                .layoutPriority(1)
+            if s.calorieTarget > 0 {
+                BigNumber(number: grouped(s.caloriesConsumed), caption: "eaten", size: (size * 0.58).rounded(), t: s.theme)
+            }
+        }
+    }
+}
+
+/// The three macros in a narrow space: grams, the name, and a thin bar toward the target.
+private struct MiniMacros: View {
+    let s: HaleSnapshot
+    var body: some View {
+        let t = s.theme
+        return HStack(spacing: 7) {
+            one("Protein", s.proteinConsumed, s.proteinTarget, AnyShapeStyle(accentFade(t, .leading, .trailing)))
+            one("Carbs", s.carbsConsumed, s.carbsTarget, AnyShapeStyle(t.carbs))
+            one("Fat", s.fatConsumed, s.fatTarget, AnyShapeStyle(t.fat))
+        }
+    }
+
+    private func one(_ label: String, _ value: Int, _ target: Int, _ fill: AnyShapeStyle) -> some View {
+        let frac: CGFloat = target > 0 ? min(1, CGFloat(value) / CGFloat(target)) : 0
+        return VStack(alignment: .leading, spacing: 0) {
+            Text("\(value)g").font(strong(12)).foregroundStyle(s.theme.text)
+            Text(label).font(plain(10)).foregroundStyle(s.theme.muted)
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(s.theme.track)
+                    if value > 0 { Capsule().fill(fill).frame(width: max(4, geo.size.width * frac)) }
+                }
+            }
+            .frame(height: 4)
+            .padding(.top, 3)
+        }
+        .lineLimit(1).minimumScaleFactor(0.7)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 /// The day as one bar: a block per meal, as wide as its share, then what is left as an accent wash.
 private struct MealBlocks: View {
     let s: HaleSnapshot
@@ -495,15 +542,10 @@ private struct SmallFood: View {
     var t: WidgetTheme { s.theme }
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            BigNumber(number: caloriesNumber(s), caption: caloriesCaption(s), size: 44, t: t)
+            CaloriesPair(s: s, size: 36)
             Spacer(minLength: 0)
-            MealBlocks(s: s, height: 26)
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text("\(s.proteinConsumed)").font(strong(13)).foregroundStyle(t.accent)
-                Text(s.proteinTarget > 0 ? "of \(s.proteinTarget) g protein" : "g protein")
-                    .font(plain(11)).foregroundStyle(t.muted)
-            }
-            .lineLimit(1).minimumScaleFactor(0.7)
+            MealBlocks(s: s, height: 18)
+            MiniMacros(s: s)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
@@ -514,13 +556,7 @@ private struct MediumFood: View {
     var t: WidgetTheme { s.theme }
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .lastTextBaseline) {
-                BigNumber(number: caloriesNumber(s), caption: caloriesCaption(s), size: 44, t: t)
-                Spacer(minLength: 8)
-                if !s.weightDisplay.isEmpty {
-                    Text(s.weightDisplay).font(plain(12)).foregroundStyle(t.muted).lineLimit(1)
-                }
-            }
+            CaloriesPair(s: s, size: 44)
             Spacer(minLength: 0)
             MealBlocks(s: s, height: 38, labels: true)
             MacroColumns(s: s)
@@ -715,7 +751,6 @@ private struct WeightNumber: View {
 private struct BodySplit: View {
     let s: HaleSnapshot
     var height: CGFloat
-    var labels: Bool = true
     var body: some View {
         let t = s.theme
         let fat = CGFloat(min(80, max(5, s.bodyFatPct)) / 100)
@@ -726,13 +761,13 @@ private struct BodySplit: View {
                 ZStack(alignment: .leading) {
                     lean.fill(t.block1)
                     lean.fill(wash(t, 0, 0.2))
-                    if labels { label(s.leanMassDisplay, t.onBlock1) }
+                    label(s.leanMassDisplay, t.onBlock1)
                 }
                 ZStack(alignment: .leading) {
                     rest.fill(t.accent.opacity(0.26))
-                    if labels { label(s.fatMassDisplay, t.accent) }
+                    label(s.fatMassDisplay, t.accent)
                 }
-                .frame(width: max(labels ? 64 : 8, geo.size.width * fat))
+                .frame(width: max(64, geo.size.width * fat))
             }
         }
         .frame(height: height)
@@ -857,77 +892,99 @@ private func trainShort(_ s: HaleSnapshot) -> (label: String, name: String) {
     return ("Workout", "–")
 }
 
-/// One tile: calories large, then a line each for weight and the next workout.
+/// One tile: calories left and eaten, the macros, then weight with body fat, then the next workout.
 private struct SmallOverview: View {
     let s: HaleSnapshot
     var t: WidgetTheme { s.theme }
     var body: some View {
         let train = trainShort(s)
-        return VStack(alignment: .leading, spacing: 5) {
-            BigNumber(number: caloriesNumber(s), caption: caloriesCaption(s), size: 34, t: t)
-            Spacer(minLength: 0)
-            MealBlocks(s: s, height: 10)
-            line("Weight", s.weightDisplay.isEmpty ? "–" : s.weightDisplay)
-            line(train.label, train.name)
+        return VStack(alignment: .leading, spacing: 0) {
+            CaloriesPair(s: s, size: 30)
+            Spacer(minLength: 3)
+            MealBlocks(s: s, height: 7)
+            Spacer(minLength: 3)
+            HStack(spacing: 0) {
+                macro(s.proteinConsumed, "P")
+                Spacer(minLength: 4)
+                macro(s.carbsConsumed, "C")
+                Spacer(minLength: 4)
+                macro(s.fatConsumed, "F")
+            }
+            Spacer(minLength: 3)
+            line(Text(s.weightDisplay.isEmpty ? "No weight yet" : s.weightDisplay).font(strong(12)).foregroundColor(t.text),
+                 Text(s.bodyFatPct > 0 ? "\(percent(s)) fat" : "").font(strong(12)).foregroundColor(t.text))
+            Spacer(minLength: 3)
+            line(Text(train.label).font(plain(11)).foregroundColor(t.muted),
+                 Text(train.name).font(strong(12)).foregroundColor(t.text))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    private func line(_ label: String, _ value: String) -> some View {
+    private func macro(_ grams: Int, _ letter: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 1) {
+            Text("\(grams)").font(strong(12)).foregroundStyle(t.text)
+            Text(letter).font(plain(11)).foregroundStyle(t.muted)
+        }
+        .lineLimit(1)
+    }
+
+    private func line(_ left: Text, _ right: Text) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(label).font(plain(11)).foregroundStyle(t.muted).fixedSize()
+            left.fixedSize()
             Spacer(minLength: 0)
-            Text(value).font(strong(13)).foregroundStyle(t.text).minimumScaleFactor(0.7)
+            right.minimumScaleFactor(0.7)
         }
         .lineLimit(1)
     }
 }
 
-/// One row: food, body and training side by side with the same room each. Every column is a number or
-/// name, a caption, a bar and one more fact.
+/// "18.4%", or "18%" when it's a whole number.
+private func percent(_ s: HaleSnapshot) -> String {
+    let whole = s.bodyFatPct.rounded()
+    return abs(s.bodyFatPct - whole) < 0.05 ? "\(Int(whole))%" : String(format: "%.1f%%", s.bodyFatPct)
+}
+
+/// One row: food, body and training side by side. Food gets the most room because it says the most.
 private struct MediumOverview: View {
     let s: HaleSnapshot
     var t: WidgetTheme { s.theme }
     var body: some View {
         let weight = splitUnit(s.weightDisplay)
-        return HStack(spacing: 11) {
-            column(caloriesNumber(s), "", caloriesCaption(s),
-                   s.proteinTarget > 0 ? "\(s.proteinConsumed) of \(s.proteinTarget) g protein" : "\(s.proteinConsumed) g protein") {
+        return HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 0) {
+                CaloriesPair(s: s, size: 30)
+                Spacer(minLength: 4)
                 MealBlocks(s: s, height: 14)
+                Spacer(minLength: 4)
+                MiniMacros(s: s)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             divider
-            column(s.weightDisplay.isEmpty ? "–" : weight.number, weight.unit,
-                   s.weightDisplay.isEmpty ? "No weight yet" : (s.weightTrend.isEmpty ? "Weight" : s.weightTrend),
-                   s.bodyFatDisplay.isEmpty ? s.goalWeightDisplay : s.bodyFatDisplay) {
-                if s.bodyFatPct > 0 { BodySplit(s: s, height: 14, labels: false) }
+            VStack(alignment: .leading, spacing: 0) {
+                BigNumber(number: s.weightDisplay.isEmpty ? "–" : weight.number,
+                          caption: s.weightDisplay.isEmpty ? "weight" : weight.unit, size: 26, t: t)
+                Spacer(minLength: 4)
+                BigNumber(number: s.bodyFatPct > 0 ? percent(s) : "–", caption: "body fat", size: 26, t: t)
             }
+            .frame(width: 66, alignment: .topLeading)
+            .frame(maxHeight: .infinity)
             divider
-            column(trainTitle(s), "", s.nextWorkout.isEmpty ? trainCaption(s) : "Up next",
-                   "\(plural(s.workoutsThisWeek, "workout")) this week", size: 21) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(trainTitle(s)).font(big(18)).foregroundStyle(t.text).lineLimit(2).minimumScaleFactor(0.7)
+                Text(s.nextWorkout.isEmpty ? (s.lastWorkout.isEmpty ? "" : s.lastWorkoutAgo) : "Up next")
+                    .font(plain(12)).foregroundStyle(t.muted).lineLimit(1).minimumScaleFactor(0.7)
+                Spacer(minLength: 4)
                 WeekColumns(values: s.volumeSeries, t: t).frame(height: 26)
+                Text("\(s.workoutsThisWeek) this week").font(plain(11)).foregroundStyle(t.text)
+                    .lineLimit(1).minimumScaleFactor(0.7).padding(.top, 5)
             }
+            .frame(width: 74, alignment: .topLeading)
+            .frame(maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var divider: some View { Rectangle().fill(t.track).frame(width: 1) }
-
-    private func column<Bar: View>(_ title: String, _ unit: String, _ caption: String, _ fact: String,
-                                   size: CGFloat = 30, @ViewBuilder bar: () -> Bar) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 2) {
-                Text(title).font(big(size)).foregroundStyle(t.text).minimumScaleFactor(0.55)
-                if !unit.isEmpty { Text(unit).font(plain(11)).foregroundStyle(t.muted) }
-            }
-            .frame(height: 38, alignment: .bottomLeading)
-            Text(caption).font(plain(12)).foregroundStyle(t.muted).minimumScaleFactor(0.7)
-            Spacer(minLength: 4)
-            bar()
-            Text(fact).font(plain(11)).foregroundStyle(t.text).minimumScaleFactor(0.7).padding(.top, 6)
-        }
-        .lineLimit(1)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
 }
 
 private struct LargeOverview: View {
@@ -935,7 +992,7 @@ private struct LargeOverview: View {
     var t: WidgetTheme { s.theme }
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            BigNumber(number: caloriesNumber(s), caption: caloriesCaption(s), size: 54, t: t)
+            CaloriesPair(s: s, size: 54)
             MealBlocks(s: s, height: 40, labels: true)
             MacroColumns(s: s)
             Spacer(minLength: 0)
