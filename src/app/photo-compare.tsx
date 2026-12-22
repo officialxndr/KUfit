@@ -17,7 +17,7 @@ import { allowRotation, lockPortrait } from '@/lib/orientation';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { formatWeight } from '@/lib/units';
 import { longDate, shortDate, parseLocalDay } from '@/lib/date';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { radius, space, themedStyles } from '@/theme/tokens';
 import type { WeightEntry, UnitSystem } from '@/types';
 
 type CompareMode = 'sideBySide' | 'slider';

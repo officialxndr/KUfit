@@ -85,7 +85,7 @@ export function WarmupSheet({ visible, onClose, name, equipment, weight }: {
               {load.perSide.length ? `Each side for ${load.total} ${label}` : `Just the bar, ${bar} ${label}`}
             </FsText>
             <PlateBar perSide={load.perSide} system={system} />
-            {load.short > 0 && <FsText variant="caption" style={{ marginBottom: space[2] }}>{load.short} {label} short of {shown}: no plates that small.</FsText>}
+            {load.short > 0 && <FsText variant="caption" style={{ marginBottom: space[2] }}>{load.short} {load.short === 1 ? label.replace(/s$/, '') : label} short of {shown}: no plates that small.</FsText>}
             <FsText variant="caption" style={{ marginBottom: 6 }}>Bar</FsText>
             <Segmented options={BARS[system].map((b) => ({ key: String(b), label: `${b} ${label}` }))} value={String(bar)} onChange={(k) => setBar(Number(k))} />
           </View>

@@ -18,7 +18,6 @@ import { useNavStore } from '@/stores/navStore';
 import { toDisplay, toKg, formatWeight, UNIT_LABELS } from '@/lib/units';
 import { CHART, EASE } from '@/theme/motion';
 import { colors, radius, space, themedStyles } from '@/theme/tokens';
-import type { UnitSystem } from '@/types';
 import { todayLocal } from '@/lib/date';
 
 const LB_PER_KG = 2.20462;

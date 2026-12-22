@@ -5,7 +5,7 @@
 //   node scripts/gen-accent-icons.mjs
 //
 // Output: assets/icons/accent-<key>.png (1024×1024). Re-run if the logo or accents change.
-// The default "indigo" accent keeps the polished brand icon (assets/images/icon.png), so it's
+// The "indigo" accent keeps the polished brand icon (assets/images/icon.png), so it's
 // intentionally not generated here.
 import { PNG } from 'pngjs';
 import fs from 'node:fs';
@@ -16,8 +16,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FG = path.join(root, 'assets/images/android-icon-foreground.png');
 const OUT_DIR = path.join(root, 'assets/icons');
 
-// Mirror ACCENT_PRESETS in src/theme/tokens.ts (minus indigo = default brand icon).
+// Mirror ACCENT_PRESETS in src/theme/tokens.ts (minus indigo = the brand icon).
 const ACCENTS = {
+  blue: '#5b95ff',
   violet: '#8b5cf6',
   sky: '#0ea5e9',
   emerald: '#10b981',

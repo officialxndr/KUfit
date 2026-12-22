@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { View, Pressable, StyleSheet, Alert } from 'react-native';
 import { BottomSheet } from '@/components/BottomSheet';
-import { Text, TextInput } from '@/components/ui/Text';
+import { TextInput } from '@/components/ui/Text';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { ArrowRightCircle, Check, Pencil, Play, Plus, Search, Star, Trash2 } from 'lucide-react-native';
 import { formatDistanceToNow } from 'date-fns';
@@ -12,7 +12,6 @@ import { KebabMenu, type KebabMenuItem } from '@/components/KebabMenu';
 import { addDays, isoLocalDay, todayLocal } from '@/lib/date';
 import { pickUpNext, type UpNext } from '@/lib/upNext';
 import { usePullRefresh } from '@/stores/refreshStore';
-import { type } from '@/theme/text';
 import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
 import { useSessionStore } from '@/stores/sessionStore';
 import { useTemplateDraftStore } from '@/stores/templateDraftStore';
@@ -55,7 +54,7 @@ export function WorkoutLibrary() {
   };
   const newTemplate = () => {
     useTemplateDraftStore.getState().reset();
-    Alert.alert('New template', 'How do you want to build it?', [
+    Alert.alert('New workout', 'How do you want to build it?', [
       { text: 'Setup wizard', onPress: () => router.push('/template/new?mode=wizard') },
       { text: 'Blank', onPress: () => router.push('/template/new') },
       { text: 'Cancel', style: 'cancel' },
@@ -66,7 +65,7 @@ export function WorkoutLibrary() {
     router.push({ pathname: '/template/new', params: { id: t.id } });
   };
   const confirmDeleteTemplate = (t: WorkoutTemplate) =>
-    Alert.alert('Delete template?', `Remove "${t.name}"? This can't be undone.`, [
+    Alert.alert('Delete workout?', `Remove "${t.name}"? This can't be undone.`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: () => { workoutRepo.deleteTemplate(t.id); refresh(); } },
     ]);
@@ -158,7 +157,7 @@ export function WorkoutLibrary() {
         aside={!session.active && upNext?.template.lastPerformedAt ? `Last done ${formatDistanceToNow(new Date(upNext.template.lastPerformedAt))} ago` : null}
         title={session.active ? session.name || 'Workout' : upNext ? upNext.template.name : 'Just lift'}
         lines={session.active ? undefined : upNext?.lines}
-        note={session.active ? 'Pick up where you left off.' : 'Start empty and add exercises as you go, or pick a ready-made template below.'}
+        note={session.active ? 'Pick up where you left off.' : 'Start empty and add exercises as you go, or pick a ready-made workout below.'}
         action={session.active ? 'Continue' : upNext ? 'Start workout' : 'Start'}
         onStart={startUpNext}
       />
@@ -185,13 +184,13 @@ export function WorkoutLibrary() {
   const plans = (
     <>
       <View style={styles.head}>
-        <FsText variant="h2" style={{ flex: 1 }}>Templates</FsText>
-        <IconButton icon={Plus} label="New template" size={36} onPress={newTemplate} />
+        <FsText variant="h2" style={{ flex: 1 }}>Your workouts</FsText>
+        <IconButton icon={Plus} label="New workout" size={36} onPress={newTemplate} />
       </View>
       {templates.length > 5 && (
         <View style={styles.tplSearch}>
           <Search color={colors.muted} size={16} />
-          <TextInput value={tplQuery} onChangeText={setTplQuery} placeholder="Search templates" placeholderTextColor={colors.muted} style={styles.tplInput} />
+          <TextInput value={tplQuery} onChangeText={setTplQuery} placeholder="Search your workouts" placeholderTextColor={colors.muted} style={styles.tplInput} />
         </View>
       )}
       {labels.length > 1 && (
@@ -201,7 +200,7 @@ export function WorkoutLibrary() {
         </View>
       )}
       {templates.length === 0 && <FsText variant="caption" style={{ marginBottom: space[3] }}>Nothing saved yet. Build your own with +, or add a ready-made one.</FsText>}
-      {templates.length > 0 && filteredTemplates.length === 0 && <FsText variant="caption" style={{ marginBottom: space[3] }}>No templates match.</FsText>}
+      {templates.length > 0 && filteredTemplates.length === 0 && <FsText variant="caption" style={{ marginBottom: space[3] }}>No workouts match.</FsText>}
       {groups.map(([groupLabel, items]) => (
         <View key={groupLabel || '_'} style={{ marginBottom: space[2] }}>
           {groups.length > 1 && <FsText variant="caption" style={{ marginTop: space[2] }}>{groupLabel || 'Other'}</FsText>}
@@ -228,7 +227,7 @@ export function WorkoutLibrary() {
           })}
         </View>
       ))}
-      <Row title="Ready-made templates" sub="Add one, then change what you like" chevron onPress={() => router.push('/preset-templates')} />
+      <Row title="Ready-made workouts" sub="Add one, then change what you like" chevron onPress={() => router.push('/preset-templates')} />
 
       <View style={[styles.head, { marginTop: space[6] }]}>
         <FsText variant="h2" style={{ flex: 1 }}>Routines</FsText>
@@ -289,7 +288,7 @@ export function WorkoutLibrary() {
       )}
 
       {!showCreate && routines.length === 0 && (
-        <FsText variant="caption" style={{ marginBottom: space[4] }}>A routine rotates through your templates, so the next one is always ready to start.</FsText>
+        <FsText variant="caption" style={{ marginBottom: space[4] }}>A routine rotates through your workouts, so the next one is always ready to start.</FsText>
       )}
       {routines.map((r, i) => {
         const nextId = getNextTemplateId(r);
@@ -298,7 +297,7 @@ export function WorkoutLibrary() {
             key={r.id}
             first={i === 0}
             title={r.name}
-            sub={`${defaultRoutineId === r.id ? 'Default. ' : ''}${nextId ? `Next: ${templateName(nextId)}` : 'No templates'}`}
+            sub={`${defaultRoutineId === r.id ? 'Default. ' : ''}${nextId ? `Next: ${templateName(nextId)}` : 'No workouts yet'}`}
             onPress={r.templateIds.length > 1 ? () => setPickNext(r) : undefined}
             right={
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>

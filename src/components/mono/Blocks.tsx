@@ -52,7 +52,7 @@ export function Blocks({ blocks, onPress, height = 66 }: { blocks: Block[]; onPr
               accessibilityRole="button"
               accessibilityLabel={`${b.label}, ${b.display ?? Math.round(b.value)}`}
             >
-              <Text numberOfLines={1} style={[type.cardTitle, { color: fg }]}>{b.display ?? Math.round(b.value)}</Text>
+              <Text numberOfLines={1} style={[type.cardTitle, { color: fg }]}>{b.display ?? Math.round(b.value).toLocaleString()}</Text>
               <Text numberOfLines={1} style={[type.nav, { fontSize: 11.5, color: fg }]}>{b.label}</Text>
               {b.open && <Plus color={fg} size={18} style={styles.plus} />}
             </Pressable>

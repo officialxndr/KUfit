@@ -619,7 +619,7 @@ export default function SessionScreen() {
       {!focus && (nowSet || restRemaining > 0) && (
         <View style={[styles.dock, { paddingBottom: (insets.bottom || space[3]) + 4 }]}>
           {restRemaining > 0 ? (
-            <View style={styles.restPillBar}>
+            <View style={[styles.restPillBar, styles.dockInner]}>
               <View style={[styles.restPillFill, { width: `${restPct}%` }]} />
               <Text style={[type.h1, { flex: 1, color: colors.bg }]}>{mmss(restRemaining)}<Text style={[type.body, { color: colors.bg }]}> rest</Text></Text>
               <Pressable onPress={() => startRest(restExId ?? '', restSetId ?? '', restRemaining + 30)} hitSlop={6} style={styles.restText}><Text style={[type.body, { color: colors.bg }]}>+30s</Text></Pressable>
@@ -627,7 +627,7 @@ export default function SessionScreen() {
               {nowSet && <Button title="Log set" icon={Check} onPress={logNow} disabled={nowSet.reps <= 0} style={{ backgroundColor: colors.bg, height: 50 }} textColor={colors.text} />}
             </View>
           ) : (
-            nowEx && nowSet && <Button title={`Log set ${nowSet.setNumber}${nowSet.side ? (nowSet.side === 'L' ? ', left' : ', right') : ''}`} icon={Check} onPress={logNow} disabled={nowSet.reps <= 0} style={{ height: 62 }} />
+            nowEx && nowSet && <Button title={`Log set ${nowSet.setNumber}${nowSet.side ? (nowSet.side === 'L' ? ', left' : ', right') : ''}`} icon={Check} onPress={logNow} disabled={nowSet.reps <= 0} style={[styles.dockInner, { height: 62 }]} />
           )}
         </View>
       )}
@@ -852,7 +852,8 @@ const styles = themedStyles(() => StyleSheet.create({
   ring: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   openCard: { marginVertical: space[1], padding: 0, backgroundColor: 'transparent' },
   hint: { flexDirection: 'row', alignItems: 'center', gap: space[3], marginBottom: space[3] },
-  dock: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, paddingHorizontal: PAGE_PADDING - 4, paddingTop: space[2], width: '100%', maxWidth: 600, alignSelf: 'center' },
+  dock: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, paddingHorizontal: PAGE_PADDING - 4, paddingTop: space[2], alignItems: 'center' },
+  dockInner: { width: '100%', maxWidth: 600 },
   restPillBar: { flexDirection: 'row', alignItems: 'center', height: 62, borderRadius: 31, paddingLeft: 22, paddingRight: 6, backgroundColor: colors.block2, overflow: 'hidden' },
   restPillFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: colors.text },
   restText: { paddingHorizontal: 10, paddingVertical: 12 },

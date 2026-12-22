@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { View, Pressable, StyleSheet, Alert } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { AlertTriangle, ChevronRight, Droplet, Plus } from 'lucide-react-native';
@@ -31,9 +31,9 @@ import { haptic } from '@/lib/haptics';
 import { pickUpNext, type UpNext } from '@/lib/upNext';
 import { useRoutineStore } from '@/stores/routineStore';
 import { type } from '@/theme/text';
-import { colors, space, radius, themedStyles, tint } from '@/theme/tokens';
+import { colors, space, themedStyles } from '@/theme/tokens';
 import type { FoodLog, HealthStats, MealType, WorkoutSession } from '@/types';
-import { isoLocalDay } from '@/lib/date';
+import { daysAgo, isoLocalDay } from '@/lib/date';
 
 const DAY_MS = 86_400_000;
 const WEEKDAY = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -42,13 +42,6 @@ const MEALS: { key: MealType; label: string }[] = [
 ];
 
 const isoDate = isoLocalDay;
-
-function fmtAge(iso: string): string {
-  const days = Math.round((Date.now() - new Date(iso).getTime()) / DAY_MS);
-  if (days <= 0) return 'Today';
-  if (days === 1) return 'Yesterday';
-  return `${days}d ago`;
-}
 
 interface WeekBar {
   label: string;
@@ -158,7 +151,7 @@ export function DashboardOverview() {
   const blocks: Block[] = [
     ...MEALS.map((m) => ({ key: m.key as string, label: m.label, value: mealCals(m.key) })),
     ...(goal > 0 && left > 0
-      ? [{ key: 'ADD', label: MEALS.find((m) => m.key === nextMeal)!.label, value: left, open: true }]
+      ? [{ key: 'ADD', label: logs.some((l) => l.meal === nextMeal) ? 'Left' : MEALS.find((m) => m.key === nextMeal)!.label, value: left, open: true }]
       : [{ key: 'ADD', label: 'Add food', value: Math.max(totals.calories * 0.25, 1), display: ' ', open: true }]),
   ];
   const onBlock = (k: string) => {
@@ -227,7 +220,7 @@ export function DashboardOverview() {
         label={session.active ? 'In progress' : upNext ? 'Up next' : 'Train'}
         title={session.active ? session.name || 'Workout' : upNext ? upNext.template.name : 'Empty workout'}
         lines={session.active ? undefined : upNext?.lines}
-        note={session.active ? 'Pick up where you left off.' : 'Save a template and it will wait for you here.'}
+        note={session.active ? 'Pick up where you left off.' : 'Save a workout and it will wait for you here.'}
         action={session.active ? 'Continue' : 'Start'}
         onStart={startNext}
       />
@@ -295,7 +288,7 @@ export function DashboardOverview() {
               <FsText variant="body" style={{ color: colors.primary }}>See all</FsText>
             </Pressable>
           </View>
-          {recent.map((w, i) => <Row key={w.id} first={i === 0} title={w.name} right={<FsText variant="caption">{fmtAge(w.startedAt)}</FsText>} />)}
+          {recent.map((w, i) => <Row key={w.id} first={i === 0} title={w.name} right={<FsText variant="caption">{daysAgo(w.startedAt, true)}</FsText>} />)}
         </View>
       )}
       {goalStat.value !== '–' && (

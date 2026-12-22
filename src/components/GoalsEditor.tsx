@@ -21,6 +21,7 @@ import { NUTRIENT_DEFS } from '@/lib/offNutrients';
 import { toDisplay, toKg, formatWeight, UNIT_LABELS } from '@/lib/units';
 import { isoLocalDay, parseLocalDay, shortDate } from '@/lib/date';
 import { colors, space, radius, themedStyles } from '@/theme/tokens';
+import { useLayout } from '@/lib/useLayout';
 import type { ActivityLevel, GoalMode, GoalPhase, GoalType } from '@/types';
 
 export type GoalTab = 'weight' | 'food' | 'training';
@@ -180,6 +181,7 @@ function WeightGoal({ profile, currentKg, phase }: { profile: Profile; currentKg
 }
 
 function FoodGoal({ profile, currentKg, phase }: { profile: Profile; currentKg: number | null; phase: GoalPhase | null }) {
+  const { tiny } = useLayout();
   const setProfile = useSettingsStore((s) => s.setProfile);
   const targets = resolveTargets(profile);
   const cal = profile.calorieGoal ?? targets.calorieTarget ?? 2000;
@@ -218,7 +220,7 @@ function FoodGoal({ profile, currentKg, phase }: { profile: Profile; currentKg: 
           <Row
             key={m.key}
             first={i === 0}
-            left={<View style={[styles.dot, { backgroundColor: m.color }]} />}
+            left={tiny ? undefined : <View style={[styles.dot, { backgroundColor: m.color }]} />}
             title={m.label}
             sub={locked === m.key ? 'Locked' : `${m.pct}%`}
             right={

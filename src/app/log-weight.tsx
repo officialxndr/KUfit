@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { View, StyleSheet, Pressable, Alert, ScrollView } from 'react-native';
+import { View, StyleSheet, Pressable, Alert } from 'react-native';
 import { TextInput } from '@/components/ui/Text';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';

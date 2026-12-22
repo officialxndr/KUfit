@@ -5,10 +5,9 @@ import { TextInput } from '@/components/ui/Text';
 import Animated, { useAnimatedRef, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import Sortable, { type SortableGridRenderItem, type SortableGridDragEndParams } from 'react-native-sortables';
 import { GestureHandlerRootView, GestureDetector, Gesture } from 'react-native-gesture-handler';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { X, Trash2, GripVertical, Link2, Link2Off, Lightbulb, Plus, Tag, Layers } from 'lucide-react-native';
+import { Trash2, GripVertical, Link2, Link2Off, Lightbulb, Plus, Tag, Layers } from 'lucide-react-native';
 
 import { FsText, Button, Card } from '@/components/ui';
 import { ModalHeader } from '@/components/ModalHeader';
@@ -74,7 +73,6 @@ function DropOverlay({ itemKey, armedKey }: { itemKey: string; armedKey: SharedV
 
 export default function NewTemplate() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ id?: string; mode?: string }>();
   const unit = useSettingsStore((s) => s.profile.unitSystem);
   const { editingId, name, label, exercises, variants, activeVariant, setName, setLabel, setVariants, setActiveVariant, setExerciseVariant, removeExercise, setExercises, patch, startSuperset, ungroup, linkExerciseInto, loadTemplate, save } = useTemplateDraftStore();

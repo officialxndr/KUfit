@@ -8,14 +8,21 @@
  * must allow the orientations before the runtime lock can pick between them).
  */
 
+import { Dimensions } from 'react-native';
+
+import { WIDE } from '@/lib/useLayout';
+
 function mod(): any {
   try { return require('expo-screen-orientation'); } catch { return null; }
 }
 
-/** Pin to portrait (the app's default everywhere outside the photo viewer). */
+/** Pin phones to portrait (the default everywhere outside the photo viewer). An unfolded phone or a
+ *  tablet has room either way round, so those rotate freely. */
 export async function lockPortrait(): Promise<void> {
   const m = mod();
   if (!m) return;
+  const { width, height } = Dimensions.get('window');
+  if (Math.min(width, height) >= WIDE) return allowRotation();
   try { await m.lockAsync(m.OrientationLock.PORTRAIT_UP); } catch { /* module absent / call failed */ }
 }
 

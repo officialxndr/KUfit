@@ -2,12 +2,12 @@
   "expo": {
     "name": "Hale",
     "slug": "fitself",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "hale",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#0a0a0a",
+    "backgroundColor": "#0a0a0b",
     "ios": {
       "bundleIdentifier": "com.zanderhalverson.hale",
       "appleTeamId": "356EHZDF23",
@@ -69,7 +69,7 @@
       "package": "com.hale.health",
       "versionCode": 2,
       "adaptiveIcon": {
-        "backgroundColor": "#0a0a0a",
+        "backgroundColor": "#0a0a0b",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -112,7 +112,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0a0a0a",
+          "backgroundColor": "#0a0a0b",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 120
         }
@@ -148,6 +148,14 @@
       [
         "expo-alternate-app-icons",
         [
+          {
+            "name": "Blue",
+            "ios": "./assets/icons/accent-blue.png",
+            "android": {
+              "foregroundImage": "./assets/images/android-icon-foreground.png",
+              "backgroundColor": "#5b95ff"
+            }
+          },
           {
             "name": "Violet",
             "ios": "./assets/icons/accent-violet.png",

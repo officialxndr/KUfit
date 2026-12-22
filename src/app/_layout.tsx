@@ -7,7 +7,7 @@ import { Fredoka_400Regular } from '@expo-google-fonts/fredoka/400Regular';
 import { Fredoka_500Medium } from '@expo-google-fonts/fredoka/500Medium';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { View, ActivityIndicator, AppState } from 'react-native';
+import { View, ActivityIndicator, AppState, useWindowDimensions } from 'react-native';
 
 import { initDb } from '@/lib/db';
 import { seedExercisesIfEmpty } from '@/lib/exerciseSeed';
@@ -21,6 +21,7 @@ import { drainUnfinishedTips } from '@/lib/iap';
 import { recomputeAdaptiveMaintenance } from '@/lib/adaptiveMaintenance';
 import { repairOffFoodItems } from '@/lib/offRepair';
 import { lockPortrait } from '@/lib/orientation';
+import { WIDE } from '@/lib/useLayout';
 import { installPreviewHooks } from '@/lib/previewHooks';
 import { syncNow } from '@/lib/sync';
 import { configureNotifications, syncScheduledNotifications } from '@/lib/reminders';
@@ -45,6 +46,12 @@ export default function RootLayout() {
   const preset = useThemeStore((s) => s.preset);
   const isDarkTheme = SURFACE_PRESETS[preset]?.dark ?? true;
 
+  // Phones stay upright (the photo-compare screen unlocks landscape itself); an unfolded phone or a
+  // tablet may rotate. Runs again when a foldable opens or closes.
+  const { width, height } = useWindowDimensions();
+  const large = Math.min(width, height) >= WIDE;
+  useEffect(() => { lockPortrait(); }, [large]);
+
   useEffect(() => {
     try {
       initDb();
@@ -55,8 +62,6 @@ export default function RootLayout() {
     } catch (e) {
       console.error('startup init failed', e);
     }
-    // Pin the app to portrait by default (the photo-compare screen unlocks landscape itself).
-    lockPortrait();
     // One-time background repair of OFF food items imported before the serving-size fix.
     repairOffFoodItems().catch(() => {});
     // Re-assert the local notification schedule from the persisted reminder settings.

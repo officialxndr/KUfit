@@ -1,5 +1,4 @@
 import { AlertTriangle } from 'lucide-react-native';
-import { View } from 'react-native';
 
 import { Card, FsText } from '@/components/ui';
 import { colors, space } from '@/theme/tokens';

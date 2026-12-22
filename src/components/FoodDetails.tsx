@@ -4,7 +4,7 @@ import { ChevronDown } from 'lucide-react-native';
 
 import { FsText, Badge } from '@/components/ui';
 import {
-  formatNutriment, foodBadges, NUTRIENT_GROUP_ORDER, type NutrientGroup,
+  formatNutriment, foodBadges, NUTRIENT_GROUP_ORDER,
 } from '@/lib/offNutrients';
 import { colors, radius, space, themedStyles } from '@/theme/tokens';
 import type { FoodDetails } from '@/types';

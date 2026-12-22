@@ -61,7 +61,10 @@ export function AreaChart({
   const all = [...pts, ...bg, ...(projection ? [projection] : [])];
   const ys = all.map((p) => p.y).concat(goal != null ? [goal] : []);
   const lo0 = Math.min(...ys), hi0 = Math.max(...ys), pad = (hi0 - lo0) * 0.14 || Math.max(1, Math.abs(hi0) * 0.02);
-  const lo = lo0 - pad, hi = hi0 + pad;
+  // The projection's label goes on the far side of its line, with room kept for it.
+  const falling = !!projection && projection.y <= (points[points.length - 1]?.y ?? projection.y);
+  const room = projection?.label ? (hi0 - lo0) * 0.2 : 0;
+  const lo = lo0 - pad - (falling ? room : 0), hi = hi0 + pad + (falling ? 0 : room);
   const x0 = Math.min(...all.map((p) => p.x)), x1 = Math.max(...all.map((p) => p.x));
   const right = scale ? 38 + bleed * 0.6 : dot ? 7 : 0;
   const X = (x: number) => ((x - x0) / ((x1 - x0) || 1)) * (w - right);
@@ -113,7 +116,7 @@ export function AreaChart({
         <Text style={[type.nav, styles.goal, { left: bleed, top: Math.min(height - 16, Math.max(0, Y(goal) - 17)) }]}>{goalLabel}</Text>
       )}
       {!!projection?.label && w > 0 && (
-        <Text style={[type.nav, styles.proj, { top: Math.max(0, Math.min(height - 16, Y(projection.y) + (Y(projection.y) > height - 30 ? -24 : 10))), right: right + 12 }]}>{projection.label}</Text>
+        <Text style={[type.nav, styles.proj, { top: Math.max(0, Math.min(height - 16, Y(projection.y) + (falling ? 9 : -25))), right: right + 12 }]}>{projection.label}</Text>
       )}
     </View>
   );

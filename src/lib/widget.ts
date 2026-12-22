@@ -10,7 +10,7 @@ import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
 import { useSettingsStore, type Profile } from '@/stores/settingsStore';
 import { useRoutineStore, getNextTemplateId } from '@/stores/routineStore';
 import { colors, getActiveTheme, SURFACE_PRESETS } from '@/theme/tokens';
-import { isoLocalDay, parseLocalDay, todayLocal } from '@/lib/date';
+import { daysAgo, isoLocalDay, parseLocalDay } from '@/lib/date';
 
 /**
  * iOS widget bridge. Three home/lock-screen widgets (Food / Workout / Health) read a small
@@ -138,9 +138,7 @@ function buildWorkout(profile: Profile) {
   let lastWorkoutAgo = '';
   if (last) {
     lastWorkout = last.name;
-    // Calendar days, so a workout late last night is "yesterday", not "today".
-    const days = Math.round((parseLocalDay(todayLocal()).getTime() - parseLocalDay(isoDate(new Date(last.startedAt))).getTime()) / DAY_MS);
-    lastWorkoutAgo = days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
+    lastWorkoutAgo = daysAgo(last.startedAt);
   }
 
   // This week (rolling 7 days): session count + total volume + sets + a per-day volume series.

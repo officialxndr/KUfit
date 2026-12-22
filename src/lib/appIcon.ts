@@ -4,7 +4,7 @@ import { requireOptionalNativeModule } from 'expo-modules-core';
 /**
  * Switches the iOS app icon to match the chosen **accent** (Settings → Appearance). Each preset
  * accent has a pre-generated icon (white logo on the accent background — `scripts/gen-accent-icons.mjs`,
- * registered as an alternate icon by the `expo-alternate-app-icons` config plugin). The default
+ * registered as an alternate icon by the `expo-alternate-app-icons` config plugin). The
  * "indigo" accent and any custom hex keep the polished brand icon (`null`).
  *
  * Switching goes through our own native module (`HaleLiveActivity.setAppIcon`), which uses the private
@@ -18,6 +18,7 @@ const Native = requireOptionalNativeModule<{
 
 // Preset accent key → alternate icon name (PascalCase, matching the app.json plugin config).
 const ACCENT_ICON: Record<string, string> = {
+  blue: 'Blue',
   violet: 'Violet',
   sky: 'Sky',
   emerald: 'Emerald',

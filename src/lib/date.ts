@@ -27,6 +27,13 @@ export function isoLocalDay(d: Date): string {
   return d.toLocaleDateString('en-CA');
 }
 
+/** How long ago a stored timestamp was, in calendar days: "today", "yesterday", "3 days ago". */
+export function daysAgo(iso: string, capital = false): string {
+  const days = Math.round((parseLocalDay(todayLocal()).getTime() - parseLocalDay(isoLocalDay(new Date(iso))).getTime()) / 86_400_000);
+  const text = days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
+  return capital ? text[0].toUpperCase() + text.slice(1) : text;
+}
+
 /** Add `n` days to a `YYYY-MM-DD` string, staying on local calendar days. */
 export function addDays(d: string, n: number): string {
   const dt = parseLocalDay(d);

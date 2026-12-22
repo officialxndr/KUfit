@@ -9,7 +9,7 @@ import { useSettingsStore } from '@/stores/settingsStore';
 import { useNavStore } from '@/stores/navStore';
 import { resolveAvatarUri } from '@/lib/avatar';
 import { haptic } from '@/lib/haptics';
-import { MAX_CONTENT } from '@/lib/useLayout';
+import { MAX_CONTENT, useLayout } from '@/lib/useLayout';
 import { type } from '@/theme/text';
 import { colors, radius, PAGE_PADDING, themedStyles } from '@/theme/tokens';
 import { SECTIONS, tabsFor, type SectionKey } from './config';
@@ -29,6 +29,7 @@ export function AppHeader({
   rightAction?: { icon: LucideIcon; onPress: () => void; label: string };
 }) {
   const insets = useSafeAreaInsets();
+  const { tiny } = useLayout();
   const storedAvatar = useSettingsStore((s) => s.profile.avatarUri);
   const avatarUri = useMemo(() => resolveAvatarUri(storedAvatar), [storedAvatar]);
   const streak = useNavStore((s) => s.streak);
@@ -49,7 +50,7 @@ export function AppHeader({
         {section === 'dashboard' && streak > 1 && (
           <View style={styles.pill} accessibilityLabel={`${streak} day streak`}>
             <Flame color={colors.text} size={15} />
-            <Text style={[type.caption, { color: colors.text, fontWeight: '600' }]}>{streak} days</Text>
+            <Text style={[type.caption, { color: colors.text, fontWeight: '600' }]}>{tiny ? streak : `${streak} days`}</Text>
           </View>
         )}
         {rightAction && <IconButton icon={rightAction.icon} onPress={rightAction.onPress} label={rightAction.label} size={38} />}
