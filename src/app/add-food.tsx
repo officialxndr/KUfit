@@ -13,7 +13,6 @@ import { KebabMenu } from '@/components/KebabMenu';
 import { Skeleton } from '@/components/anim/Skeleton';
 import { FoodQuantitySheet, type SheetFood } from '@/components/FoodQuantitySheet';
 import { searchFood, barcodeLookup, ensureFoodItem, fromLocal, withServing, type FoodCandidate } from '@/lib/foodSearch';
-import { recipeServing } from '@/lib/recipeWeight';
 import { foodRepo } from '@/lib/repositories/FoodRepo';
 import { colors, PAGE_PADDING, space, themedStyles, pageGlow } from '@/theme/tokens';
 import type { FoodItem, MealType, Recipe, SavedMeal } from '@/types';
@@ -27,7 +26,6 @@ const TABS: { key: Tab; label: string }[] = [
 ];
 
 type Row = { kind: 'savedMeal'; meal: SavedMeal } | { kind: 'recipe'; recipe: Recipe } | { kind: 'food'; food: FoodCandidate };
-type FavTarget = { kind: 'food'; candidate: FoodCandidate } | { kind: 'recipe'; recipe: Recipe };
 
 /** Map a stored FoodItem to a search candidate (carries favorite + rich details). */
 function toCandidate(fi: FoodItem): FoodCandidate {
@@ -35,21 +33,6 @@ function toCandidate(fi: FoodItem): FoodCandidate {
     ...fi, localId: fi.id, barcode: fi.barcode ?? null, brand: fi.brand ?? null,
     fiber: fi.fiber ?? null, sugar: fi.sugar ?? null, sodium: fi.sodium ?? null,
     saturatedFat: fi.saturatedFat ?? null, isFavorite: fi.isFavorite ?? false, details: fi.details ?? null,
-  };
-}
-
-/** Build a SheetFood for a recipe from its per-serving macros + aggregated ingredient breakdown. */
-function recipeToSheetFood(r: Recipe): SheetFood | null {
-  if (!r.nutrition) return null;
-  const b = foodRepo.getRecipeBreakdown(r.id);
-  const n = r.nutrition;
-  return {
-    name: r.name,
-    brand: `Recipe for ${r.servings}`,
-    ...recipeServing(r),
-    calories: n.perServingCalories, protein: n.perServingProtein, carbs: n.perServingCarbs, fat: n.perServingFat,
-    fiber: b?.core.fiber ?? null, sugar: b?.core.sugar ?? null, sodium: b?.core.sodium ?? null,
-    saturatedFat: b?.core.saturatedFat ?? null, details: b?.details ?? null,
   };
 }
 
@@ -66,7 +49,7 @@ export default function AddFoodModal() {
   const [savedMeals, setSavedMeals] = useState<SavedMeal[]>([]);
   const [loading, setLoading] = useState(false);
   const [scanning, setScanning] = useState(false);
-  const [selected, setSelected] = useState<{ food: SheetFood; log: (qty: number, entry: { amount: number; unit: string }) => void; fav: FavTarget } | null>(null);
+  const [selected, setSelected] = useState<{ food: SheetFood; log: (qty: number, entry: { amount: number; unit: string }) => void; fav: FoodCandidate } | null>(null);
   const [favActive, setFavActive] = useState(false);
   const [permission, requestPermission] = useCameraPermissions();
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -150,7 +133,7 @@ export default function AddFoodModal() {
     const food: SheetFood = { ...c, lastAmount: existing?.lastAmount ?? null, lastUnit: existing?.lastUnit ?? null };
     setSelected({
       food,
-      fav: { kind: 'food', candidate: c },
+      fav: c,
       log: (qty, entry) => {
         const id = ensureFoodItem(c);
         foodRepo.addLog({ date, meal, foodItemLocalId: id, servingQty: qty });
@@ -161,25 +144,17 @@ export default function AddFoodModal() {
   };
   const pickRecipe = (r: Recipe) => {
     pickId.current++;
-    const food = recipeToSheetFood(r);
-    if (!food) return;
     Keyboard.dismiss();
-    setFavActive(!!r.isFavorite);
-    setSelected({ food, fav: { kind: 'recipe', recipe: r }, log: (qty) => { foodRepo.addLog({ date, meal, recipeLocalId: r.id, servingQty: qty }); router.back(); } });
+    router.push({ pathname: '/recipe/log', params: { id: r.id, meal, date, from: 'add' } });
   };
   // Star toggle in the sheet — persists + flips the local flag so the row/list stays in sync.
   const toggleSelectedFav = () => {
     if (!selected) return;
-    if (selected.fav.kind === 'recipe') {
-      foodRepo.toggleRecipeFavorite(selected.fav.recipe.id);
-      selected.fav.recipe.isFavorite = !selected.fav.recipe.isFavorite;
-    } else {
-      const c = selected.fav.candidate;
-      const id = c.localId ?? ensureFoodItem(c);
-      c.localId = id;
-      foodRepo.toggleFavorite(id);
-      c.isFavorite = !c.isFavorite;
-    }
+    const c = selected.fav;
+    const id = c.localId ?? ensureFoodItem(c);
+    c.localId = id;
+    foodRepo.toggleFavorite(id);
+    c.isFavorite = !c.isFavorite;
     setFavActive((v) => !v);
     load();
   };

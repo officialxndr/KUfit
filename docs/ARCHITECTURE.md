@@ -561,6 +561,13 @@ and is guarded by an acknowledge `Switch` **plus** a `SwipeToConfirm` drag bar s
   ingredient. Android hardware-back closes the overlay (a `BackHandler`, since it's a plain `View` not a Modal). Edit mode passes `baselineQty` to strip the existing entry from the projection. It sits in the
   shared `BottomSheet`; embeds `FoodDetails` for OFF rich data. For
   a recipe with a `servingWeightG`, the sheet offers a `g` unit so recipes log by weight.
+- `app/recipe/log.tsx` — adding a recipe to a meal (opened from `add-food` with `from=add`, and from the Recipes tab).
+  Steps: pick a way → `weigh` (ingredients, any order) → `review`; or `pot` → `bowl`; or `left` (leftovers). The numbers
+  are pure functions in `lib/recipeWeigh.ts`; `lib/useWeigher.ts` is one weight from a scale or typed in;
+  `components/WeighRing.tsx` draws it. Whatever is weighed is saved as a **batch**: a hidden `recipes` row (`deleted = 1`,
+  `batchOf`, `batchDate`) holding the real amounts, logged through `recipeLocalId`, so totals, copies, saved meals and
+  backups need nothing special. What's left of a batch is its servings minus its logs (`getLeftovers`, 7 days).
+  `recipe_ingredients.whole` (null = guess by name) marks things with no exact weight to hit.
 - `components/FoodDetails.tsx` — `FoodBadgeRow` (diet/allergen badges + Nutri/NOVA/Eco score chips)
   and `FoodDetailSections` (expandable per-serving nutrient list + ingredients/additives), driven by
   a `FoodDetails` blob and scaled by the chosen servings.

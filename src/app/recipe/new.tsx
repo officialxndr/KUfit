@@ -19,6 +19,7 @@ import type { FoodItem } from '@/types';
 interface Ingredient {
   foodItem: FoodItem;
   quantity: number;
+  whole?: boolean | null;
 }
 
 /** The stored `quantity` is a servings multiplier; show the resolved amount in the food's own unit. */
@@ -63,7 +64,7 @@ export default function NewRecipe() {
       setName(r.name);
       setServings(r.servings || 1);
       setServingWeight(r.servingWeightG != null ? String(r.servingWeightG) : '');
-      setIngredients(r.ingredients.map((ing) => ({ foodItem: ing.foodItem, quantity: ing.quantity })));
+      setIngredients(r.ingredients.map((ing) => ({ foodItem: ing.foodItem, quantity: ing.quantity, whole: ing.whole })));
     }
   }, [id]);
 
@@ -162,7 +163,7 @@ export default function NewRecipe() {
       name: name.trim(),
       servings: s,
       servingWeightG: servingWeight.trim() && weightG > 0 ? weightG : null,
-      ingredients: ingredients.map((i) => ({ foodItemLocalId: i.foodItem.id, quantity: i.quantity })),
+      ingredients: ingredients.map((i) => ({ foodItemLocalId: i.foodItem.id, quantity: i.quantity, whole: i.whole })),
     };
     if (editing && id) foodRepo.updateRecipe(id, payload);
     else foodRepo.createRecipe(payload);

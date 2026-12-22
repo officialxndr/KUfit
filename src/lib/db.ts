@@ -298,6 +298,12 @@ function runMigrations() {
   ensureColumn('food_items', 'servingText', 'TEXT');
   ensureColumn('recipes', 'isFavorite', 'INTEGER DEFAULT 0');
   ensureColumn('recipes', 'servingWeightG', 'REAL');
+  // A batch: one time a recipe was made and weighed, with what really went in. A hidden recipe row
+  // (deleted = 1), so logs, totals and copies work as usual. `batchDate` empties when it's all gone.
+  ensureColumn('recipes', 'batchOf', 'TEXT');
+  ensureColumn('recipes', 'batchDate', 'TEXT');
+  // Goes in whole (a chicken thigh), so there's no exact weight to hit. Null = go by the name.
+  ensureColumn('recipe_ingredients', 'whole', 'INTEGER');
   // Supersets: a group key shared by adjacent exercises (null = solo).
   ensureColumn('template_exercises', 'supersetGroup', 'TEXT');
   ensureColumn('session_exercises', 'supersetGroup', 'TEXT');

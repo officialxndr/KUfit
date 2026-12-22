@@ -132,6 +132,11 @@ export const GUIDE: GuideSection[] = [
         keywords: 'cook ingredients combine',
       },
       {
+        title: 'Weigh a recipe',
+        body: 'Open a recipe and pick “Weigh as I make it”. The ring closes as you pour and turns green when it’s right on, or amber when it’s past. Tap any ingredient to weigh it next, in any order. Things that go in whole, like a chicken thigh, can weigh whatever they weigh. For soup or pasta pick “Weigh my portion”: weigh the pot once, then your bowl. What’s left stays on the recipe as leftovers.',
+        keywords: 'scale bluetooth portion batch leftovers bowl pot servings',
+      },
+      {
         title: 'Saved meals',
         body: 'Save a meal you eat often from its menu, then log all of it at once.',
         keywords: 'repeat copy favorite',

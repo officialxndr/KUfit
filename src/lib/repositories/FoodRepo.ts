@@ -111,6 +111,7 @@ function mapRecipe(row: any, ingredients: RecipeIngredient[]): Recipe {
     description: row.description ?? null,
     servings: row.servings ?? 1,
     servingWeightG: row.servingWeightG ?? null,
+    batchOf: row.batchOf ?? null,
     isFavorite: !!row.isFavorite,
     ingredients,
     nutrition: undefined,
@@ -156,7 +157,7 @@ export class FoodRepo {
     const logs = (rows as any[]).map(mapFoodLog);
     // Resolve recipe nutrition for any recipe-based logs (loaded lazily).
     if ((rows as any[]).some((r) => r.recipeLocalId)) {
-      const recipeMap = new Map(this.getRecipes(true).map((r) => [r.id, r]));
+      const recipeMap = this.getRecipesById((rows as any[]).map((r) => r.recipeLocalId).filter(Boolean));
       (rows as any[]).forEach((r, i) => {
         if (r.recipeLocalId) logs[i].recipe = recipeMap.get(r.recipeLocalId) ?? null;
       });
@@ -406,7 +407,7 @@ export class FoodRepo {
       [savedMealId]
     ) as any[];
     const hasRecipe = rows.some((r) => r.recipeLocalId);
-    const recipeMap = hasRecipe ? new Map(this.getRecipes(true).map((r) => [r.id, r])) : new Map<string, Recipe>();
+    const recipeMap = hasRecipe ? this.getRecipesById(rows.map((r) => r.recipeLocalId).filter(Boolean)) : new Map<string, Recipe>();
     const recipeNutri: Map<string, DayNutrients> = hasRecipe ? this.getRecipeNutritionMap() : new Map();
     return rows.map((r) => {
       if (r.fi_name != null) return { id: r.localId, name: r.fi_name, calories: r.fi_cal ?? 0, servingQty: r.servingQty };
@@ -828,7 +829,7 @@ export class FoodRepo {
     details: FoodDetails | null;
   } | null {
     const recipe = db.getFirstSync(
-      `SELECT servings FROM recipes WHERE localId = ? AND deleted = 0`, [recipeLocalId]
+      `SELECT servings FROM recipes WHERE localId = ?`, [recipeLocalId]
     ) as any;
     if (!recipe) return null;
     const servings = recipe.servings || 1;
@@ -885,9 +886,18 @@ export class FoodRepo {
 
   /** `withDeleted` is for anything already logged: a deleted recipe leaves the list, not your history. */
   getRecipes(withDeleted = false): Recipe[] {
-    const rows = db.getAllSync(
-      `SELECT * FROM recipes ${withDeleted ? '' : 'WHERE deleted = 0'} ORDER BY name`
-    ) as any[];
+    return this._loadRecipes(withDeleted ? '1 = 1' : 'deleted = 0', []);
+  }
+
+  /** Just these recipes, deleted ones and weighed batches included. */
+  getRecipesById(ids: string[]): Map<string, Recipe> {
+    const want = [...new Set(ids)];
+    if (!want.length) return new Map();
+    return new Map(this._loadRecipes(`localId IN (${want.map(() => '?').join(',')})`, want).map((r) => [r.id, r]));
+  }
+
+  private _loadRecipes(where: string, params: any[]): Recipe[] {
+    const rows = db.getAllSync(`SELECT * FROM recipes WHERE ${where} ORDER BY name`, params) as any[];
     return rows.map((row) => {
       const ingRows = db.getAllSync(
         `SELECT ri.*, fi.localId AS fi_localId, fi.name AS fi_name,
@@ -901,13 +911,14 @@ export class FoodRepo {
                 fi.updatedAt AS fi_updatedAt
          FROM recipe_ingredients ri
          JOIN food_items fi ON ri.foodItemLocalId = fi.localId
-         WHERE ri.recipeLocalId = ?`,
+         WHERE ri.recipeLocalId = ? ORDER BY ri.rowid`,
         [row.localId]
       ) as any[];
       const ingredients: RecipeIngredient[] = ingRows.map((ir) => ({
         id: ir.localId,
         foodItem: mapFoodItem({ ...ir, localId: ir.fi_localId, name: ir.fi_name, servingSize: ir.fi_servingSize, servingUnit: ir.fi_servingUnit, servingText: ir.fi_servingText, detailsJson: ir.fi_detailsJson, calories: ir.fi_calories, protein: ir.fi_protein, carbs: ir.fi_carbs, fat: ir.fi_fat, brand: ir.fi_brand, barcode: ir.fi_barcode, source: ir.fi_source, isCustom: ir.fi_isCustom, fiber: ir.fi_fiber, sugar: ir.fi_sugar, sodium: ir.fi_sodium, saturatedFat: ir.fi_saturatedFat, updatedAt: ir.fi_updatedAt }),
         quantity: ir.quantity,
+        whole: ir.whole == null ? null : !!ir.whole,
       }));
       const recipe = mapRecipe(row, ingredients);
       // Compute nutrition
@@ -940,7 +951,7 @@ export class FoodRepo {
     description?: string | null;
     servings: number;
     servingWeightG?: number | null;
-    ingredients: Array<{ foodItemLocalId: string; quantity: number }>;
+    ingredients: Array<{ foodItemLocalId: string; quantity: number; whole?: boolean | null }>;
   }): string {
     const localId = Crypto.randomUUID();
     db.runSync(
@@ -950,9 +961,9 @@ export class FoodRepo {
     );
     for (const ing of input.ingredients) {
       db.runSync(
-        `INSERT INTO recipe_ingredients (localId, recipeLocalId, foodItemLocalId, quantity)
-         VALUES (?, ?, ?, ?)`,
-        [Crypto.randomUUID(), localId, ing.foodItemLocalId, ing.quantity]
+        `INSERT INTO recipe_ingredients (localId, recipeLocalId, foodItemLocalId, quantity, whole)
+         VALUES (?, ?, ?, ?, ?)`,
+        [Crypto.randomUUID(), localId, ing.foodItemLocalId, ing.quantity, ing.whole == null ? null : ing.whole ? 1 : 0]
       );
     }
     return localId;
@@ -963,7 +974,7 @@ export class FoodRepo {
     description?: string | null;
     servings: number;
     servingWeightG?: number | null;
-    ingredients: Array<{ foodItemLocalId: string; quantity: number }>;
+    ingredients: Array<{ foodItemLocalId: string; quantity: number; whole?: boolean | null }>;
   }): void {
     db.runSync(
       `UPDATE recipes SET name = ?, description = ?, servings = ?, servingWeightG = ?, syncStatus = 'pending', updatedAt = ? WHERE localId = ?`,
@@ -972,11 +983,54 @@ export class FoodRepo {
     db.runSync(`DELETE FROM recipe_ingredients WHERE recipeLocalId = ?`, [localId]);
     for (const ing of input.ingredients) {
       db.runSync(
-        `INSERT INTO recipe_ingredients (localId, recipeLocalId, foodItemLocalId, quantity)
-         VALUES (?, ?, ?, ?)`,
-        [Crypto.randomUUID(), localId, ing.foodItemLocalId, ing.quantity]
+        `INSERT INTO recipe_ingredients (localId, recipeLocalId, foodItemLocalId, quantity, whole)
+         VALUES (?, ?, ?, ?, ?)`,
+        [Crypto.randomUUID(), localId, ing.foodItemLocalId, ing.quantity, ing.whole == null ? null : ing.whole ? 1 : 0]
       );
     }
+  }
+
+  // ── Weighed batches ─────────────────────────────────────────────────────────
+
+  /** Keep one making of a recipe with what really went in. The recipe itself stays as it is.
+   *  `weightG` is the finished pot, so a bowl can be weighed out of it later. Returns its id. */
+  createBatch(recipe: Recipe, input: { date: string; servings: number; weightG?: number | null; ingredients: { foodItemLocalId: string; quantity: number }[] }): string {
+    let id = '';
+    db.withTransactionSync(() => {
+      id = this.createRecipe({
+        name: recipe.name, description: recipe.description, servings: input.servings,
+        servingWeightG: input.weightG ? input.weightG / input.servings : null, ingredients: input.ingredients,
+      });
+      db.runSync(`UPDATE recipes SET deleted = 1, batchOf = ?, batchDate = ? WHERE localId = ?`, [recipe.batchOf ?? recipe.id, input.date, id]);
+    });
+    return id;
+  }
+
+  /** Batches of a recipe with something left in them, newest first. What's left comes from the log. */
+  getLeftovers(recipeId: string, since: string): { recipe: Recipe; date: string; left: number }[] {
+    const rows = db.getAllSync(
+      `SELECT r.localId, r.batchDate, r.servings,
+              (SELECT COALESCE(SUM(fl.servingQty), 0) FROM food_logs fl WHERE fl.recipeLocalId = r.localId AND fl.deleted = 0) AS eaten
+       FROM recipes r WHERE r.batchOf = ? AND r.batchDate >= ? ORDER BY r.batchDate DESC, r.rowid DESC`,
+      [recipeId, since]
+    ) as { localId: string; batchDate: string; servings: number; eaten: number }[];
+    const open = rows.filter((r) => r.servings - r.eaten > 0.05);
+    const recipes = this.getRecipesById(open.map((r) => r.localId));
+    return open.map((r) => ({ recipe: recipes.get(r.localId)!, date: r.batchDate, left: r.servings - r.eaten }));
+  }
+
+  /** The rest is gone: stop offering it. Anything logged from it stays. */
+  finishBatch(id: string): void {
+    db.runSync(`UPDATE recipes SET batchDate = NULL, syncStatus = 'pending', updatedAt = ? WHERE localId = ?`, [new Date().toISOString(), id]);
+  }
+
+  /** Weigh a batch after it was saved: what one serving of it weighs. */
+  setBatchServingWeight(id: string, grams: number): void {
+    db.runSync(`UPDATE recipes SET servingWeightG = ?, syncStatus = 'pending', updatedAt = ? WHERE localId = ?`, [grams, new Date().toISOString(), id]);
+  }
+
+  setIngredientWhole(ingredientId: string, whole: boolean): void {
+    db.runSync(`UPDATE recipe_ingredients SET whole = ? WHERE localId = ?`, [whole ? 1 : 0, ingredientId]);
   }
 
   deleteRecipe(localId: string): void {

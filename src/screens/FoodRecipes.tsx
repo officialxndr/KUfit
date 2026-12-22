@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { View, Alert } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Plus, Trash2, Pencil, Star } from 'lucide-react-native';
@@ -7,21 +7,10 @@ import { FsText, Button, IconButton, Row } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
 import { SearchField } from '@/components/mono';
 import { KebabMenu } from '@/components/KebabMenu';
-import { FoodQuantitySheet, type SheetFood } from '@/components/FoodQuantitySheet';
 import { foodRepo } from '@/lib/repositories/FoodRepo';
-import { recipeServing } from '@/lib/recipeWeight';
 import { type } from '@/theme/text';
 import { colors, space } from '@/theme/tokens';
-import type { MealType, Recipe } from '@/types';
-import { todayLocal } from '@/lib/date';
-
-const today = todayLocal;
-const MEALS: { key: MealType; label: string }[] = [
-  { key: 'BREAKFAST', label: 'Breakfast' },
-  { key: 'LUNCH', label: 'Lunch' },
-  { key: 'DINNER', label: 'Dinner' },
-  { key: 'SNACK', label: 'Snacks' },
-];
+import type { Recipe } from '@/types';
 
 /** Recipe library — reads saved recipes; calories and macros are per serving. */
 export function FoodRecipes() {
@@ -34,49 +23,7 @@ export function FoodRecipes() {
 
   const filtered = recipes.filter((r) => r.name.toLowerCase().includes(query.toLowerCase()));
 
-  // Recipe preview/log via the shared rich sheet (full ingredient-aggregated breakdown).
-  const [selected, setSelected] = useState<Recipe | null>(null);
-  const [favActive, setFavActive] = useState(false);
-  const openRecipe = (r: Recipe) => { setFavActive(!!r.isFavorite); setSelected(r); };
-  const toggleRecipeFav = () => {
-    if (!selected) return;
-    foodRepo.toggleRecipeFavorite(selected.id);
-    selected.isFavorite = !selected.isFavorite;
-    setFavActive((v) => !v);
-    refresh();
-  };
-  const sheetFood = useMemo<SheetFood | null>(() => {
-    if (!selected?.nutrition) return null;
-    const b = foodRepo.getRecipeBreakdown(selected.id);
-    const n = selected.nutrition;
-    return {
-      name: selected.name,
-      brand: `${selected.servings} serving${selected.servings > 1 ? 's' : ''}, recipe`,
-      ...recipeServing(selected),
-      calories: n.perServingCalories,
-      protein: n.perServingProtein,
-      carbs: n.perServingCarbs,
-      fat: n.perServingFat,
-      fiber: b?.core.fiber ?? null,
-      sugar: b?.core.sugar ?? null,
-      sodium: b?.core.sodium ?? null,
-      saturatedFat: b?.core.saturatedFat ?? null,
-      details: b?.details ?? null,
-    };
-  }, [selected]);
-
-  const logServing = (qty: number) => {
-    const r = selected;
-    setSelected(null);
-    if (!r) return;
-    Alert.alert(`Log "${r.name}"`, 'Add to which meal?', [
-      ...MEALS.map((m) => ({
-        text: m.label,
-        onPress: () => foodRepo.addLog({ date: today(), meal: m.key, recipeLocalId: r.id, servingQty: qty }),
-      })),
-      { text: 'Cancel', style: 'cancel' as const },
-    ]);
-  };
+  const openRecipe = (r: Recipe) => router.push({ pathname: '/recipe/log', params: { id: r.id } });
 
   const remove = (r: Recipe) => {
     Alert.alert('Delete recipe?', `Remove "${r.name}"? This can't be undone.`, [
@@ -130,15 +77,6 @@ export function FoodRecipes() {
           );
         })
       )}
-
-      <FoodQuantitySheet
-        food={sheetFood}
-        date={today()}
-        submitLabel="Log it"
-        favorite={selected ? { active: favActive, onToggle: toggleRecipeFav } : undefined}
-        onSubmit={logServing}
-        onClose={() => setSelected(null)}
-      />
     </>
   );
 }

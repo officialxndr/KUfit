@@ -109,6 +109,8 @@ export interface RecipeIngredient {
   id: string
   foodItem: FoodItem
   quantity: number
+  /** Goes in whole, so any weight is fine. Null = Hale guesses from the name. */
+  whole?: boolean | null
 }
 
 export interface Recipe {
@@ -119,6 +121,8 @@ export interface Recipe {
   servings: number
   /** Optional weight (g) of one serving, enabling gram-based logging/scaling. */
   servingWeightG?: number | null
+  /** Set on a weighed batch: the recipe it was made from. */
+  batchOf?: string | null
   isFavorite?: boolean
   ingredients: RecipeIngredient[]
   nutrition?: {

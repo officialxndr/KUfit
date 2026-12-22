@@ -282,6 +282,9 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
 - **Body figure**: `components/BodyFigure.tsx` is the shaded anatomy body (not the 3D trainer) with tape rings;
   tapping a spot opens `app/spot/[site].tsx`, which zooms in. Mirror view: the user's left is on the left.
 - **Food units**: `lib/foodUnits.ts` decides the units of a food (always grams); `components/UnitDial.tsx` shows them.
+- **Weighing a recipe**: `app/recipe/log.tsx` + `lib/recipeWeigh.ts` + `components/WeighRing.tsx`. A weighed one is a **batch**, a
+  hidden recipe row (`batchOf`); never list or edit those as recipes, and never change the recipe itself. The ring's green and
+  amber are the one place the app colors right and over (asked for); amber never blocks.
 - **Settings and goals**: `screens/SettingsView.tsx` is a searchable index; each page is
   `screens/settings/*Page.tsx`, routed by `app/settings/[page].tsx`. Goals live at `/goals?tab=weight|food|training`.
 - **Look (Mono)**: near-black, one accent used for data, solid light pill for the main action, giant light

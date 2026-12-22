@@ -18,6 +18,7 @@ export const WHATS_NEW: { title: string; items: { title: string; text: string }[
     { title: 'See every exercise in 3D', text: 'Turn it, slow it down, and watch the working muscles light up. It works offline.' },
     { title: 'More to train with', text: '51 common machines and exercises were added.' },
     { title: 'Swap, warm up, load up', text: 'In a workout you can swap an exercise, get warm-up sets, and see which plates to put on the bar.' },
+    { title: 'Weigh a recipe as you cook', text: 'Open a recipe and weigh each ingredient in any order. The ring turns green when you hit it, and leftovers are remembered.' },
     { title: 'Measurements on a body', text: 'Tap a spot on the figure in Body to see how it changes.' },
   ],
 };

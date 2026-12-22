@@ -29,8 +29,10 @@ export interface UseScale {
  * powers back on. `simulate: true` skips BLE entirely and emits a mock pour-and-settle
  * weight, so the whole flow is testable without hardware (and in Expo Go).
  */
-export function useScale(opts?: { simulate?: boolean }): UseScale {
+export function useScale(opts?: { simulate?: boolean; /** Demo only: pour this many grams after each zero, instead of random amounts. */ pour?: number }): UseScale {
   const simulate = !!opts?.simulate;
+  const pourRef = useRef(opts?.pour);
+  useEffect(() => { pourRef.current = opts?.pour; });
   const [status, setStatus] = useState<ScaleStatus>('idle');
   const [reading, setReading] = useState<ScaleReading | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -78,6 +80,12 @@ export function useScale(opts?: { simulate?: boolean }): UseScale {
     setStatus('connected'); setDeviceName('Simulated scale'); setTareSupported(false);
     let current = 0, target = 0, settleTicks = 0;
     simTimerRef.current = setInterval(() => {
+      if (pourRef.current != null) {
+        const gap = offsetRef.current + pourRef.current - current;
+        current += Math.abs(gap) < 1 ? gap : Math.sign(gap) * Math.min(Math.abs(gap), Math.max(1.5, Math.abs(gap) * 0.16));
+        emit({ grams: Math.round(current * 10) / 10, stable: Math.abs(gap) < 1, displayUnit: 'g' });
+        return;
+      }
       if (Math.abs(current - target) < 1) {
         settleTicks += 1;
         if (settleTicks > 6) { target = Math.round(Math.random() * 480 + 20); settleTicks = 0; } // new "pour"

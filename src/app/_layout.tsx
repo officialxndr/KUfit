@@ -41,7 +41,7 @@ export { CrashScreen as ErrorBoundary } from '@/components/CrashScreen';
 
 /** Pages that slide up as a card. On iPhone the card starts below the clock, so it needs no room for it. */
 const CARDS = [
-  'add-food', 'exercises', 'preset-templates', 'exercise/new', 'template/new', 'recipe/new',
+  'add-food', 'exercises', 'preset-templates', 'exercise/new', 'template/new', 'recipe/new', 'recipe/log',
   'goals', 'goal-phases', 'exercise-reports', 'exercise-progress', 'measurements', 'log-weight',
   'log-dexa', 'log-skinfold', 'custom-milestone', 'proportions', 'custom-food', 'quick-add',
   'estimate-meal', 'ai-endpoint', 'saved-meal', 'scale', 'reminders', 'feedback',

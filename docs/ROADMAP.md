@@ -17,6 +17,8 @@ Honest status of the rebuild. **Update this when features land or plans change.*
 - [x] **Lost-data fixes**: a workout survives the app closing, a second start can't overwrite it, deleted recipes keep
       their calories in past days, saved meals are in backups, and weighing in again keeps that day's body fat.
 - [x] **Soft accent glow**: pages, cards, sheets, meal blocks and bars fade with the accent color, dark and light themes.
+- [x] **Weigh a recipe** (`recipe/log`): as written, ingredient by ingredient in any order with a ring that closes on
+      the target, or one bowl out of a weighed pot. Servings chooser, whole pieces, leftovers. Not yet tried on a real scale.
 - [ ] **Textures**: mockups shown, undecided for now.
 - [x] **Swap an exercise mid-workout**, **warm-up calculator with plates**, and a quiet **weight-increase hint**
       (Settings → Workouts turns it off).
