@@ -16,10 +16,8 @@ export function ensureRemoteAiConsent(endpointName?: string): Promise<boolean> {
   const target = endpointName ? `“${endpointName}”` : 'the AI endpoint you set up';
   return new Promise((resolve) => {
     Alert.alert(
-      'Send photos to your AI endpoint?',
-      `With API / cloud AI, the food or label photo you scan is sent to ${target} to be read. ` +
-        'If that’s a cloud service (like OpenAI or Google Gemini), it’s handled under that provider’s ' +
-        'privacy terms. Hale itself never receives your photos.\n\nOn-device AI keeps photos on your phone.',
+      'Send photos to your AI service?',
+      `Food and label photos will go to ${target} to be read. If that’s a company’s service, like OpenAI or Google Gemini, their privacy terms apply. Hale never gets your photos.\n\nThe AI on your phone keeps them here instead.`,
       [
         { text: 'Not now', style: 'cancel', onPress: () => resolve(false) },
         {

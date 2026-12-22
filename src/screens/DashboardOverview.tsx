@@ -298,7 +298,7 @@ export function DashboardOverview() {
           {recent.map((w, i) => <Row key={w.id} first={i === 0} title={w.name} right={<FsText variant="caption">{fmtAge(w.startedAt)}</FsText>} />)}
         </View>
       )}
-      {goalStat.value !== '—' && (
+      {goalStat.value !== '–' && (
         <Row title={goalStat.label} value={goalStat.value} first={recent.length === 0} onPress={() => setSection('health', 'weight')} />
       )}
     </>

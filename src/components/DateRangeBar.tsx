@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { View, StyleSheet, Pressable, Modal } from 'react-native';
+import { View, StyleSheet, Pressable } from 'react-native';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 
+import { BottomSheet } from '@/components/BottomSheet';
 import { Dropdown } from '@/components/Dropdown';
 import { FsText, IconButton } from '@/components/ui';
 import { MonthCalendar } from '@/components/MonthCalendar';
@@ -51,24 +52,20 @@ export function DateRangeBar({ range }: { range: DateRange }) {
         />
       </View>
 
-      <Modal visible={calOpen} transparent animationType="fade" onRequestClose={() => setCalOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setCalOpen(false)}>
-          <Pressable style={styles.calCard} onPress={(e) => e.stopPropagation()}>
-            <FsText variant="cardTitle" style={{ marginBottom: space[2] }}>{calTitle}</FsText>
-            {calMode === 'end' && pendingStart && (
-              <FsText variant="caption" style={{ marginBottom: space[2], color: colors.primary }}>From {range.fmt(pendingStart)}. Now pick the last day.</FsText>
-            )}
-            <MonthCalendar
-              month={calMonth}
-              marked={new Set()}
-              selected={calMode === 'end' && pendingStart ? pendingStart : range.endIso}
-              allowAllDays
-              onMonthChange={(delta) => setCalMonth((m) => addMonths(m, delta))}
-              onSelectDay={onCalSelect}
-            />
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <BottomSheet visible={calOpen} onClose={() => setCalOpen(false)}>
+        <FsText variant="h1" style={{ marginBottom: space[2] }}>{calTitle}</FsText>
+        {calMode === 'end' && pendingStart && (
+          <FsText variant="caption" style={{ marginBottom: space[2], color: colors.primary }}>From {range.fmt(pendingStart)}. Now pick the last day.</FsText>
+        )}
+        <MonthCalendar
+          month={calMonth}
+          marked={new Set()}
+          selected={calMode === 'end' && pendingStart ? pendingStart : range.endIso}
+          allowAllDays
+          onMonthChange={(delta) => setCalMonth((m) => addMonths(m, delta))}
+          onSelectDay={onCalSelect}
+        />
+      </BottomSheet>
     </>
   );
 }

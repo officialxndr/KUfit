@@ -21,11 +21,11 @@ export function PerArmDropdown({
   const lead: Side = leadSide === 'R' ? 'R' : 'L';
   const selectedKey = !unilateral ? 'both' : lead === 'R' ? 'r' : 'l';
   // Compact label so it shares one line with the attachment pill (the ⇄ icon gives context).
-  const label = !unilateral ? 'Both arms' : `${lead} first`;
+  const label = !unilateral ? 'Both sides' : lead === 'R' ? 'Right first' : 'Left first';
   const items = [
     { key: 'both', label: 'Both together' },
-    { key: 'l', label: 'Per arm — L first' },
-    { key: 'r', label: 'Per arm — R first' },
+    { key: 'l', label: 'One at a time, left first' },
+    { key: 'r', label: 'One at a time, right first' },
   ];
   return (
     <Dropdown
@@ -34,7 +34,7 @@ export function PerArmDropdown({
       items={items}
       selectedKey={selectedKey}
       active={!!unilateral}
-      width={190}
+      width={230}
       onSelect={(k) =>
         k === 'both'
           ? onChange({ unilateral: false, leadSide: lead })

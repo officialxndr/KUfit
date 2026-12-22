@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, Pressable, Modal, ScrollView, Alert } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, Alert } from 'react-native';
+import { BottomSheet } from '@/components/BottomSheet';
 import { Text, TextInput } from '@/components/ui/Text';
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
 import Animated, { FadeInDown, FadeOut, LinearTransition, useSharedValue, useAnimatedStyle, runOnJS, type SharedValue } from 'react-native-reanimated';
@@ -428,96 +429,84 @@ export function FoodToday() {
       <Columns left={summary} right={meals} />
 
       {/* Calendar modal — also used to pick a source day when copying a meal/day. */}
-      <Modal visible={calOpen} transparent animationType="fade" onRequestClose={() => { setCalOpen(false); setCopyMode(null); }}>
-        <Pressable style={styles.backdrop} onPress={() => { setCalOpen(false); setCopyMode(null); }}>
-          <Pressable style={styles.calCard} onPress={(e) => e.stopPropagation()}>
-            {copyMode && (
-              <FsText variant="bodyMedium" style={{ textAlign: 'center', marginBottom: space[2] }}>
-                Copy {copyMode === 'DAY' ? 'a whole day' : 'a meal'} from…
-              </FsText>
-            )}
-            <MonthCalendar
-              month={calMonth}
-              marked={marked}
-              selected={date}
-              allowAllDays
-              onSelectDay={onPickSourceDay}
-              onMonthChange={(delta) => { const m = new Date(calMonth.getFullYear(), calMonth.getMonth() + delta, 1); setCalMonth(m); loadMarks(m); }}
-            />
-            {!copyMode && (
-              <Pressable style={styles.todayBtn} onPress={() => { setDate(todayIso); setCalOpen(false); }}>
-                <FsText variant="bodyMedium" style={{ color: colors.onPrimary }}>Today</FsText>
-              </Pressable>
-            )}
-            <FsText variant="caption" style={{ textAlign: 'center', marginTop: space[2] }}>
-              {copyMode ? 'Dots mark days with logged food. Tap a day to choose what to copy.' : 'Dots mark days with logged food.'}
-            </FsText>
+      <BottomSheet visible={calOpen} onClose={() => { setCalOpen(false); setCopyMode(null); }}>
+        {copyMode && (
+          <FsText variant="bodyMedium" style={{ textAlign: 'center', marginBottom: space[2] }}>
+            Copy {copyMode === 'DAY' ? 'a whole day' : 'a meal'} from…
+          </FsText>
+        )}
+        <MonthCalendar
+          month={calMonth}
+          marked={marked}
+          selected={date}
+          allowAllDays
+          onSelectDay={onPickSourceDay}
+          onMonthChange={(delta) => { const m = new Date(calMonth.getFullYear(), calMonth.getMonth() + delta, 1); setCalMonth(m); loadMarks(m); }}
+        />
+        {!copyMode && (
+          <Pressable style={styles.todayBtn} onPress={() => { setDate(todayIso); setCalOpen(false); }}>
+            <FsText variant="bodyMedium" style={{ color: colors.onPrimary }}>Today</FsText>
           </Pressable>
-        </Pressable>
-      </Modal>
+        )}
+        <FsText variant="caption" style={{ textAlign: 'center', marginTop: space[2] }}>
+          {copyMode ? 'Dots mark days with logged food. Tap a day to choose what to copy.' : 'Dots mark days with logged food.'}
+        </FsText>
+      </BottomSheet>
 
       {/* Item-selection copy: pick which items from the source day to copy (A1). */}
-      <Modal visible={!!copySource} transparent animationType="fade" onRequestClose={closeCopy}>
-        <Pressable style={styles.backdrop} onPress={closeCopy}>
-          <Pressable style={styles.calCard} onPress={(e) => e.stopPropagation()}>
-            <FsText variant="cardTitle" style={{ marginBottom: 2 }}>Copy items</FsText>
-            {copySource && (
-              <FsText variant="caption" style={{ marginBottom: space[3] }}>
-                From {shortDate(copySource.date)} into {shortDate(date)}{copyMode && copyMode !== 'DAY' ? ` · ${MEALS.find((x) => x.key === copyMode)?.label}` : ''}
-              </FsText>
-            )}
-            <Pressable onPress={toggleCopyAll} style={styles.copyRow}>
-              {allCopySelected ? <CheckSquare color={colors.primary} size={18} /> : <Square color={colors.muted} size={18} />}
-              <FsText variant="bodyMedium">{allCopySelected ? 'Deselect all' : 'Select all'}</FsText>
-            </Pressable>
-            <ScrollView style={{ maxHeight: 300 }} keyboardShouldPersistTaps="handled">
-              {copySource?.logs.map((l) => {
-                const sel = copySel.has(l.id);
-                const nm = l.foodItem?.name ?? l.custom?.name ?? l.recipe?.name ?? 'Item';
-                const kc = Math.round((l.foodItem ? l.foodItem.calories : l.custom ? l.custom.calories : l.recipe?.nutrition?.perServingCalories ?? 0) * l.servingQty);
-                return (
-                  <Pressable key={l.id} onPress={() => toggleCopySel(l.id)} style={styles.copyRow}>
-                    {sel ? <CheckSquare color={colors.primary} size={18} /> : <Square color={colors.muted} size={18} />}
-                    <View style={{ flex: 1 }}>
-                      <FsText variant="bodyMedium" numberOfLines={1}>{nm}</FsText>
-                      {copyMode === 'DAY' && <FsText variant="caption">{MEALS.find((x) => x.key === l.meal)?.label ?? l.meal}</FsText>}
-                    </View>
-                    <FsText variant="caption">{kc} kcal</FsText>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-            <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[3] }}>
-              <View style={{ flex: 1 }}><Button title="Cancel" variant="ghost" onPress={closeCopy} /></View>
-              <View style={{ flex: 1 }}><Button title={`Copy ${copySel.size}`} onPress={confirmCopy} disabled={copySel.size === 0} /></View>
-            </View>
-          </Pressable>
+      <BottomSheet visible={!!copySource} onClose={closeCopy}>
+        <FsText variant="h1" style={{ marginBottom: 2 }}>Copy items</FsText>
+        {copySource && (
+          <FsText variant="caption" style={{ marginBottom: space[3] }}>
+            From {shortDate(copySource.date)} into {shortDate(date)}{copyMode && copyMode !== 'DAY' ? `, ${MEALS.find((x) => x.key === copyMode)?.label.toLowerCase()}` : ''}
+          </FsText>
+        )}
+        <Pressable onPress={toggleCopyAll} style={styles.copyRow}>
+          {allCopySelected ? <CheckSquare color={colors.primary} size={18} /> : <Square color={colors.muted} size={18} />}
+          <FsText variant="bodyMedium">{allCopySelected ? 'Deselect all' : 'Select all'}</FsText>
         </Pressable>
-      </Modal>
+        <ScrollView style={{ maxHeight: 300 }} keyboardShouldPersistTaps="handled">
+          {copySource?.logs.map((l) => {
+            const sel = copySel.has(l.id);
+            const nm = l.foodItem?.name ?? l.custom?.name ?? l.recipe?.name ?? 'Item';
+            const kc = Math.round((l.foodItem ? l.foodItem.calories : l.custom ? l.custom.calories : l.recipe?.nutrition?.perServingCalories ?? 0) * l.servingQty);
+            return (
+              <Pressable key={l.id} onPress={() => toggleCopySel(l.id)} style={styles.copyRow}>
+                {sel ? <CheckSquare color={colors.primary} size={18} /> : <Square color={colors.muted} size={18} />}
+                <View style={{ flex: 1 }}>
+                  <FsText variant="bodyMedium" numberOfLines={1}>{nm}</FsText>
+                  {copyMode === 'DAY' && <FsText variant="caption">{MEALS.find((x) => x.key === l.meal)?.label ?? l.meal}</FsText>}
+                </View>
+                <FsText variant="caption">{kc} kcal</FsText>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[3] }}>
+          <View style={{ flex: 1 }}><Button title="Cancel" variant="ghost" onPress={closeCopy} /></View>
+          <View style={{ flex: 1 }}><Button title={`Copy ${copySel.size}`} onPress={confirmCopy} disabled={copySel.size === 0} /></View>
+        </View>
+      </BottomSheet>
 
       {/* Save-as-meal name prompt (A5) */}
-      <Modal visible={!!savingMeal} transparent animationType="fade" onRequestClose={() => setSavingMeal(null)}>
-        <Pressable style={styles.backdrop} onPress={() => setSavingMeal(null)}>
-          <Pressable style={styles.calCard} onPress={(e) => e.stopPropagation()}>
-            <FsText variant="cardTitle" style={{ marginBottom: 4 }}>Save as meal</FsText>
-            <FsText variant="caption" style={{ marginBottom: space[3] }}>Re-log these items together in one tap later.</FsText>
-            <TextInput
-              value={mealName}
-              onChangeText={setMealName}
-              placeholder="e.g. My usual breakfast"
-              placeholderTextColor={colors.muted}
-              style={styles.nameInput}
-              autoFocus
-              returnKeyType="done"
-              onSubmitEditing={confirmSaveMeal}
-            />
-            <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[3] }}>
-              <View style={{ flex: 1 }}><Button title="Cancel" variant="ghost" onPress={() => setSavingMeal(null)} /></View>
-              <View style={{ flex: 1 }}><Button title="Save" onPress={confirmSaveMeal} /></View>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <BottomSheet visible={!!savingMeal} onClose={() => setSavingMeal(null)}>
+        <FsText variant="h1" style={{ marginBottom: 4 }}>Save this meal</FsText>
+        <FsText variant="caption" style={{ marginBottom: space[3] }}>Next time you can log all of it at once.</FsText>
+        <TextInput
+          value={mealName}
+          onChangeText={setMealName}
+          placeholder="Name it, like usual breakfast"
+          placeholderTextColor={colors.muted}
+          style={styles.nameInput}
+          autoFocus
+          returnKeyType="done"
+          onSubmitEditing={confirmSaveMeal}
+        />
+        <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[3] }}>
+          <View style={{ flex: 1 }}><Button title="Cancel" variant="ghost" onPress={() => setSavingMeal(null)} /></View>
+          <View style={{ flex: 1 }}><Button title="Save" onPress={confirmSaveMeal} /></View>
+        </View>
+      </BottomSheet>
 
       {/* Edit a logged item via the full add-food sheet (shared component) */}
       <FoodQuantitySheet

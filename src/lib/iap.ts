@@ -96,7 +96,7 @@ export async function drainUnfinishedTips(): Promise<void> {
 function tipErrorMessage(code?: string): string {
   switch (code) {
     case ErrorCode.NetworkError:
-      return 'Network issue — check your connection and try again.';
+      return 'Check your connection and try again.';
     case ErrorCode.ItemUnavailable:
       return "This option isn't available right now.";
     case ErrorCode.NotPrepared:

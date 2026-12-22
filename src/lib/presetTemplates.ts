@@ -35,7 +35,7 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
     id: 'full-body-beginner',
     name: 'Full Body',
     label: 'Full Body',
-    description: 'A balanced full-body session that hits every major muscle — a great 3×/week starting point.',
+    description: 'Every major muscle in one go. A good place to start, three times a week.',
     exercises: [
       { exerciseDbId: 'qXTaZnJ', sets: 3, reps: 8, restSeconds: R_HEAVY }, // Barbell Full Squat
       { exerciseDbId: 'EIeI8Vf', sets: 3, reps: 8, restSeconds: R_HEAVY }, // Barbell Bench Press
@@ -48,7 +48,7 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
     id: 'ppl-push',
     name: 'Push Day',
     label: 'Push / Pull / Legs',
-    description: 'Chest, shoulders and triceps — the push half of a classic PPL split.',
+    description: 'Chest, shoulders and triceps. The push part of push, pull, legs.',
     exercises: [
       { exerciseDbId: 'EIeI8Vf', sets: 4, reps: 6, restSeconds: R_HEAVY }, // Barbell Bench Press
       { exerciseDbId: 'ns0SIbU', sets: 3, reps: 10, restSeconds: R_MED }, // Dumbbell Incline Bench Press
@@ -61,7 +61,7 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
     id: 'ppl-pull',
     name: 'Pull Day',
     label: 'Push / Pull / Legs',
-    description: 'Back and biceps — the pull half of a classic PPL split.',
+    description: 'Back and biceps. The pull part of push, pull, legs.',
     exercises: [
       { exerciseDbId: 'ila4NZS', sets: 3, reps: 5, restSeconds: 180 }, // Barbell Deadlift
       { exerciseDbId: 'LEprlgG', sets: 3, reps: 10, restSeconds: R_MED }, // Cable Lat Pulldown
@@ -74,7 +74,7 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
     id: 'ppl-legs',
     name: 'Leg Day',
     label: 'Push / Pull / Legs',
-    description: 'Quads, hamstrings and calves — the leg day of a classic PPL split.',
+    description: 'Quads, hamstrings and calves. The last part of push, pull, legs.',
     exercises: [
       { exerciseDbId: 'qXTaZnJ', sets: 4, reps: 8, restSeconds: R_HEAVY }, // Barbell Full Squat
       { exerciseDbId: 'wQ2c4XD', sets: 3, reps: 10, restSeconds: R_MED }, // Barbell Romanian Deadlift
@@ -87,7 +87,7 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
     id: 'upper',
     name: 'Upper Body',
     label: 'Upper / Lower',
-    description: 'Chest, back, shoulders and arms — the upper day of an upper/lower split.',
+    description: 'Chest, back, shoulders and arms. Goes with lower body day.',
     exercises: [
       { exerciseDbId: 'EIeI8Vf', sets: 4, reps: 8, restSeconds: R_HEAVY }, // Barbell Bench Press
       { exerciseDbId: 'eZyBC3j', sets: 4, reps: 8, restSeconds: R_HEAVY }, // Barbell Bent Over Row
@@ -101,7 +101,7 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
     id: 'lower',
     name: 'Lower Body',
     label: 'Upper / Lower',
-    description: 'Quads, hamstrings, glutes and calves — the lower day of an upper/lower split.',
+    description: 'Quads, hamstrings, glutes and calves. Goes with upper body day.',
     exercises: [
       { exerciseDbId: 'qXTaZnJ', sets: 4, reps: 8, restSeconds: R_HEAVY }, // Barbell Full Squat
       { exerciseDbId: 'wQ2c4XD', sets: 3, reps: 10, restSeconds: R_MED }, // Barbell Romanian Deadlift
@@ -114,7 +114,7 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
     id: 'dumbbell-home',
     name: 'Dumbbell Only',
     label: 'Home / Minimal',
-    description: 'A full-body workout you can run with just a pair of dumbbells — perfect for home.',
+    description: 'Your whole body with one pair of dumbbells. Good for home.',
     exercises: [
       { exerciseDbId: 'SpYC0Kp', sets: 3, reps: 10, restSeconds: R_MED }, // Dumbbell Bench Press
       { exerciseDbId: 'BJ0Hz5L', sets: 3, reps: 10, restSeconds: R_MED }, // Dumbbell Bent Over Row
@@ -128,7 +128,7 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
     id: 'bodyweight',
     name: 'Bodyweight',
     label: 'Home / Minimal',
-    description: 'No equipment needed — train anywhere using just your bodyweight.',
+    description: 'No equipment, so you can do it anywhere.',
     exercises: [
       { exerciseDbId: 'I4hDWkc', sets: 3, reps: 12, restSeconds: R_LIGHT }, // Push-Up
       { exerciseDbId: 'lBDjFxJ', sets: 3, reps: 8, restSeconds: R_MED }, // Pull-Up

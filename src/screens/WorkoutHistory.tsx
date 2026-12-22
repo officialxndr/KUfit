@@ -1,8 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
-import { View, StyleSheet, Pressable, Modal } from 'react-native';
+import { View, StyleSheet, Pressable } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { CalendarDays, ChevronLeft, ChevronRight, X } from 'lucide-react-native';
 
+import { BottomSheet } from '@/components/BottomSheet';
 import { Badge, FsText } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
 import { Columns, Hero } from '@/components/mono';
@@ -144,22 +145,18 @@ export function WorkoutHistory() {
     <>
       <Columns left={overview} right={list} />
 
-      <Modal visible={calOpen} transparent animationType="fade" onRequestClose={() => setCalOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setCalOpen(false)}>
-          <Pressable style={styles.calCard} onPress={(e) => e.stopPropagation()}>
-            <MonthCalendar
-              month={viewMonth}
-              marked={marked}
-              selected={selectedDate}
-              onSelectDay={(d) => { setSelectedDate(d); setViewMonth(firstOfMonth(parseLocalDay(d))); setCalOpen(false); }}
-              onMonthChange={changeMonth}
-            />
-            <FsText variant="caption" style={{ textAlign: 'center', marginTop: space[3] }}>
-              Tap a highlighted day to filter, or use the arrows to change month.
-            </FsText>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <BottomSheet visible={calOpen} onClose={() => setCalOpen(false)}>
+        <MonthCalendar
+          month={viewMonth}
+          marked={marked}
+          selected={selectedDate}
+          onSelectDay={(d) => { setSelectedDate(d); setViewMonth(firstOfMonth(parseLocalDay(d))); setCalOpen(false); }}
+          onMonthChange={changeMonth}
+        />
+        <FsText variant="caption" style={{ textAlign: 'center', marginTop: space[3] }}>
+          Tap a highlighted day to filter, or use the arrows to change month.
+        </FsText>
+      </BottomSheet>
 
       <WorkoutSummarySheet session={detail} unit={unit} onClose={() => setDetail(null)} onEdited={refresh} />
     </>

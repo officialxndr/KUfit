@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { View, Pressable, Modal, StyleSheet, ScrollView } from 'react-native';
+import { View, Pressable, StyleSheet, ScrollView } from 'react-native';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react-native';
 
+import { BottomSheet } from '@/components/BottomSheet';
 import { FsText, Button } from '@/components/ui';
 import { colors, PAGE_PADDING, radius, space, themedStyles } from '@/theme/tokens';
 import { isoLocalDay, leadingBlanks, weekdayLabels } from '@/lib/date';
@@ -152,28 +153,24 @@ export function DateField({
         <CalendarIcon color={colors.muted} size={18} />
       </Pressable>
 
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
-          <Pressable style={styles.card} onPress={(e) => e.stopPropagation()}>
-            {cascade ? cascadeHeader : calendarHeader}
+      <BottomSheet visible={open} onClose={() => setOpen(false)}>
+        {cascade ? cascadeHeader : calendarHeader}
 
-            {cascade
-              ? (cstep === 'year' ? yearList : cstep === 'month' ? monthGrid : dayGrid)
-              : (yearOpen ? yearList : dayGrid)}
+        {cascade
+          ? (cstep === 'year' ? yearList : cstep === 'month' ? monthGrid : dayGrid)
+          : (yearOpen ? yearList : dayGrid)}
 
-            <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[3] }}>
-              {clearable && value && (
-                <View style={{ flex: 1 }}>
-                  <Button title="Clear" variant="soft" onPress={() => { onChange(null); setOpen(false); }} />
-                </View>
-              )}
-              <View style={{ flex: 1 }}>
-                <Button title="Done" onPress={() => setOpen(false)} />
-              </View>
+        <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[3] }}>
+          {clearable && value && (
+            <View style={{ flex: 1 }}>
+              <Button title="Clear" variant="soft" onPress={() => { onChange(null); setOpen(false); }} />
             </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+          )}
+          <View style={{ flex: 1 }}>
+            <Button title="Done" onPress={() => setOpen(false)} />
+          </View>
+        </View>
+      </BottomSheet>
     </>
   );
 }

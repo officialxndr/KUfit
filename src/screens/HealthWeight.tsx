@@ -152,7 +152,7 @@ export function HealthWeight() {
       <TileGrid>
         <StatTile label="A week" value={weeklyChange != null ? `${signed(weeklyChange)}` : '–'} sub={label} accent />
         <StatTile label="7-day avg" value={stats?.avg7 != null ? String(toDisplay(stats.avg7, unit)) : '–'} sub={label} />
-        <StatTile label={gd.label} value={gd.value === '—' ? '–' : gd.value.replace(/,? \d{4}$/, '')} onPress={gd.canToggle ? toggleGoalDateMode : undefined} sub={gd.canToggle ? 'Tap to switch' : gd.value.match(/\d{4}$/)?.[0]} />
+        <StatTile label={gd.label} value={gd.value.replace(/,? \d{4}$/, '')} onPress={gd.canToggle ? toggleGoalDateMode : undefined} sub={gd.canToggle ? 'Tap to switch' : gd.value.match(/\d{4}$/)?.[0]} />
       </TileGrid>
       <MilestoneProgressCard />
       <GoalWarning message={safetyWarning} />

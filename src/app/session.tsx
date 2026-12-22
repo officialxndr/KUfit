@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, Alert, Modal } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, Alert } from 'react-native';
+import { BottomSheet } from '@/components/BottomSheet';
 import { Text, TextInput } from '@/components/ui/Text';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -689,148 +690,132 @@ export default function SessionScreen() {
       />
 
       {/* Rest timer config */}
-      <Modal visible={!!restEx} transparent animationType="fade" onRequestClose={() => setRestEx(null)}>
-        <Pressable style={styles.noteBackdrop} onPress={() => setRestEx(null)}>
-          <Pressable style={styles.noteCard} onPress={(e) => e.stopPropagation()}>
-            <FsText variant="cardTitle" style={{ marginBottom: space[1] }}>{restEx?.setId ? 'Rest after this set' : 'Rest between sets'}</FsText>
-            <FsText variant="caption" style={{ marginBottom: space[3] }}>
-              {restEx?.setId ? 'Custom rest for just this set. It replaces the exercise default.' : "Default rest timer for this exercise's sets."}
-            </FsText>
-            <View style={styles.restPresets}>
-              {REST_PRESETS.map((sec) => {
-                const on = restEx?.seconds === sec;
-                return (
-                  <Pressable
-                    key={sec}
-                    style={[styles.restPreset, on && { backgroundColor: colors.primary }]}
-                    onPress={() => setRestEx((r) => (r ? { ...r, seconds: sec } : r))}
-                  >
-                    <FsText variant="bodyMedium" style={{ color: on ? colors.onPrimary : colors.muted }}>
-                      {sec < 60 ? `${sec}s` : mmss(sec)}
-                    </FsText>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <View style={styles.customRow}>
-              <FsText variant="caption" style={{ flex: 1 }}>Custom (seconds)</FsText>
-              <TextInput
-                value={customRest}
-                onChangeText={(t) => { setCustomRest(t); const n = Number(t); if (n > 0) setRestEx((r) => (r ? { ...r, seconds: n } : r)); }}
-                keyboardType="number-pad"
-                placeholder={String(restEx?.seconds ?? 90)}
-                placeholderTextColor={colors.muted}
-                style={styles.customInput}
-              />
-            </View>
-            {restEx?.setId && (
+      <BottomSheet visible={!!restEx} onClose={() => setRestEx(null)}>
+        <FsText variant="h1" style={{ marginBottom: space[1] }}>{restEx?.setId ? 'Rest after this set' : 'Rest between sets'}</FsText>
+        <FsText variant="caption" style={{ marginBottom: space[3] }}>
+          {restEx?.setId ? 'Custom rest for just this set. It replaces the exercise default.' : "Default rest timer for this exercise's sets."}
+        </FsText>
+        <View style={styles.restPresets}>
+          {REST_PRESETS.map((sec) => {
+            const on = restEx?.seconds === sec;
+            return (
               <Pressable
-                onPress={() => { if (restEx?.setId) updateSet(restEx.id, restEx.setId, { restSeconds: undefined }); setRestEx(null); }}
-                style={{ marginTop: space[3] }}
-                hitSlop={6}
+                key={sec}
+                style={[styles.restPreset, on && { backgroundColor: colors.primary }]}
+                onPress={() => setRestEx((r) => (r ? { ...r, seconds: sec } : r))}
               >
-                <FsText variant="caption" style={{ color: colors.muted, textAlign: 'center' }}>Reset to exercise default</FsText>
+                <FsText variant="bodyMedium" style={{ color: on ? colors.onPrimary : colors.muted }}>
+                  {sec < 60 ? `${sec}s` : mmss(sec)}
+                </FsText>
               </Pressable>
-            )}
-            <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[4] }}>
-              <View style={{ flex: 1 }}><Button title="Cancel" variant="ghost" onPress={() => setRestEx(null)} /></View>
-              <View style={{ flex: 1 }}>
-                <Button title="Save" onPress={() => {
-                  if (restEx) {
-                    const secs = Math.max(5, Math.round(restEx.seconds));
-                    if (restEx.setId) updateSet(restEx.id, restEx.setId, { restSeconds: secs });
-                    else setRestSeconds(restEx.id, secs);
-                  }
-                  setRestEx(null);
-                }} />
-              </View>
-            </View>
+            );
+          })}
+        </View>
+        <View style={styles.customRow}>
+          <FsText variant="caption" style={{ flex: 1 }}>Custom (seconds)</FsText>
+          <TextInput
+            value={customRest}
+            onChangeText={(t) => { setCustomRest(t); const n = Number(t); if (n > 0) setRestEx((r) => (r ? { ...r, seconds: n } : r)); }}
+            keyboardType="number-pad"
+            placeholder={String(restEx?.seconds ?? 90)}
+            placeholderTextColor={colors.muted}
+            style={styles.customInput}
+          />
+        </View>
+        {restEx?.setId && (
+          <Pressable
+            onPress={() => { if (restEx?.setId) updateSet(restEx.id, restEx.setId, { restSeconds: undefined }); setRestEx(null); }}
+            style={{ marginTop: space[3] }}
+            hitSlop={6}
+          >
+            <FsText variant="caption" style={{ color: colors.muted, textAlign: 'center' }}>Reset to exercise default</FsText>
           </Pressable>
-        </Pressable>
-      </Modal>
+        )}
+        <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[4] }}>
+          <View style={{ flex: 1 }}><Button title="Cancel" variant="ghost" onPress={() => setRestEx(null)} /></View>
+          <View style={{ flex: 1 }}>
+            <Button title="Save" onPress={() => {
+              if (restEx) {
+                const secs = Math.max(5, Math.round(restEx.seconds));
+                if (restEx.setId) updateSet(restEx.id, restEx.setId, { restSeconds: secs });
+                else setRestSeconds(restEx.id, secs);
+              }
+              setRestEx(null);
+            }} />
+          </View>
+        </View>
+      </BottomSheet>
 
       {/* Exercise note editor */}
-      <Modal visible={!!notesEx} transparent animationType="fade" onRequestClose={() => setNotesEx(null)}>
-        <Pressable style={styles.noteBackdrop} onPress={() => setNotesEx(null)}>
-          <Pressable style={styles.noteCard} onPress={(e) => e.stopPropagation()}>
-            <FsText variant="cardTitle" style={{ marginBottom: space[3] }}>Exercise notes</FsText>
-            <TextInput
-              value={notesEx?.text ?? ''}
-              onChangeText={(t) => setNotesEx((n) => (n ? { ...n, text: t } : n))}
-              placeholder="e.g. felt heavy, drop set next time…"
-              placeholderTextColor={colors.muted}
-              multiline
-              style={styles.noteInput}
-            />
-            <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[3] }}>
-              <View style={{ flex: 1 }}><Button title="Cancel" variant="ghost" onPress={() => setNotesEx(null)} /></View>
-              <View style={{ flex: 1 }}>
-                <Button title="Save" onPress={() => { if (notesEx) setNotes(notesEx.id, notesEx.text.trim()); setNotesEx(null); }} />
-              </View>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <BottomSheet visible={!!notesEx} onClose={() => setNotesEx(null)}>
+        <FsText variant="h1" style={{ marginBottom: space[3] }}>Exercise notes</FsText>
+        <TextInput
+          value={notesEx?.text ?? ''}
+          onChangeText={(t) => setNotesEx((n) => (n ? { ...n, text: t } : n))}
+          placeholder="e.g. felt heavy, drop set next time…"
+          placeholderTextColor={colors.muted}
+          multiline
+          style={styles.noteInput}
+        />
+        <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[3] }}>
+          <View style={{ flex: 1 }}><Button title="Cancel" variant="ghost" onPress={() => setNotesEx(null)} /></View>
+          <View style={{ flex: 1 }}>
+            <Button title="Save" onPress={() => { if (notesEx) setNotes(notesEx.id, notesEx.text.trim()); setNotesEx(null); }} />
+          </View>
+        </View>
+      </BottomSheet>
 
       {/* Coaching note editor (persistent per-exercise technique cue) */}
-      <Modal visible={!!coachingEx} transparent animationType="fade" onRequestClose={() => setCoachingEx(null)}>
-        <Pressable style={styles.noteBackdrop} onPress={() => setCoachingEx(null)}>
-          <Pressable style={styles.noteCard} onPress={(e) => e.stopPropagation()}>
-            <FsText variant="cardTitle" style={{ marginBottom: space[1] }}>Coaching note</FsText>
-            <FsText variant="caption" style={{ marginBottom: space[3], color: colors.muted }}>
-              Shows every time you do this exercise. Good for a technique cue you want to turn into a habit.
-            </FsText>
-            <TextInput
-              value={coachingEx?.text ?? ''}
-              onChangeText={(t) => setCoachingEx((n) => (n ? { ...n, text: t } : n))}
-              placeholder="e.g. keep elbows soft, squeeze at the top, control the negative"
-              placeholderTextColor={colors.muted}
-              multiline
-              style={styles.noteInput}
-            />
-            <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[3] }}>
-              <View style={{ flex: 1 }}><Button title="Cancel" variant="ghost" onPress={() => setCoachingEx(null)} /></View>
-              <View style={{ flex: 1 }}>
-                <Button title="Save" onPress={() => {
-                  if (coachingEx) {
-                    const t = coachingEx.text.trim();
-                    setCoachingNote(coachingEx.id, t);
-                    if (t) setCoachingNoteHidden(coachingEx.id, false); // a freshly-written note should be visible
-                  }
-                  setCoachingEx(null);
-                }} />
-              </View>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <BottomSheet visible={!!coachingEx} onClose={() => setCoachingEx(null)}>
+        <FsText variant="h1" style={{ marginBottom: space[1] }}>Coaching note</FsText>
+        <FsText variant="caption" style={{ marginBottom: space[3], color: colors.muted }}>
+          Shows every time you do this exercise. Good for a technique cue you want to turn into a habit.
+        </FsText>
+        <TextInput
+          value={coachingEx?.text ?? ''}
+          onChangeText={(t) => setCoachingEx((n) => (n ? { ...n, text: t } : n))}
+          placeholder="e.g. keep elbows soft, squeeze at the top, control the negative"
+          placeholderTextColor={colors.muted}
+          multiline
+          style={styles.noteInput}
+        />
+        <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[3] }}>
+          <View style={{ flex: 1 }}><Button title="Cancel" variant="ghost" onPress={() => setCoachingEx(null)} /></View>
+          <View style={{ flex: 1 }}>
+            <Button title="Save" onPress={() => {
+              if (coachingEx) {
+                const t = coachingEx.text.trim();
+                setCoachingNote(coachingEx.id, t);
+                if (t) setCoachingNoteHidden(coachingEx.id, false); // a freshly-written note should be visible
+              }
+              setCoachingEx(null);
+            }} />
+          </View>
+        </View>
+      </BottomSheet>
 
       {/* Load counting (per-side volume) — same control as the exercise detail, inline mid-workout */}
-      <Modal visible={!!loadEx} transparent animationType="fade" onRequestClose={() => setLoadEx(null)}>
-        <Pressable style={styles.noteBackdrop} onPress={() => setLoadEx(null)}>
-          <Pressable style={styles.noteCard} onPress={(e) => e.stopPropagation()}>
-            <FsText variant="cardTitle" style={{ marginBottom: space[1] }}>Load counting</FsText>
-            <FsText variant="caption" style={{ marginBottom: space[3] }}>
-              How the logged weight counts toward volume. Use “Per side” for two-arm dumbbell/kettlebell moves: the weight is per hand, so it counts twice.
-            </FsText>
-            <View style={{ flexDirection: 'row', gap: space[2] }}>
-              {([{ on: true, label: 'Per side ×2' }, { on: false, label: 'Total' }] as const).map((opt) => {
-                const sel = !!loadEx && loadEx.perSide === opt.on;
-                return (
-                  <Pressable
-                    key={opt.label}
-                    style={[styles.loadOpt, sel && styles.loadOptOn]}
-                    onPress={() => { if (loadEx) { setExercisePerSide(loadEx.id, opt.on); setLoadEx({ ...loadEx, perSide: opt.on }); haptic.tap(); } }}
-                  >
-                    <FsText variant="bodyMedium" style={{ color: sel ? colors.onPrimary : colors.muted }}>{opt.label}</FsText>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <Button title="Done" onPress={() => setLoadEx(null)} style={{ marginTop: space[4] }} />
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <BottomSheet visible={!!loadEx} onClose={() => setLoadEx(null)}>
+        <FsText variant="h1" style={{ marginBottom: space[1] }}>Load counting</FsText>
+        <FsText variant="caption" style={{ marginBottom: space[3] }}>
+          How the logged weight counts toward volume. Use “Per side” for two-arm dumbbell/kettlebell moves: the weight is per hand, so it counts twice.
+        </FsText>
+        <View style={{ flexDirection: 'row', gap: space[2] }}>
+          {([{ on: true, label: 'Per side ×2' }, { on: false, label: 'Total' }] as const).map((opt) => {
+            const sel = !!loadEx && loadEx.perSide === opt.on;
+            return (
+              <Pressable
+                key={opt.label}
+                style={[styles.loadOpt, sel && styles.loadOptOn]}
+                onPress={() => { if (loadEx) { setExercisePerSide(loadEx.id, opt.on); setLoadEx({ ...loadEx, perSide: opt.on }); haptic.tap(); } }}
+              >
+                <FsText variant="bodyMedium" style={{ color: sel ? colors.onPrimary : colors.muted }}>{opt.label}</FsText>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Button title="Done" onPress={() => setLoadEx(null)} style={{ marginTop: space[4] }} />
+      </BottomSheet>
     </GestureHandlerRootView>
   );
 }

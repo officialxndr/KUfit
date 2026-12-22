@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, Pressable, Alert, Modal } from 'react-native';
+import { View, StyleSheet, Pressable, Alert } from 'react-native';
+import { BottomSheet } from '@/components/BottomSheet';
 import { TextInput } from '@/components/ui/Text';
 import Animated, { useAnimatedRef, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import Sortable, { type SortableGridRenderItem, type SortableGridDragEndParams } from 'react-native-sortables';
@@ -434,36 +435,32 @@ export default function NewTemplate() {
       </Animated.ScrollView>
 
       {/* Coaching note editor (persistent per-exercise, carries into every workout) */}
-      <Modal visible={!!coachingEx} transparent animationType="fade" onRequestClose={() => setCoachingEx(null)}>
-        <Pressable style={styles.noteBackdrop} onPress={() => setCoachingEx(null)}>
-          <Pressable style={styles.noteCard} onPress={(e) => e.stopPropagation()}>
-            <FsText variant="cardTitle" style={{ marginBottom: space[1] }}>Coaching note</FsText>
-            <FsText variant="caption" style={{ marginBottom: space[3], color: colors.muted }}>
-              Shows on this exercise in every workout that uses it.
-            </FsText>
-            <TextInput
-              value={coachingEx?.text ?? ''}
-              onChangeText={(t) => setCoachingEx((n) => (n ? { ...n, text: t } : n))}
-              placeholder="A cue to remember, like “keep elbows soft”"
-              placeholderTextColor={colors.muted}
-              multiline
-              style={styles.noteInput}
-            />
-            <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[3] }}>
-              <View style={{ flex: 1 }}><Button title="Cancel" variant="ghost" onPress={() => setCoachingEx(null)} /></View>
-              <View style={{ flex: 1 }}>
-                <Button title="Save" onPress={() => {
-                  if (coachingEx) {
-                    const d = exercises.find((e) => e.exercise.id === coachingEx.id);
-                    if (d) applyCoachingNote(d, coachingEx.text);
-                  }
-                  setCoachingEx(null);
-                }} />
-              </View>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <BottomSheet visible={!!coachingEx} onClose={() => setCoachingEx(null)}>
+        <FsText variant="h1" style={{ marginBottom: space[1] }}>Coaching note</FsText>
+        <FsText variant="caption" style={{ marginBottom: space[3], color: colors.muted }}>
+          Shows on this exercise in every workout that uses it.
+        </FsText>
+        <TextInput
+          value={coachingEx?.text ?? ''}
+          onChangeText={(t) => setCoachingEx((n) => (n ? { ...n, text: t } : n))}
+          placeholder="A cue to remember, like “keep elbows soft”"
+          placeholderTextColor={colors.muted}
+          multiline
+          style={styles.noteInput}
+        />
+        <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[3] }}>
+          <View style={{ flex: 1 }}><Button title="Cancel" variant="ghost" onPress={() => setCoachingEx(null)} /></View>
+          <View style={{ flex: 1 }}>
+            <Button title="Save" onPress={() => {
+              if (coachingEx) {
+                const d = exercises.find((e) => e.exercise.id === coachingEx.id);
+                if (d) applyCoachingNote(d, coachingEx.text);
+              }
+              setCoachingEx(null);
+            }} />
+          </View>
+        </View>
+      </BottomSheet>
     </GestureHandlerRootView>
   );
 }

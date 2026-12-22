@@ -46,7 +46,7 @@ describe('calcGoalCalories', () => {
     // 20 kg in 4 weeks is far too fast → capped at ~0.9 kg/wk → ~998 kcal deficit → 1761 < BMR
     const r = calcGoalCalories({ tdee, bmr, goalType: 'LOSE', currentWeightKg: 80, goalWeightKg: 60, goalDate: inWeeks(4) });
     expect(r.target).toBe(bmr);
-    expect(r.warning).toMatch(/BMR/);
+    expect(r.warning).toMatch(/burns lying still/);
     expect(Math.round((MAX_SAFE_RATE_KG * KCAL_PER_KG) / 7)).toBe(998);
   });
 
@@ -67,8 +67,8 @@ describe('calcGoalCalories', () => {
 describe('safeRateWarning', () => {
   it('is silent at a safe pace and warns above ~2 lb/week', () => {
     expect(safeRateWarning(80, 78, inWeeks(4), 'IMPERIAL')).toBeNull(); // 0.5 kg/wk
-    expect(safeRateWarning(80, 70, inWeeks(4), 'IMPERIAL')).toMatch(/lb\/week/); // 2.5 kg/wk
-    expect(safeRateWarning(80, 70, inWeeks(4), 'METRIC')).toMatch(/kg\/week/);
+    expect(safeRateWarning(80, 70, inWeeks(4), 'IMPERIAL')).toMatch(/lb a week/); // 2.5 kg/wk
+    expect(safeRateWarning(80, 70, inWeeks(4), 'METRIC')).toMatch(/kg a week/);
     expect(safeRateWarning(null, 70, inWeeks(4), 'METRIC')).toBeNull();
   });
 });

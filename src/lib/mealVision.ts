@@ -75,7 +75,7 @@ export interface MealEstimateResult {
 /** Run the on-device vision model against a meal photo. Never throws. */
 export async function estimateMeal(imageUri: string, cfg: AiVisionConfig): Promise<MealEstimateResult> {
   if (cfg.provider === 'off' || !isVisionConfigured(cfg)) {
-    return { estimate: null, raw: '', error: 'No AI is set up. Choose On-device or an API endpoint in Settings → AI.' };
+    return { estimate: null, raw: '', error: 'No AI is set up yet. You can do that in Settings.' };
   }
   try {
     const shrunkUri = await prepareVisionImage(imageUri);

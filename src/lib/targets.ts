@@ -9,7 +9,7 @@ import type { GoalPhase } from '@/types';
 /** Calorie goal shown before the user has enough info (or a manual goal) to personalize one,
  *  so the calorie ring is never empty. */
 export const DEFAULT_CALORIE_TARGET = 2000;
-const NEEDS_INFO_WARNING = `Showing a default ${DEFAULT_CALORIE_TARGET.toLocaleString()} kcal goal — add your weight, height, sex and birth date to personalize it.`;
+const NEEDS_INFO_WARNING = `Using ${DEFAULT_CALORIE_TARGET.toLocaleString()} calories for now. Add your weight, height, sex and birthday to make it yours.`;
 
 /**
  * Combined non-blocking safety caution for the user's goal — faster than the
@@ -90,7 +90,7 @@ export function goalDateStat(
   const showTarget = target != null && (mode === 'target' || eta == null);
   return {
     label: showTarget ? 'Goal date' : 'On pace for',
-    value: (showTarget ? target : eta) ?? '—',
+    value: (showTarget ? target : eta) ?? '–',
     canToggle: eta != null && target != null,
   };
 }

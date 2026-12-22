@@ -25,13 +25,13 @@ const authHeaders = (token: string | null): Record<string, string> =>
 
 /** Ping the server's health endpoint to validate URL + reachability. */
 export async function testServerConnection(url: string): Promise<SyncResult> {
-  if (!url.trim()) return { ok: false, message: 'Enter a server URL first.' };
+  if (!url.trim()) return { ok: false, message: 'Type the server’s address first.' };
   try {
     const res = await fetch(`${normalize(url)}/health`, { method: 'GET' });
-    if (res.ok) return { ok: true, message: 'Connected to server.' };
-    return { ok: false, message: `Server responded ${res.status}.` };
+    if (res.ok) return { ok: true, message: 'Your server is reachable.' };
+    return { ok: false, message: `The server answered with error ${res.status}.` };
   } catch (e: any) {
-    return { ok: false, message: e?.message ? `Could not reach server: ${e.message}` : 'Could not reach server.' };
+    return { ok: false, message: e?.message ? `The server didn’t answer. ${e.message}` : 'The server didn’t answer.' };
   }
 }
 
@@ -41,7 +41,7 @@ export async function testServerConnection(url: string): Promise<SyncResult> {
  */
 export async function syncNow(): Promise<SyncResult> {
   const { serverUrl, accessToken, setSynced } = useServerStore.getState();
-  if (!serverUrl) return { ok: false, message: 'No server configured.' };
+  if (!serverUrl) return { ok: false, message: 'No server is set up.' };
   try {
     const json = exportData(); // pure read of the local DB
     const res = await fetch(`${normalize(serverUrl)}/sync/snapshot`, {
@@ -52,13 +52,13 @@ export async function syncNow(): Promise<SyncResult> {
     if (!res.ok) {
       return {
         ok: false,
-        message: res.status === 401 ? 'Unauthorized — check the access token.' : `Server responded ${res.status}.`,
+        message: res.status === 401 ? 'It didn’t accept the access token.' : `The server answered with error ${res.status}.`,
       };
     }
     setSynced(new Date().toISOString());
-    return { ok: true, message: 'Synced to server.' };
+    return { ok: true, message: 'Your data is on the server.' };
   } catch (e: any) {
-    return { ok: false, message: e?.message ? `Sync failed: ${e.message}` : 'Sync failed.' };
+    return { ok: false, message: e?.message ? `The backup didn’t go through. ${e.message}` : 'The backup didn’t go through.' };
   }
 }
 
@@ -69,20 +69,20 @@ export async function syncNow(): Promise<SyncResult> {
  */
 export async function restoreFromServer(mode: 'replace' | 'merge'): Promise<SyncResult> {
   const { serverUrl, accessToken } = useServerStore.getState();
-  if (!serverUrl) return { ok: false, message: 'No server configured.' };
+  if (!serverUrl) return { ok: false, message: 'No server is set up.' };
   try {
     const res = await fetch(`${normalize(serverUrl)}/sync/snapshot`, { headers: authHeaders(accessToken) });
-    if (res.status === 404) return { ok: false, message: 'The server has no snapshot yet — sync from this phone first.' };
+    if (res.status === 404) return { ok: false, message: 'There’s no backup on the server yet. Back up from this phone first.' };
     if (!res.ok) {
       return {
         ok: false,
-        message: res.status === 401 ? 'Unauthorized — check the access token.' : `Server responded ${res.status}.`,
+        message: res.status === 401 ? 'It didn’t accept the access token.' : `The server answered with error ${res.status}.`,
       };
     }
     const json = await res.json();
     importData(json, mode);
-    return { ok: true, message: mode === 'replace' ? 'Restored from server.' : 'Merged from server.' };
+    return { ok: true, message: mode === 'replace' ? 'Your backup is back.' : 'Everything from the backup was added.' };
   } catch (e: any) {
-    return { ok: false, message: e?.message ? `Restore failed: ${e.message}` : 'Restore failed.' };
+    return { ok: false, message: e?.message ? `The restore didn’t go through. ${e.message}` : 'The restore didn’t go through.' };
   }
 }

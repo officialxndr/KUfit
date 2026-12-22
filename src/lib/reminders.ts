@@ -165,7 +165,7 @@ export async function sendTestNotification(): Promise<'sent' | 'denied' | 'unava
     await Notifications.scheduleNotificationAsync({
       content: {
         title: 'Hale test notification',
-        body: 'Notifications are working — you can lock your screen to see it on the Lock Screen too.',
+        body: 'Notifications are working.',
         data: { test: true },
       },
       trigger: {
@@ -194,7 +194,7 @@ export async function scheduleRestEndNotification(seconds: number): Promise<void
     if (!(await ensurePermission())) return;
     await ensureAndroidChannel();
     restNotificationId = await Notifications.scheduleNotificationAsync({
-      content: { title: 'Rest’s over 💪', body: 'Back to it — your next set is ready.', sound: true, data: { restEnd: true } },
+      content: { title: 'Rest’s over', body: 'Your next set is ready.', sound: true, data: { restEnd: true } },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
         seconds: Math.max(1, Math.round(seconds)),

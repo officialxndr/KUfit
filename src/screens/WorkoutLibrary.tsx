@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { View, Pressable, StyleSheet, Alert, Modal } from 'react-native';
+import { View, Pressable, StyleSheet, Alert } from 'react-native';
+import { BottomSheet } from '@/components/BottomSheet';
 import { Text, TextInput } from '@/components/ui/Text';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { ArrowRightCircle, Check, Pencil, Play, Plus, Search, Star, Trash2 } from 'lucide-react-native';
@@ -239,18 +240,18 @@ export function WorkoutLibrary() {
           <TextInput
             value={newName}
             onChangeText={setNewName}
-            placeholder="Routine name"
+            placeholder="Name it"
             placeholderTextColor={colors.muted}
             style={styles.input}
           />
           {templates.length === 0 ? (
             <FsText variant="caption" style={{ marginTop: space[3] }}>
-              Save a template first. Routines rotate through your templates.
+              Make a workout first. A routine goes through them in order.
             </FsText>
           ) : (
             <>
-              <FsText variant="overline" style={{ marginTop: space[3], marginBottom: space[2] }}>
-                Tap templates in the order you want to rotate them
+              <FsText variant="caption" style={{ marginTop: space[3], marginBottom: space[2] }}>
+                Tap your workouts in the order you do them
               </FsText>
               <View style={{ gap: 6 }}>
                 {templates.map((t) => {
@@ -316,27 +317,23 @@ export function WorkoutLibrary() {
       <Columns left={week} right={plans} />
 
       {/* Pick which workout is next in a routine (tap the "Next:" chip). */}
-      <Modal visible={!!pickNext} transparent animationType="fade" onRequestClose={() => setPickNext(null)}>
-        <Pressable style={styles.pickBackdrop} onPress={() => setPickNext(null)}>
-          <Pressable style={styles.pickCard} onPress={(e) => e.stopPropagation()}>
-            <FsText variant="cardTitle" style={{ marginBottom: 2 }}>Start next</FsText>
-            <FsText variant="caption" style={{ marginBottom: space[3] }}>Pick which workout in {pickNext?.name} comes next.</FsText>
-            {pickNext?.templateIds.map((id) => {
-              const isNext = pickNext ? getNextTemplateId(pickNext) === id : false;
-              return (
-                <Pressable
-                  key={id}
-                  style={styles.pickRow}
-                  onPress={() => { if (pickNext) setNextWorkout(pickNext.id, id); setPickNext(null); }}
-                >
-                  <FsText variant="bodyMedium" style={{ flex: 1, color: isNext ? colors.primary : colors.text }}>{templateName(id)}</FsText>
-                  {isNext && <Check color={colors.primary} size={18} />}
-                </Pressable>
-              );
-            })}
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <BottomSheet visible={!!pickNext} onClose={() => setPickNext(null)}>
+        <FsText variant="h1" style={{ marginBottom: 2 }}>Start next</FsText>
+        <FsText variant="caption" style={{ marginBottom: space[3] }}>Pick which workout in {pickNext?.name} comes next.</FsText>
+        {pickNext?.templateIds.map((id) => {
+          const isNext = pickNext ? getNextTemplateId(pickNext) === id : false;
+          return (
+            <Pressable
+              key={id}
+              style={styles.pickRow}
+              onPress={() => { if (pickNext) setNextWorkout(pickNext.id, id); setPickNext(null); }}
+            >
+              <FsText variant="bodyMedium" style={{ flex: 1, color: isNext ? colors.primary : colors.text }}>{templateName(id)}</FsText>
+              {isNext && <Check color={colors.primary} size={18} />}
+            </Pressable>
+          );
+        })}
+      </BottomSheet>
     </>
   );
 }

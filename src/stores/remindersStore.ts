@@ -71,7 +71,7 @@ export const REMINDER_MODE: Record<ReminderKey, ReminderMode> = {
 export const REMINDER_META: Record<ReminderKey, { title: string; body: string; cta: string }> = {
   measurements: { title: 'Measure your body', body: 'Time for your body measurements.', cta: 'Measure now' },
   weight: { title: 'Log your weight', body: "Don't forget to log today's weigh-in.", cta: 'Log weight' },
-  workout: { title: 'Time to train', body: 'Keep your streak going — log a workout.', cta: 'Start workout' },
+  workout: { title: 'Time to train', body: 'Your next workout is ready when you are.', cta: 'Start workout' },
   food: { title: 'Log your food', body: "You haven't logged any food yet today.", cta: 'Log food' },
 };
 

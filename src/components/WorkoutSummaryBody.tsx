@@ -5,7 +5,6 @@ import { HeartRatePanel } from '@/components/HeartRatePanel';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { ageFromBirthDate } from '@/lib/targets';
 import { formatVolume } from '@/lib/units';
-import { space } from '@/theme/tokens';
 import type { WorkoutSession } from '@/types';
 
 export const sessionMinutes = (s: WorkoutSession) => (s.finishedAt
@@ -21,7 +20,7 @@ export function WorkoutSummaryBody({ session }: { session: WorkoutSession }) {
   const sets = session.exercises.reduce((n, e) => n + e.sets.length, 0);
   const minutes = sessionMinutes(session);
   return (
-    <View style={{ gap: space[2] }}>
+    <View>
       <TileGrid>
         <StatTile label="Lifted" value={formatVolume(session.totalVolume ?? 0, profile.unitSystem)} accent />
         <StatTile label="Sets" value={String(sets)} />

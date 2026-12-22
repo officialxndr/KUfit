@@ -52,11 +52,11 @@ export interface HeartRateZone {
 
 /** Five-zone model (% of max HR). Below 50% counts toward Z1. */
 export const HR_ZONES: HeartRateZone[] = [
-  { key: 'z1', label: 'Z1 · Easy', lo: 0, hi: 0.6, color: colors.success },
-  { key: 'z2', label: 'Z2 · Fat burn', lo: 0.6, hi: 0.7, color: colors.macroCarbs },
-  { key: 'z3', label: 'Z3 · Aerobic', lo: 0.7, hi: 0.8, color: colors.warning },
-  { key: 'z4', label: 'Z4 · Threshold', lo: 0.8, hi: 0.9, color: colors.macroFat },
-  { key: 'z5', label: 'Z5 · Max', lo: 0.9, hi: 1.01, color: colors.danger },
+  { key: 'z1', label: 'Easy', lo: 0, hi: 0.6, color: colors.success },
+  { key: 'z2', label: 'Fat burn', lo: 0.6, hi: 0.7, color: colors.macroCarbs },
+  { key: 'z3', label: 'Aerobic', lo: 0.7, hi: 0.8, color: colors.warning },
+  { key: 'z4', label: 'Threshold', lo: 0.8, hi: 0.9, color: colors.macroFat },
+  { key: 'z5', label: 'Max', lo: 0.9, hi: 1.01, color: colors.danger },
 ];
 
 export interface ZoneShare {

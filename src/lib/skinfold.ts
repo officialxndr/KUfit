@@ -43,9 +43,9 @@ export const SKINFOLD_SITES: Record<SkinfoldMethod, Record<SkinfoldSex, Skinfold
 /** Display labels + a short "where to pinch" hint per site, for the entry UI. */
 export const SKINFOLD_SITE_INFO: Record<SkinfoldSite, { label: string; hint: string }> = {
   chest: { label: 'Chest', hint: 'Diagonal fold, halfway between nipple and front armpit crease.' },
-  abdomen: { label: 'Abdomen', hint: 'Vertical fold, ~2 cm to the right of the navel.' },
+  abdomen: { label: 'Abdomen', hint: 'Vertical fold, about 2 cm to the right of the navel.' },
   thigh: { label: 'Thigh', hint: 'Vertical fold, front midline between hip crease and knee.' },
-  triceps: { label: 'Triceps', hint: 'Vertical fold, back of the upper arm, midway shoulder–elbow.' },
+  triceps: { label: 'Triceps', hint: 'Vertical fold, back of the upper arm, halfway from shoulder to elbow.' },
   suprailiac: { label: 'Suprailiac', hint: 'Diagonal fold just above the hip bone at the front armpit line.' },
   midaxillary: { label: 'Midaxillary', hint: 'Vertical fold on the midline of the side, level with the sternum.' },
   subscapular: { label: 'Subscapular', hint: 'Diagonal fold just below the shoulder blade.' },

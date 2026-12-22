@@ -176,7 +176,7 @@ export const GUIDE: GuideSection[] = [
       },
       {
         title: 'One arm at a time',
-        body: 'Set an exercise to Per arm and each set gets a left and a right row. Pick which side goes first.',
+        body: 'Set an exercise to one at a time and each set gets a left and a right row. You pick which side goes first.',
         keywords: 'unilateral single arm leg side',
       },
       {

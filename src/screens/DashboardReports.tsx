@@ -272,7 +272,7 @@ export function DashboardReports() {
       <FsText variant="h2" style={styles.head}>Body</FsText>
       <Row first title={isCurrent ? 'Weight now' : `Weight on ${range.fmt(endIso)}`} value={data.currentKg != null ? formatWeight(data.currentKg, unit) : '–'} onPress={() => setSection('health', 'weight')} chevron />
       {data.windowAvg != null && <Row title="Average this period" value={formatWeight(data.windowAvg, unit)} />}
-      {isCurrent && goalStat.value !== '—' && <Row title={goalStat.label} value={goalStat.value} />}
+      {isCurrent && goalStat.value !== '–' && <Row title={goalStat.label} value={goalStat.value} />}
       {data.bf != null && <Row title="Body fat" value={`${data.bf.toFixed(1)}%`} />}
       {data.leanKg != null && <Row title="Lean mass" value={formatWeight(data.leanKg, unit)} />}
       {data.fatKg != null && <Row title="Fat mass" value={formatWeight(data.fatKg, unit)} />}

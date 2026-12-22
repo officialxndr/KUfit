@@ -145,7 +145,7 @@ export async function describeImageJsonAny(cfg: AiVisionConfig, args: VisionArgs
   if (cfg.provider === 'remote') {
     if (!cfg.endpoint) throw new Error('No AI endpoint selected.');
     if (!(await ensureRemoteAiConsent())) {
-      throw new Error('Photo not sent — sending photos to your AI endpoint isn’t allowed yet.');
+      throw new Error('The photo wasn’t sent. Allow it for your AI service in Settings first.');
     }
     return cfg.endpoint.kind === 'gemini' ? geminiJson(cfg.endpoint, args) : openaiJson(cfg.endpoint, args);
   }

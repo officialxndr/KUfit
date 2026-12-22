@@ -40,7 +40,7 @@ export default function FeedbackScreen() {
       setTitle(''); setBody(''); setSteps('');
       Alert.alert('Thanks!', 'Your mail app is open with everything filled in. Tap send there and it’s on its way.');
     } else {
-      Alert.alert('No mail app', `Couldn’t open a mail app. Please email me at ${FEEDBACK_EMAIL} — your draft is saved under “Mine”.`);
+      Alert.alert('No mail app', `Couldn’t open a mail app. Please email me at ${FEEDBACK_EMAIL}. Your draft is saved under “Mine”.`);
     }
   };
 

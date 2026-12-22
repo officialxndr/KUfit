@@ -74,7 +74,7 @@ export function exportData(): string {
 export async function writeAndShareBackup(): Promise<void> {
   let Sharing: typeof import('expo-sharing');
   try { Sharing = await import('expo-sharing'); }
-  catch { throw new Error('Sharing needs a dev build of the app — rebuild and try again.'); }
+  catch { throw new Error('This version of the app can’t share files.'); }
 
   const json = exportData();
   const uri = `${FileSystem.cacheDirectory}hale-backup-${todayLocal()}.json`;
