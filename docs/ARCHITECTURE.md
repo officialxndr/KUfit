@@ -68,11 +68,11 @@ never required for core use.
   weekly training target `weeklySessionTarget`, the goal expression `goalMode` + `goalBodyFat`, the
   maintain-buffer `goalRangeKg`, and custom `nutrientGoals[]`). Persisted via AsyncStorage with a `merge` that backfills new profile fields onto
   older stored data. Source of truth in no-server mode; mirrors the server `UserProfile`.
-- `sessionStore` — in-memory active workout; persisted to SQLite only on `finish()` (which also takes
+- `sessionStore` — active workout, copied to disk as it changes (`lib/activeWorkout.ts`); joins the history only on `finish()` (which also takes
   the workout's `caloriesBurned`). Holds `pendingSuperset` so the next exercise added from the picker
   joins a superset (`startSuperset`/`ungroup` toggle `supersetGroup` on exercises). Mutations that can
   orphan a superset (`removeExercise`, `ungroup`) run **`normalizeSupersets`** (see `lib/supersets.ts`).
-  Per-set rest lives on `LocalSet.restSeconds` (in-memory only — not persisted/columned); the rest after
+  Per-set rest lives on `LocalSet.restSeconds` (kept with the active workout, no column); the rest after
   a set is `set.restSeconds ?? exercise.restSeconds ?? 90`.
 - `restStore` — the active **rest countdown** (`endsAt`/`total`, a wall-clock epoch so it survives
   backgrounding), lifted out of the session screen so it has one owner the phone **and** the Apple Watch can
