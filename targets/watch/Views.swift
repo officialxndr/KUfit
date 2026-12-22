@@ -10,6 +10,42 @@ private func durationText(_ seconds: TimeInterval) -> String {
     return String(format: "%d:%02d", m, sec)
 }
 
+private func big(_ size: CGFloat) -> Font { .system(size: size, weight: .light, design: .rounded) }
+private func strong(_ size: CGFloat) -> Font { .system(size: size, weight: .semibold, design: .rounded) }
+private func plain(_ size: CGFloat) -> Font { .system(size: size, weight: .regular, design: .rounded) }
+
+/// The app's main button: a solid light pill with dark text.
+private struct InkButton: ButtonStyle {
+    let palette: Palette
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(strong(17)).foregroundStyle(.black)
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .frame(maxWidth: .infinity, minHeight: 34)
+            .background(palette.text, in: Capsule())
+            .opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}
+
+/// One tick per set, filled as sets are logged. Long workouts fall back to one smooth bar.
+private struct SetTicks: View {
+    let done: Int
+    let total: Int
+    let palette: Palette
+    var body: some View {
+        if total > 0 && total <= 24 {
+            HStack(spacing: 2) {
+                ForEach(0..<total, id: \.self) { i in
+                    Capsule().fill(i < done ? palette.accent : palette.surfaceHigh)
+                }
+            }
+            .frame(height: 4)
+        } else {
+            ProgressView(value: Double(min(done, max(total, 1))), total: Double(max(total, 1))).tint(palette.accent)
+        }
+    }
+}
+
 struct WorkoutSummary {
     let durationText: String
     let sets: Int
@@ -24,55 +60,71 @@ struct StartMenuView: View {
     @ObservedObject var wc: WatchConnectivityManager
     let palette: Palette
 
+    private var next: TemplateItem? { snapshot.templates?.first { $0.id == snapshot.nextTemplateId } }
+    /// Everything except the one already offered at the top.
+    private var others: [TemplateItem] { (snapshot.templates ?? []).filter { $0.id != next?.id } }
+
     var body: some View {
         ScrollView {
-            VStack(spacing: 8) {
-                if let next = snapshot.nextWorkoutName, !next.isEmpty, let id = snapshot.nextTemplateId {
-                    Button { wc.startTemplate(id) } label: {
-                        VStack(spacing: 2) {
-                            Text("Next up").font(.caption2).foregroundStyle(.white.opacity(0.8))
-                            Text(next).font(.headline).foregroundStyle(.white).lineLimit(1)
-                        }
-                        .frame(maxWidth: .infinity).padding(.vertical, 6)
+            VStack(alignment: .leading, spacing: 10) {
+                if let next {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(next.name).font(big(32)).foregroundStyle(palette.text)
+                            .lineLimit(2).minimumScaleFactor(0.6)
+                        Text("Up next, \(exercises(next.exerciseCount))")
+                            .font(plain(13)).foregroundStyle(palette.muted)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(palette.accent)
+                    Button("Start") { wc.startTemplate(next.id) }
+                        .buttonStyle(InkButton(palette: palette))
                 }
 
-                Button { wc.startEmpty() } label: {
-                    Label("Quick start", systemImage: "plus")
-                        .frame(maxWidth: .infinity)
-                }
-                .tint(palette.surfaceHigh)
-
-                if let templates = snapshot.templates, !templates.isEmpty {
-                    Text("TEMPLATES")
-                        .font(.caption2).foregroundStyle(palette.muted)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, 4)
-                    ForEach(templates) { t in
+                VStack(spacing: 0) {
+                    ForEach(others) { t in
                         Button { wc.startTemplate(t.id) } label: {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(t.name).font(.body).foregroundStyle(palette.text).lineLimit(1)
-                                    Text("\(t.exerciseCount) exercises").font(.caption2).foregroundStyle(palette.muted)
-                                }
-                                Spacer()
-                                Image(systemName: "play.fill").font(.caption).foregroundStyle(palette.accent)
-                            }
-                            .frame(maxWidth: .infinity)
+                            row(t.name, exercises(t.exerciseCount), "play.fill")
                         }
-                        .tint(palette.surfaceHigh)
+                        .buttonStyle(.plain)
+                        Rectangle().fill(palette.border).frame(height: 1)
                     }
+                    Button { wc.startEmpty() } label: {
+                        row("Empty workout", "Add exercises on your phone", "plus")
+                    }
+                    .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 4)
+            .padding(.horizontal, 6)
         }
-        .navigationTitle("Hale")
+        .navigationTitle("Train")
+    }
+
+    private func exercises(_ n: Int) -> String { n == 1 ? "1 exercise" : "\(n) exercises" }
+
+    private func row(_ title: String, _ sub: String, _ icon: String) -> some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title).font(strong(16)).foregroundStyle(palette.text)
+                Text(sub).font(plain(12)).foregroundStyle(palette.muted)
+            }
+            .lineLimit(1).minimumScaleFactor(0.7)
+            Spacer(minLength: 4)
+            Image(systemName: icon).font(.system(size: 13)).foregroundStyle(palette.accent)
+        }
+        .frame(minHeight: 46)
+        .contentShape(Rectangle())
     }
 }
 
 // MARK: - Active workout
+
+/// Icon and number close together (the default label spacing is wide on a watch).
+private struct TightLabel: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 2) {
+            configuration.icon
+            configuration.title
+        }
+    }
+}
 
 private enum EntryField { case weight, reps }
 
@@ -120,7 +172,7 @@ struct ActiveWorkoutView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button { finishNow() } label: {
-                        Image(systemName: "checkmark").foregroundStyle(.green)
+                        Image(systemName: "checkmark").foregroundStyle(palette.accent)
                     }
                 }
             }
@@ -149,10 +201,14 @@ struct ActiveWorkoutView: View {
                 nextButton(cs)
             } else {
                 Spacer()
-                Image(systemName: "checkmark.circle.fill").font(.system(size: 30)).foregroundStyle(.green)
-                Text("All sets done").font(.headline).foregroundStyle(palette.text)
-                Text("Tap ✓ to finish").font(.caption2).foregroundStyle(palette.muted)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("All sets done").font(big(30)).foregroundStyle(palette.text)
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                    Text("Finish, or add more on your phone.").font(plain(13)).foregroundStyle(palette.muted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 Spacer()
+                Button("Finish") { finishNow() }.buttonStyle(InkButton(palette: palette))
             }
         }
         .padding(.horizontal, 6)
@@ -170,64 +226,65 @@ struct ActiveWorkoutView: View {
     }
 
     private func compactHeader(_ cs: CurrentSet) -> some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 3) {
             Text(snapshot.exerciseName ?? "Exercise")
-                .font(.system(size: 14, weight: .semibold)).foregroundStyle(palette.accent)
+                .font(strong(15)).foregroundStyle(palette.text)
                 .lineLimit(1).minimumScaleFactor(0.6)
+            SetTicks(done: snapshot.setsDone ?? 0, total: snapshot.totalSets ?? 0, palette: palette)
             HStack(spacing: 6) {
-                Text("Set \(cs.setNumber)\(cs.side)")
+                Text("Set \(cs.setNumber)\(cs.side.isEmpty ? "" : " \(cs.side)")")
                 if let start = snapshot.startedAt {
-                    Label { Text(start, style: .timer).monospacedDigit() } icon: { Image(systemName: "stopwatch") }
+                    Text(start, style: .timer).monospacedDigit()
+                }
+                Spacer(minLength: 0)
+                if workout.heartRate > 0 {
+                    Label("\(Int(workout.heartRate.rounded()))", systemImage: "heart.fill")
                 }
                 if workout.activeCalories > 0 {
                     Label("\(Int(workout.activeCalories.rounded()))", systemImage: "flame.fill")
                 }
-                if workout.heartRate > 0 {
-                    Label("\(Int(workout.heartRate.rounded()))", systemImage: "heart.fill").foregroundStyle(.red)
-                }
             }
-            .font(.system(size: 10)).foregroundStyle(palette.muted).lineLimit(1).minimumScaleFactor(0.6)
+            .labelStyle(TightLabel())
+            .font(plain(11)).foregroundStyle(palette.muted).lineLimit(1).minimumScaleFactor(0.6)
         }
     }
 
     private func fieldEntry(_ cs: CurrentSet) -> some View {
-        VStack(spacing: 3) {
-            Text(field == .weight ? "WEIGHT (\(snapshot.unitLabel ?? "kg"))" : "REPS")
-                .font(.system(size: 11)).foregroundStyle(palette.muted)
-            HStack(spacing: 10) {
-                stepButton("minus.circle.fill") { step(-1) }
+        VStack(spacing: 0) {
+            HStack(spacing: 6) {
+                stepButton("minus") { step(-1) }.accessibilityLabel("Less")
                 Text(formatValue(value))
-                    .font(.system(size: 42, weight: .bold, design: .rounded))
+                    .font(big(44))
                     .monospacedDigit().foregroundStyle(palette.text)
-                    .frame(minWidth: 64)
+                    .frame(maxWidth: .infinity)
                     .lineLimit(1).minimumScaleFactor(0.5)
-                stepButton("plus.circle.fill") { step(1) }
+                stepButton("plus") { step(1) }.accessibilityLabel("More")
             }
-            if cs.done == true {
-                Label("Logged", systemImage: "checkmark.circle.fill")
-                    .font(.system(size: 10)).foregroundStyle(.green)
-            } else if !cs.prevText.isEmpty {
-                Text("Prev \(cs.prevText)").font(.system(size: 10)).foregroundStyle(palette.muted)
-            }
+            Text(fieldCaption(cs)).font(plain(12)).foregroundStyle(palette.muted)
+                .lineLimit(1).minimumScaleFactor(0.7)
         }
+    }
+
+    /// "lbs, last 135 × 8" under the number, or that the set is already saved.
+    private func fieldCaption(_ cs: CurrentSet) -> String {
+        let unit = field == .weight ? (snapshot.unitLabel ?? "kg") : "reps"
+        if cs.done == true { return "\(unit), logged" }
+        return cs.prevText.isEmpty ? unit : "\(unit), last \(cs.prevText)"
     }
 
     private func stepButton(_ icon: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: 34)).foregroundStyle(palette.accent)
+            Image(systemName: icon).font(.system(size: 17, weight: .medium)).foregroundStyle(palette.text)
+                .frame(width: 38, height: 38)
+                .background(palette.surfaceHigh, in: Circle())
         }
         .buttonStyle(.plain)
     }
 
     private func nextButton(_ cs: CurrentSet) -> some View {
         // On the reps field of an already-logged set the action re-saves rather than first-logs.
-        let label = field == .weight ? "Next" : (cs.done == true ? "Update" : "Done")
-        return Button { next(cs) } label: {
-            Text(label)
-                .font(.system(size: 17, weight: .semibold)).frame(maxWidth: .infinity)
-        }
-        .tint(palette.accent)
-        .buttonStyle(.borderedProminent)
+        let label = field == .weight ? "Next" : (cs.done == true ? "Update" : "Log set")
+        return Button(label) { next(cs) }.buttonStyle(InkButton(palette: palette))
     }
 
     private func finishNow() {
@@ -303,17 +360,15 @@ struct RestRingView: View {
                         .rotationEffect(.degrees(-90))
                         .animation(.linear(duration: 1), value: progress)
                     VStack(spacing: 0) {
-                        Text("REST").font(.system(size: 10, weight: .semibold)).foregroundStyle(palette.accent)
                         Text(timerInterval: context.date...max(end, context.date), countsDown: true)
-                            .font(.system(size: 30, weight: .bold, design: .rounded))
+                            .font(big(38))
                             .monospacedDigit().foregroundStyle(palette.text)
                             .lineLimit(1).minimumScaleFactor(0.6)
+                        Text("rest").font(plain(12)).foregroundStyle(palette.muted)
                     }
                     .padding(18)
                 }
-                Button("Next set", action: onDismiss)
-                    .tint(palette.accent)
-                    .buttonStyle(.borderedProminent)
+                Button("Next set", action: onDismiss).buttonStyle(InkButton(palette: palette))
             }
             .padding(.horizontal, 6)
             .padding(.bottom, 4)
@@ -333,32 +388,30 @@ struct SummaryView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 8) {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 34)).foregroundStyle(.green)
-                Text("Workout complete").font(.headline).foregroundStyle(palette.text)
-
-                VStack(spacing: 4) {
-                    summaryRow("Time", summary.durationText, "stopwatch")
-                    summaryRow("Sets", "\(summary.sets)", "checklist")
-                    if !summary.volumeText.isEmpty { summaryRow("Volume", summary.volumeText, "scalemass") }
-                    if summary.kcal > 0 { summaryRow("Calories", "\(summary.kcal)", "flame.fill") }
+            VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(summary.durationText).font(big(48)).monospacedDigit().foregroundStyle(palette.text)
+                        .lineLimit(1).minimumScaleFactor(0.5)
+                    Text("Workout saved").font(plain(13)).foregroundStyle(palette.muted)
                 }
-                .padding(.vertical, 4)
-
-                Button("Done", action: onDone)
-                    .tint(palette.accent)
+                HStack(alignment: .top, spacing: 8) {
+                    stat("\(summary.sets)", summary.sets == 1 ? "set" : "sets")
+                    if summary.kcal > 0 { stat("\(summary.kcal)", "calories") }
+                }
+                if !summary.volumeText.isEmpty { stat(summary.volumeText, "lifted") }
+                Button("Done", action: onDone).buttonStyle(InkButton(palette: palette))
             }
             .padding(.horizontal, 6)
         }
     }
 
-    private func summaryRow(_ label: String, _ value: String, _ icon: String) -> some View {
-        HStack {
-            Label(label, systemImage: icon).font(.caption).foregroundStyle(palette.muted)
-            Spacer()
-            Text(value).font(.body).foregroundStyle(palette.text).monospacedDigit()
+    private func stat(_ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(value).font(big(26)).foregroundStyle(palette.text).monospacedDigit()
+            Text(label).font(plain(12)).foregroundStyle(palette.muted)
         }
+        .lineLimit(1).minimumScaleFactor(0.6)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -373,19 +426,19 @@ private extension Snapshot {
         let startMs = (Date().timeIntervalSince1970 - 600) * 1000
         let restMs = rest ? (Date().timeIntervalSince1970 + 45) * 1000 : 0
         let json = """
-        {"active":true,"workoutName":"Push Day","startedAtMs":\(startMs),"exerciseName":"Bench Press",
-        "exerciseIndex":2,"totalExercises":5,"setsDone":4,"totalSets":15,"volumeText":"4,500 lb",
+        {"active":true,"workoutName":"Push day","startedAtMs":\(startMs),"exerciseName":"Bench Press",
+        "exerciseIndex":2,"totalExercises":5,"setsDone":4,"totalSets":15,"volumeText":"4,500 lbs",
         "restEndsAtMs":\(restMs),"restTotal":60,"unitLabel":"lbs","currentField":"\(field)",
         "currentSet":{"exId":"e1","setId":"s3","setNumber":3,"side":"","weight":135,"reps":8,"prevText":"135 × 8"},
-        "theme":{"accent":"#6366f1","bg":"#0a0a0a","surface":"#141414","surfaceHigh":"#1f1f1f","text":"#ffffff","muted":"#8a8a8a","border":"#2a2a2a"}}
+        "theme":{"accent":"#5b95ff","bg":"#0a0a0b","surface":"#161618","surfaceHigh":"#242428","text":"#f6f6f7","muted":"#a0a0a8","border":"#2a2a2e","dark":1}}
         """
         return try! JSONDecoder().decode(Snapshot.self, from: Data(json.utf8))
     }
     static func mockIdle() -> Snapshot {
         let json = """
-        {"active":false,"unitLabel":"lbs","nextTemplateId":"t1","nextWorkoutName":"Pull Day",
-        "templates":[{"id":"t1","name":"Pull Day","exerciseCount":6},{"id":"t2","name":"Leg Day","exerciseCount":5},{"id":"t3","name":"Push Day","exerciseCount":5}],
-        "theme":{"accent":"#6366f1","bg":"#0a0a0a","surface":"#141414","surfaceHigh":"#1f1f1f","text":"#ffffff","muted":"#8a8a8a","border":"#2a2a2a"}}
+        {"active":false,"unitLabel":"lbs","nextTemplateId":"t1","nextWorkoutName":"Pull day",
+        "templates":[{"id":"t1","name":"Pull day","exerciseCount":6},{"id":"t2","name":"Leg day","exerciseCount":5},{"id":"t3","name":"Push day","exerciseCount":5}],
+        "theme":{"accent":"#5b95ff","bg":"#0a0a0b","surface":"#161618","surfaceHigh":"#242428","text":"#f6f6f7","muted":"#a0a0a8","border":"#2a2a2e","dark":1}}
         """
         return try! JSONDecoder().decode(Snapshot.self, from: Data(json.utf8))
     }
@@ -401,6 +454,6 @@ private extension Snapshot {
     StartMenuView(snapshot: .mockIdle(), wc: WatchConnectivityManager(), palette: Palette(Snapshot.mockIdle().theme))
 }
 #Preview("Summary") {
-    SummaryView(summary: WorkoutSummary(durationText: "42:10", sets: 15, volumeText: "12,400 lb", kcal: 320), palette: Palette()) {}
+    SummaryView(summary: WorkoutSummary(durationText: "42:10", sets: 15, volumeText: "12,400 lbs", kcal: 320), palette: Palette()) {}
 }
 #endif

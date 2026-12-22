@@ -19,7 +19,7 @@ import { useMotion } from '@/lib/useMotion';
 import { haptic } from '@/lib/haptics';
 import { usePullRefresh } from '@/stores/refreshStore';
 import { DURATION } from '@/theme/motion';
-import { foodRepo, type DayNutrients } from '@/lib/repositories/FoodRepo';
+import { foodRepo, logCalories, type DayNutrients } from '@/lib/repositories/FoodRepo';
 import { waterRepo } from '@/lib/repositories/WaterRepo';
 import { resolveBaseTargets, activeCaloriesForDisplay } from '@/lib/targets';
 import { computeActiveCaloriesForRange } from '@/lib/activeCalories';
@@ -287,8 +287,7 @@ export function FoodToday() {
         : d.toLocaleDateString(undefined, { weekday: 'long' });
   const dateSub = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
-  const logCals = (l: FoodLog) => (l.foodItem ? l.foodItem.calories : l.custom ? l.custom.calories : l.recipe?.nutrition?.perServingCalories ?? 0) * l.servingQty;
-  const mealCals = (k: MealType) => logs.filter((l) => l.meal === k).reduce((n, l) => n + logCals(l), 0);
+  const mealCals = (k: MealType) => logs.filter((l) => l.meal === k).reduce((n, l) => n + logCalories(l), 0);
   const goal = targets.calorieTarget ?? 0;
   const left = Math.round(goal - totals.calories);
   const blocks: Block[] = [
@@ -382,7 +381,7 @@ export function FoodToday() {
             </Pressable>
             {isOpen && items.map((l) => {
               const fi = l.foodItem;
-              const c = Math.round(logCals(l));
+              const c = Math.round(logCalories(l));
               const name = fi?.name ?? l.custom?.name ?? l.recipe?.name ?? 'Item';
               const sub = fi
                 ? `${+l.servingQty.toFixed(2)} × ${fi.servingSize} ${fi.servingUnit}`
@@ -469,7 +468,7 @@ export function FoodToday() {
           {copySource?.logs.map((l) => {
             const sel = copySel.has(l.id);
             const nm = l.foodItem?.name ?? l.custom?.name ?? l.recipe?.name ?? 'Item';
-            const kc = Math.round((l.foodItem ? l.foodItem.calories : l.custom ? l.custom.calories : l.recipe?.nutrition?.perServingCalories ?? 0) * l.servingQty);
+            const kc = Math.round(logCalories(l));
             return (
               <Pressable key={l.id} onPress={() => toggleCopySel(l.id)} style={styles.copyRow}>
                 {sel ? <CheckSquare color={colors.primary} size={18} /> : <Square color={colors.muted} size={18} />}

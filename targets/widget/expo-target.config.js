@@ -22,9 +22,9 @@ module.exports = (config) => ({
     'com.apple.security.application-groups':
       config.ios.entitlements['com.apple.security.application-groups'],
   },
-  // Indigo accent + near-black background, available as Color("…") in Swift.
+  // Blue accent + near-black background, available as Color("…") in Swift.
   colors: {
-    $accent: '#6366f1',
-    $widgetBackground: '#0a0a0a',
+    $accent: '#5b95ff',
+    $widgetBackground: '#0a0a0b',
   },
 });

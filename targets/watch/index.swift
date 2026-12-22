@@ -56,13 +56,14 @@ struct RootView: View {
 struct ConnectingView: View {
     let palette: Palette
     var body: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "applewatch.radiowaves.left.and.right")
-                .font(.system(size: 26)).foregroundStyle(palette.accent)
-            Text("Open Hale on your iPhone to get started.")
-                .font(.footnote).foregroundStyle(palette.muted)
-                .multilineTextAlignment(.center)
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Open Hale")
+                .font(.system(size: 32, weight: .light, design: .rounded)).foregroundStyle(palette.text)
+                .lineLimit(1).minimumScaleFactor(0.7)
+            Text("Open the app on your iPhone and your workouts show up here.")
+                .font(.system(size: 14, design: .rounded)).foregroundStyle(palette.muted)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
     }
 }

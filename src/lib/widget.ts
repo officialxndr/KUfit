@@ -4,13 +4,13 @@ import { ExtensionStorage } from '@bacons/apple-targets';
 import { resolveTargets } from '@/lib/targets';
 import { formatWeight, formatVolume, UNIT_LABELS } from '@/lib/units';
 import { estimateBodyFat, navyBodyFat } from '@/lib/bodyComposition';
-import { foodRepo } from '@/lib/repositories/FoodRepo';
+import { foodRepo, logCalories } from '@/lib/repositories/FoodRepo';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
 import { useSettingsStore, type Profile } from '@/stores/settingsStore';
 import { useRoutineStore, getNextTemplateId } from '@/stores/routineStore';
 import { colors, getActiveTheme, SURFACE_PRESETS } from '@/theme/tokens';
-import { isoLocalDay } from '@/lib/date';
+import { isoLocalDay, parseLocalDay, todayLocal } from '@/lib/date';
 
 /**
  * iOS widget bridge. Three home/lock-screen widgets (Food / Workout / Health) read a small
@@ -37,7 +37,12 @@ function buildNutrition(profile: Profile) {
   const totals = foodRepo.getDayTotals(isoDate(new Date()));
   const calorieTarget = Math.round(targets.calorieTarget ?? 0);
   const caloriesConsumed = Math.round(totals.calories);
+  // Calories per meal, for the block row. Order matches `MealBlocks` in the widget.
+  const byMeal = new Map<string, number>();
+  for (const l of foodRepo.getLogs(isoDate(new Date()))) byMeal.set(l.meal, (byMeal.get(l.meal) ?? 0) + logCalories(l));
   return {
+    day: isoDate(new Date()),
+    mealSeries: ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'].map((m) => Math.round(byMeal.get(m) ?? 0)),
     caloriesLeft: calorieTarget > 0 ? calorieTarget - caloriesConsumed : 0,
     calorieTarget,
     caloriesConsumed,
@@ -88,7 +93,7 @@ function buildHealth(profile: Profile) {
   let weightTrend = '';
   const wc = stats.weeklyChange;
   if (wc != null && Math.abs(wc) >= 0.05) {
-    weightTrend = `${wc < 0 ? '↓' : '↑'} ${formatWeight(Math.abs(wc), unit)}/wk`;
+    weightTrend = `${wc < 0 ? 'Down' : 'Up'} ${formatWeight(Math.abs(wc), unit)} a week`;
   }
 
   // Lean / fat mass from the current weight + body-fat %.
@@ -103,7 +108,7 @@ function buildHealth(profile: Profile) {
   return {
     weightDisplay: latest ? formatWeight(latest.weightKg, unit) : '',
     bodyFatPct,
-    bodyFatDisplay: bf != null ? `${bodyFatPct}% bf` : '',
+    bodyFatDisplay: bf != null ? `${bodyFatPct}% body fat` : '',
     weightTrend,
     goalWeightDisplay: profile.goalWeightKg != null ? `Goal ${formatWeight(profile.goalWeightKg, unit)}` : '',
     leanMassDisplay,
@@ -133,12 +138,14 @@ function buildWorkout(profile: Profile) {
   let lastWorkoutAgo = '';
   if (last) {
     lastWorkout = last.name;
-    const days = Math.floor((Date.now() - new Date(last.startedAt).getTime()) / DAY_MS);
-    lastWorkoutAgo = days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days}d ago`;
+    // Calendar days, so a workout late last night is "yesterday", not "today".
+    const days = Math.round((parseLocalDay(todayLocal()).getTime() - parseLocalDay(isoDate(new Date(last.startedAt))).getTime()) / DAY_MS);
+    lastWorkoutAgo = days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
   }
 
   // This week (rolling 7 days): session count + total volume + sets + a per-day volume series.
-  const from = isoDate(new Date(Date.now() - 6 * DAY_MS));
+  const start = parseLocalDay(isoDate(new Date(Date.now() - 6 * DAY_MS)));
+  const from = start.toISOString();
   const now = new Date().toISOString();
   const vols = workoutRepo.getVolumeBySession(from, now);
   const workoutsThisWeek = vols.length;
@@ -148,7 +155,10 @@ function buildWorkout(profile: Profile) {
 
   // Volume per day for the last 7 days (oldest → today), for the sparkline.
   const volByDate = new Map<string, number>();
-  for (const v of vols) volByDate.set(v.date.slice(0, 10), (volByDate.get(v.date.slice(0, 10)) ?? 0) + (v.volume || 0));
+  for (const v of vols) {
+    const day = isoDate(new Date(v.date)); // stored in UTC; the chart is in local days
+    volByDate.set(day, (volByDate.get(day) ?? 0) + (v.volume || 0));
+  }
   const volumeSeries: number[] = [];
   for (let i = 6; i >= 0; i--) {
     volumeSeries.push(Math.round(volByDate.get(isoDate(new Date(Date.now() - i * DAY_MS))) ?? 0));
@@ -178,6 +188,10 @@ export function buildTheme() {
     protein: colors.macroProtein,
     carbs: colors.macroCarbs,
     fat: colors.macroFat,
+    onAccent: colors.onPrimary,
+    block1: colors.block1, onBlock1: colors.onBlock1,
+    block2: colors.block2, onBlock2: colors.onBlock2,
+    block3: colors.block3, onBlock3: colors.onBlock3,
     dark: dark ? 1 : 0,
   };
 }

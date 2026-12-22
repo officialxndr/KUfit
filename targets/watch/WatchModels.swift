@@ -33,6 +33,8 @@ struct WatchTheme: Decodable, Equatable {
     let text: String?
     let muted: String?
     let border: String?
+    /// 0 when the app uses a light theme.
+    let dark: Int?
 }
 
 struct Snapshot: Decodable, Equatable {
@@ -91,18 +93,20 @@ extension Color {
 
 /// Resolved theme colors with sensible dark-first fallbacks (used until the first snapshot lands).
 struct Palette {
-    var accent = Color(hexString: "#6366f1")!
+    var accent = Color(hexString: "#5b95ff")!
     var bg = Color.black
-    var surface = Color(hexString: "#141414")!
-    var surfaceHigh = Color(hexString: "#1f1f1f")!
-    var text = Color.white
-    var muted = Color(hexString: "#8a8a8a")!
-    var border = Color(hexString: "#2a2a2a")!
+    var surface = Color(hexString: "#161618")!
+    var surfaceHigh = Color(hexString: "#242428")!
+    var text = Color(hexString: "#f6f6f7")!
+    var muted = Color(hexString: "#a0a0a8")!
+    var border = Color(hexString: "#2a2a2e")!
 
     init() {}
     init(_ t: WatchTheme?) {
         guard let t else { return }
         accent = Color(hexString: t.accent) ?? accent
+        // The watch screen is always black, so a light app theme only lends its accent.
+        if t.dark == 0 { return }
         bg = Color(hexString: t.bg) ?? bg
         surface = Color(hexString: t.surface) ?? surface
         surfaceHigh = Color(hexString: t.surfaceHigh) ?? surfaceHigh

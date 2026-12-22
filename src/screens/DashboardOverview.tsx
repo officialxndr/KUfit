@@ -13,7 +13,7 @@ import { DonationBanner } from '@/components/DonationBanner';
 import { PressableScale } from '@/components/anim/PressableScale';
 import { Confetti } from '@/components/anim/Confetti';
 import { useMotion } from '@/lib/useMotion';
-import { foodRepo } from '@/lib/repositories/FoodRepo';
+import { foodRepo, logCalories } from '@/lib/repositories/FoodRepo';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
 import { resolveTargets, goalSafetyWarning, describePace, activeCaloriesForDisplay, goalDateStat } from '@/lib/targets';
@@ -315,9 +315,6 @@ export function DashboardOverview() {
     </>
   );
 }
-
-const logCalories = (l: FoodLog) =>
-  (l.foodItem ? l.foodItem.calories : l.custom ? l.custom.calories : l.recipe?.nutrition?.perServingCalories ?? 0) * l.servingQty;
 
 /** The meal you'd most likely log next: the first empty one that fits the time of day. */
 function nextMealOf(logs: FoodLog[]): MealType {

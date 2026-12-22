@@ -9,6 +9,10 @@ function parseDetails(raw: unknown): FoodDetails | null {
   try { return JSON.parse(raw) as FoodDetails; } catch { return null; }
 }
 
+/** Calories in one logged entry, whatever it points at. */
+export const logCalories = (l: FoodLog): number =>
+  (l.foodItem ? l.foodItem.calories : l.custom ? l.custom.calories : l.recipe?.nutrition?.perServingCalories ?? 0) * l.servingQty;
+
 /** A day's (or per-serving) nutrient totals. */
 export interface DayNutrients {
   calories: number;

@@ -34,8 +34,8 @@ module.exports = (config) => ({
       config.ios.entitlements['com.apple.security.application-groups'],
     'com.apple.developer.healthkit': true,
   },
-  // Indigo accent (Color("$accent")); the live theme is pushed from the app at runtime.
+  // Blue accent (Color("$accent")); the live theme is pushed from the app at runtime.
   colors: {
-    $accent: '#6366f1',
+    $accent: '#5b95ff',
   },
 });
