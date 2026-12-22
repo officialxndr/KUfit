@@ -64,7 +64,7 @@ export function computeAdaptiveMaintenance(fromIso: string, endIso: string): Mai
   const last = entries[entries.length - 1].date;
   const spanDays = Math.round((parseLocalDay(last).getTime() - parseLocalDay(first).getTime()) / DAY_MS);
   if (spanDays < MIN_SPAN_DAYS) {
-    return { ok: false, reason: `Weigh-ins span only ${spanDays} day${spanDays === 1 ? '' : 's'} — needs ~2+ weeks. Try a longer range.` };
+    return { ok: false, reason: `Your weigh-ins cover ${spanDays} day${spanDays === 1 ? '' : 's'}. This needs about two weeks, so try a longer range.` };
   }
 
   // Fit the weight trend across ALL in-span weigh-ins (day-offset → kg) so a single
@@ -72,7 +72,7 @@ export function computeAdaptiveMaintenance(fromIso: string, endIso: string): Mai
   const dayOffset = (d: string) => (parseLocalDay(d).getTime() - parseLocalDay(first).getTime()) / DAY_MS;
   const slope = linRegressionSlope(entries.map((e) => dayOffset(e.date)), entries.map((e) => e.weightKg));
   if (slope == null) {
-    return { ok: false, reason: 'Weigh-ins are all on one day — spread readings across the range.' };
+    return { ok: false, reason: 'All your weigh-ins are on one day. Spread them across the range.' };
   }
   const deltaKg = slope * spanDays;
   // Reject a trend too fast to be real fat change — it'd be water/glycogen, not energy balance.
@@ -86,7 +86,7 @@ export function computeAdaptiveMaintenance(fromIso: string, endIso: string): Mai
   const totalDays = spanDays + 1;
   const daysNeeded = Math.max(MIN_LOGGED_DAYS, Math.ceil(totalDays * MIN_LOG_DENSITY));
   if (fullDays.length < daysNeeded) {
-    return { ok: false, reason: `Only ${fullDays.length} of ${totalDays} days logged in this span — need ~${daysNeeded}+ full days for a reliable estimate.` };
+    return { ok: false, reason: `Food is logged on ${fullDays.length} of ${totalDays} days. This needs at least ${daysNeeded} full days.` };
   }
   const avgIntake = fullDays.reduce((s, r) => s + r.calories, 0) / fullDays.length;
 

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { View, StyleSheet, Pressable, Modal } from 'react-native';
-import { ChevronLeft, ChevronRight, CalendarRange, CalendarClock } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 
-import { FsText, Segmented } from '@/components/ui';
+import { Dropdown } from '@/components/Dropdown';
+import { FsText, IconButton } from '@/components/ui';
 import { MonthCalendar } from '@/components/MonthCalendar';
 import { PERIODS, type DateRange } from '@/lib/useDateRange';
 import { colors, radius, space, themedStyles } from '@/theme/tokens';
@@ -12,9 +13,8 @@ const parse = (iso: string) => new Date(`${iso}T00:00:00`);
 const addMonths = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth() + n, 1);
 
 /**
- * Shared date-window controls: a full-width segmented preset selector
- * (Week/Month/3 Mo/Year) + a navigator toolbar (‹ › paging, tappable range →
- * calendar jump, custom start→end range picker, Today). Driven by a `useDateRange`
+ * Shared date-window controls on one line: ‹ range › (tap the range for a calendar), and a
+ * menu for the length (week to year), custom dates, or back to today. Driven by a `useDateRange`
  * value — the consuming screen just reads `range.fromIso`/`endIso`/`days`.
  */
 export function DateRangeBar({ range }: { range: DateRange }) {
@@ -34,28 +34,21 @@ export function DateRangeBar({ range }: { range: DateRange }) {
 
   return (
     <>
-      <Segmented
-        options={PERIODS}
-        value={range.periodKey as typeof PERIODS[number]['key']}
-        onChange={range.selectPeriod}
-        style={{ marginBottom: space[2] }}
-      />
-
       <View style={styles.navRow}>
-        <Pressable onPress={range.goBack} hitSlop={8} style={styles.navArrow}><ChevronLeft color={colors.muted} size={20} /></Pressable>
-        <Pressable onPress={openJump} hitSlop={6} style={styles.rangeBtn}>
-          <FsText variant="body" numberOfLines={1}>{range.rangeLabel}</FsText>
-          <FsText variant="caption" style={{ color: range.periodKey === 'custom' ? colors.primary : colors.muted }}>
-            {range.periodKey === 'custom' ? `Custom, ${range.days} days` : `${range.days} days`}
-          </FsText>
+        <IconButton icon={ChevronLeft} label="Earlier" size={38} onPress={range.goBack} />
+        <Pressable onPress={openJump} hitSlop={6} style={styles.rangeBtn} accessibilityRole="button" accessibilityLabel={`${range.rangeLabel}. Pick a date`}>
+          <FsText variant="cardTitle" numberOfLines={1} adjustsFontSizeToFit>{range.rangeLabel}</FsText>
         </Pressable>
-        <Pressable onPress={range.goFwd} hitSlop={8} disabled={range.isCurrent} style={[styles.navArrow, range.isCurrent && { opacity: 0.3 }]}><ChevronRight color={colors.muted} size={20} /></Pressable>
-        <Pressable onPress={openCustom} hitSlop={6} style={[styles.navArrow, range.periodKey === 'custom' && styles.navArrowOn]} accessibilityLabel="Custom range">
-          <CalendarRange color={range.periodKey === 'custom' ? colors.onPrimary : colors.text} size={18} />
-        </Pressable>
-        <Pressable onPress={range.jumpToday} hitSlop={6} disabled={range.isCurrent} style={[styles.navArrow, range.isCurrent && { opacity: 0.35 }]} accessibilityLabel="Jump to today">
-          <CalendarClock color={colors.text} size={18} />
-        </Pressable>
+        <IconButton icon={ChevronRight} label="Later" size={38} onPress={range.goFwd} disabled={range.isCurrent} />
+        <View style={{ flex: 1 }} />
+        <Dropdown
+          big
+          active={false}
+          label={range.periodKey === 'custom' ? `${range.days} days` : PERIODS.find((p) => p.key === range.periodKey)!.label}
+          selectedKey={range.periodKey}
+          items={[...PERIODS, { key: 'custom', label: 'Custom dates' }, ...(range.isCurrent ? [] : [{ key: 'today', label: 'Back to today' }])]}
+          onSelect={(k) => (k === 'custom' ? openCustom() : k === 'today' ? range.jumpToday() : range.selectPeriod(k as typeof PERIODS[number]['key']))}
+        />
       </View>
 
       <Modal visible={calOpen} transparent animationType="fade" onRequestClose={() => setCalOpen(false)}>
@@ -63,7 +56,7 @@ export function DateRangeBar({ range }: { range: DateRange }) {
           <Pressable style={styles.calCard} onPress={(e) => e.stopPropagation()}>
             <FsText variant="cardTitle" style={{ marginBottom: space[2] }}>{calTitle}</FsText>
             {calMode === 'end' && pendingStart && (
-              <FsText variant="caption" style={{ marginBottom: space[2], color: colors.primary }}>From {range.fmt(pendingStart)} — pick the end date</FsText>
+              <FsText variant="caption" style={{ marginBottom: space[2], color: colors.primary }}>From {range.fmt(pendingStart)}. Now pick the last day.</FsText>
             )}
             <MonthCalendar
               month={calMonth}
@@ -81,10 +74,8 @@ export function DateRangeBar({ range }: { range: DateRange }) {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  navRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: space[4] },
-  navArrow: { width: 38, height: 38, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center'},
-  navArrowOn: { backgroundColor: colors.primary },
-  rangeBtn: { flex: 1, alignItems: 'center' },
+  navRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: space[4] },
+  rangeBtn: { flexShrink: 1 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: space[4] },
   calCard: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4] },
 }));

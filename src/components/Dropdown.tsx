@@ -26,6 +26,7 @@ export function Dropdown({
   onSelect,
   active = true,
   width = 200,
+  big,
 }: {
   label: string;
   icon?: LucideIcon;
@@ -34,6 +35,8 @@ export function Dropdown({
   onSelect: (key: string) => void;
   active?: boolean;
   width?: number;
+  /** Full-size pill, for a control that stands on its own. */
+  big?: boolean;
 }) {
   const [visible, setVisible] = useState(false);
   const [pos, setPos] = useState({ left: 0, top: 0 });
@@ -55,9 +58,9 @@ export function Dropdown({
 
   return (
     <>
-      <Pressable style={[styles.trigger, active && styles.triggerActive]} onPress={open} hitSlop={6}>
+      <Pressable style={[styles.trigger, active && styles.triggerActive, big && styles.triggerBig]} onPress={open} hitSlop={6}>
         {Icon ? <Icon color={tint} size={13} /> : null}
-        <FsText variant="caption" numberOfLines={1} style={{ color: tint, fontWeight: '600', flexShrink: 1 }}>{label}</FsText>
+        <FsText variant={big ? 'body' : 'caption'} numberOfLines={1} style={{ color: big ? colors.text : tint, flexShrink: 1 }}>{label}</FsText>
         <ChevronDown color={tint} size={13} />
       </Pressable>
       <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
@@ -70,9 +73,9 @@ export function Dropdown({
                   <Pressable
                     key={it.key}
                     onPress={() => choose(it.key)}
-                    style={({ pressed }) => [styles.row, i > 0 && styles.divider, pressed && { backgroundColor: colors.surfaceHigh }]}
+                    style={({ pressed }) => [styles.row, i > 0 && styles.divider, pressed && { opacity: 0.6 }]}
                   >
-                    <FsText variant="bodyMedium" style={{ flex: 1, color: sel ? colors.primary : colors.text }}>{it.label}</FsText>
+                    <FsText variant="body" style={{ flex: 1, color: sel ? colors.primary : colors.text }}>{it.label}</FsText>
                     {sel ? <Check color={colors.primary} size={16} /> : null}
                   </Pressable>
                 );
@@ -88,17 +91,18 @@ export function Dropdown({
 const styles = themedStyles(() => StyleSheet.create({
   trigger: {
     flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1,
-    backgroundColor: colors.surfaceHigh, borderRadius: radius.sm,
-    paddingHorizontal: 10, paddingVertical: 5,
+    backgroundColor: colors.surfaceHigh, borderRadius: radius.full,
+    paddingHorizontal: 12, minHeight: 32,
   },
+  triggerBig: { backgroundColor: colors.surface, minHeight: 38, paddingHorizontal: 15 },
   triggerActive: { backgroundColor: tint(0.10) },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.3)' },
   menu: {
     position: 'absolute',
-    backgroundColor: colors.surface, borderRadius: radius.md,
-    borderWidth: 1, borderColor: colors.border, paddingVertical: 4, overflow: 'hidden',
+    backgroundColor: colors.surfaceHigh, borderRadius: 20,
+    paddingVertical: 4, overflow: 'hidden',
     shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 8,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3], height: ROW_H },
-  divider: { borderTopWidth: 1, borderTopColor: colors.border },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
 }));

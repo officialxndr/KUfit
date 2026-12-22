@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { View, Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { FsText } from '@/components/ui';
+import { Button, FsText } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
 import { GrowBar } from '@/components/anim/GrowBar';
 import { useLayout } from '@/lib/useLayout';
@@ -103,7 +103,54 @@ export function TileGrid({ children }: { children: ReactNode }) {
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginBottom: space[3] }}>{children}</View>;
 }
 
-/** The single loud block on a screen: solid accent, dark type. Use once per screen at most. */
+/**
+ * The next workout. `compact` keeps it to a title and a Start pill; the full card lists the exercises.
+ */
+export function PlanCard({ label, aside, title, lines, note, action, onStart, compact }: {
+  label: string;
+  /** Quiet text on the right of the label, e.g. when it was last done. */
+  aside?: string | null;
+  title: string;
+  lines?: { name: string; sets: string }[];
+  note?: string;
+  action: string;
+  onStart: () => void;
+  compact?: boolean;
+}) {
+  if (compact) {
+    return (
+      <View style={styles.plan}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
+          <View style={{ flex: 1 }}>
+            <FsText variant="caption">{label}</FsText>
+            <Text numberOfLines={1} style={type.h1}>{title}</Text>
+          </View>
+          <Button title={action} onPress={onStart} style={{ paddingHorizontal: 26 }} />
+        </View>
+        <FsText variant="caption" numberOfLines={2} style={{ marginTop: 6 }}>{lines?.length ? lines.map((l) => l.name).join(', ') : note}</FsText>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.plan}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <FsText variant="caption">{label}</FsText>
+        {!!aside && <FsText variant="caption">{aside}</FsText>}
+      </View>
+      <Text numberOfLines={2} style={[type.display, { marginBottom: 6 }]}>{title}</Text>
+      {lines?.map((l) => (
+        <View key={l.name} style={{ flexDirection: 'row', gap: space[3], paddingVertical: 4 }}>
+          <Text numberOfLines={1} style={[type.body, { flex: 1 }]}>{l.name}</Text>
+          <Text style={[type.body, { color: colors.muted }]}>{l.sets}</Text>
+        </View>
+      ))}
+      {!!note && !lines?.length && <FsText variant="body" style={{ color: colors.muted }}>{note}</FsText>}
+      <Button title={action} onPress={onStart} style={{ marginTop: space[4] }} />
+    </View>
+  );
+}
+
+/** The single loud block on a screen: solid accent, dark type. Kept for wins such as a new record. */
 export function LoudPanel({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return <View style={[styles.loud, style]}>{children}</View>;
 }
@@ -123,5 +170,6 @@ export function Columns({ left, right, ratio = 1 }: { left: ReactNode; right: Re
 const styles = themedStyles(() => StyleSheet.create({
   goalLine: { position: 'absolute', left: 0, right: 0, height: 0, borderTopWidth: 1, borderStyle: 'dashed', borderColor: colors.muted },
   tile: { flexGrow: 1, flexBasis: '30%', minWidth: 96, backgroundColor: colors.surface, borderRadius: 20, paddingVertical: 14, paddingHorizontal: 16 },
+  plan: { backgroundColor: colors.surface, borderRadius: radius.xl, padding: 18, marginBottom: space[3] },
   loud: { backgroundColor: colors.primary, borderRadius: radius.xl, padding: 22, marginBottom: space[3] },
 }));

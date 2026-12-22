@@ -14,10 +14,11 @@ import { deleteProgressPhoto } from '@/lib/progressPhoto';
 import { goalSafetyWarning, describePace, goalDateStat } from '@/lib/targets';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { usePullRefresh } from '@/stores/refreshStore';
-import { toDisplay, formatWeight, UNIT_LABELS } from '@/lib/units';
+import { toDisplay, UNIT_LABELS } from '@/lib/units';
 import { computeWeightTrend } from '@/lib/weightTrend';
-import { longDate, parseLocalDay, shortDate, todayLocal } from '@/lib/date';
-import { colors, space, themedStyles } from '@/theme/tokens';
+import { useLayout } from '@/lib/useLayout';
+import { addDays, longDate, parseLocalDay, shortDate, todayLocal } from '@/lib/date';
+import { colors, PAGE_PADDING, space, themedStyles } from '@/theme/tokens';
 import type { HealthStats, WeightEntry } from '@/types';
 
 const DAY_MS = 86_400_000;
@@ -34,6 +35,7 @@ export function HealthWeight() {
   const profile = useSettingsStore((s) => s.profile);
   const setProfile = useSettingsStore((s) => s.setProfile);
   const unit = profile.unitSystem;
+  const { wide } = useLayout();
 
   const [stats, setStats] = useState<HealthStats | null>(null);
   // Full weigh-in history for the chart — `stats.entries` is capped at 90 days, which isn't enough for
@@ -89,6 +91,18 @@ export function HealthWeight() {
   const rawPts = windowed.map((p) => ({ x: day(p.date), y: toDisplay(p.weightKg, unit) }));
   const goalDisp = profile.goalWeightKg != null ? toDisplay(profile.goalWeightKg, unit) : null;
   const inView = goalDisp != null && rawPts.length > 0 && goalDisp >= Math.min(...rawPts.map((p) => p.y)) && goalDisp <= Math.max(...rawPts.map((p) => p.y));
+  // Where the current pace leads: the goal if it is close enough to draw, otherwise a point on the way.
+  const projection = (() => {
+    const last = trendPts[trendPts.length - 1];
+    const rate = weeklyChange != null ? toDisplay(weeklyChange, unit) / 7 : 0;
+    if (!last || trendPts.length < 4 || Math.abs(rate) < 0.01) return null;
+    const room = Math.round(periodMeta.days * 0.45);
+    const toGoal = goalDisp != null && (goalDisp - last.y) * rate > 0 ? Math.round((goalDisp - last.y) / rate) : null;
+    if (goalDisp != null && toGoal == null) return null; // heading away from the goal: don't cheer it on
+    const ahead = toGoal != null && toGoal >= 3 && toGoal <= room * 1.3 ? toGoal : Math.min(room, 60);
+    const y = toGoal != null && ahead === toGoal ? goalDisp! : last.y + rate * ahead;
+    return { x: last.x + ahead, y, label: `${Math.round(y)} by ${shortDate(addDays(todayLocal(), ahead))}` };
+  })();
   const picked = sel != null ? windowed[sel] : null;
   const shownKg = picked?.weightKg ?? stats?.current?.weightKg;
 
@@ -107,7 +121,9 @@ export function HealthWeight() {
       <AreaChart
         points={trendPts}
         faint={rawPts}
-        height={190}
+        height={200}
+        bleed={wide ? 0 : PAGE_PADDING}
+        projection={projection}
         scale
         format={(n) => (Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : n.toFixed(1))}
         goal={showGoal || inView ? goalDisp : null}
@@ -168,13 +184,14 @@ export function HealthWeight() {
             <View style={{ backgroundColor: colors.bg }}>
               <Row
                 first={i === 0}
-                title={formatWeight(e.weightKg, unit)}
-                sub={[shortDate(e.date, { weekday: 'short', month: 'short', day: 'numeric' }), e.bodyFat ? `${e.bodyFat}% body fat${e.source === 'CALIPER' ? ' (calipers)' : ''}` : null].filter(Boolean).join(', ')}
+                title={e.date === todayLocal() ? 'Today' : shortDate(e.date, { weekday: 'short', month: 'short', day: 'numeric' })}
+                sub={e.bodyFat ? `${e.bodyFat}% body fat${e.source === 'CALIPER' ? ' (calipers)' : ''}` : undefined}
                 onPress={() => router.push({ pathname: e.source === 'CALIPER' ? '/log-skinfold' : '/log-weight', params: { date: e.date } })}
                 right={
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
                     {e.photoUri ? <ImageIcon color={colors.muted} size={16} /> : null}
-                    {diff != null && Math.abs(diff) >= 0.05 && <FsText variant="body" style={{ color: colors.muted }}>{signed(diff)}</FsText>}
+                    <FsText variant="cardTitle">{toDisplay(e.weightKg, unit).toFixed(1)}</FsText>
+                    <FsText variant="caption" style={{ width: 40, textAlign: 'right' }}>{diff != null && Math.abs(diff) >= 0.05 ? signed(diff) : ''}</FsText>
                   </View>
                 }
               />

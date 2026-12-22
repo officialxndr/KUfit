@@ -24,7 +24,7 @@ import { resolveBaseTargets, activeCaloriesForDisplay } from '@/lib/targets';
 import { computeActiveCaloriesForRange } from '@/lib/activeCalories';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useActiveCaloriesStore } from '@/stores/activeCaloriesStore';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, radius, space, themedStyles, tint } from '@/theme/tokens';
 import { type } from '@/theme/text';
 import type { FoodLog, MealType } from '@/types';
 
@@ -125,7 +125,7 @@ export function FoodToday() {
   const [waterMl, setWaterMl] = useState(0);
   const [closed, setClosed] = useState<Partial<Record<MealType, boolean>>>({});
   const [moreOpen, setMoreOpen] = useState(false);
-  const [weekMarks, setWeekMarks] = useState<Set<string>>(new Set());
+  const [weekKcal, setWeekKcal] = useState<Map<string, number>>(new Map());
   const [calOpen, setCalOpen] = useState(false);
   const [calMonth, setCalMonth] = useState(() => firstOfMonth(new Date()));
   const [marked, setMarked] = useState<Set<string>>(new Set());
@@ -138,7 +138,7 @@ export function FoodToday() {
     setLogs(foodRepo.getLogs(date));
     setTotals(foodRepo.getDayTotals(date));
     const from = weekStart(date);
-    setWeekMarks(new Set(foodRepo.getDailyCalories(from, addDays(from, 6)).filter((x) => x.calories > 0).map((x) => x.date)));
+    setWeekKcal(new Map(foodRepo.getDailyCalories(from, addDays(from, 6)).filter((x) => x.calories > 0).map((x) => [x.date, x.calories])));
     setWaterMl(waterRepo.getWaterTotal(date));
     useActiveCaloriesStore.getState().refresh(profile.activeCalorieSource);
   }, [date, profile.activeCalorieSource]);
@@ -294,6 +294,13 @@ export function FoodToday() {
     ...MEALS.map((m) => ({ key: m.key as string, label: m.label, value: mealCals(m.key) })),
     ...(goal > 0 && left > 0 ? [{ key: 'LEFT', label: 'Left', value: left, open: true }] : []),
   ];
+  // Each meal keeps the color of its block in the bar above.
+  const eaten = MEALS.filter((m) => mealCals(m.key) > 0).map((m) => m.key);
+  const swatch = (k: MealType) => { const i = eaten.indexOf(k); return i < 0 ? tint(0.35) : [colors.block1, colors.block2, colors.block3, colors.block2][i]; };
+  const macros = (items: FoodLog[]) => {
+    const sum = (f: 'protein' | 'carbs' | 'fat') => Math.round(items.reduce((n, l) => { const x = logToSheetFood(l); return n + (x ? (x[f] ?? 0) * l.servingQty : 0); }, 0));
+    return `${sum('protein')}P  ${sum('carbs')}C  ${sum('fat')}F`;
+  };
   const addTo = (meal: MealType) => router.push({ pathname: '/add-food', params: { meal, date } });
   // The open slot adds to the first meal that is still empty.
   const onBlock = (k: string) => (k === 'LEFT'
@@ -304,7 +311,8 @@ export function FoodToday() {
     <>
       <WeekStrip
         selected={date}
-        marked={weekMarks}
+        marked={new Set(weekKcal.keys())}
+        level={baseTargets.calorieTarget ? new Map([...weekKcal].map(([k, n]) => [k, n / baseTargets.calorieTarget!])) : undefined}
         onSelect={setDate}
         title={dayLabel === 'Today' ? 'Today' : `${dayLabel}, ${dateSub}`}
         onOpenCalendar={openCalendar}
@@ -362,12 +370,14 @@ export function FoodToday() {
             style={[styles.meal, { zIndex: draggingMeal === meal.key ? 20 : 0 }, dragTargetMeal === meal.key && { borderColor: colors.primary }]}
           >
             <Pressable style={styles.mealHead} onPress={() => (items.length ? setClosed((o) => ({ ...o, [meal.key]: !o[meal.key] })) : addTo(meal.key))}>
-              <Text style={[type.cardTitle, { flex: 1 }]}>
+              <View style={[styles.swatch, { backgroundColor: swatch(meal.key) }]} />
+              <Text numberOfLines={1} style={[type.cardTitle, { flex: 1 }]}>
                 {meal.label}
-                {cals > 0 && <Text style={[type.body, { color: colors.muted }]}>{`  ${Math.round(cals)}`}</Text>}
+                {cals > 0 && <Text style={type.caption}>{`   ${macros(items)}`}</Text>}
               </Text>
+              {cals > 0 && <Text style={type.cardTitle}>{Math.round(cals).toLocaleString()}</Text>}
               <KebabMenu items={mealMenu} size={18} />
-              <IconButton icon={Plus} label={`Add to ${meal.label}`} size={36} onPress={() => addTo(meal.key)} />
+              <IconButton icon={Plus} label={`Add to ${meal.label}`} size={32} onPress={() => addTo(meal.key)} />
             </Pressable>
             {isOpen && items.map((l) => {
               const fi = l.foodItem;
@@ -388,11 +398,9 @@ export function FoodToday() {
                   <DraggableFoodRow id={l.id} dragX={dragX} dragY={dragY} activeId={activeId} onLift={onLift} onUpdate={onDragUpdate} onDrop={onDrop} onEnd={onDragEnd}>
                     <SwipeToDelete marginBottom={0} onDelete={() => remove(l.id)} confirmTitle="Remove item?" confirmMessage={`Remove ${name} from ${meal.label}?`}>
                       <Pressable style={styles.itemRow} onPress={() => openEdit(l)}>
-                        <View style={{ flex: 1 }}>
-                          <FsText variant="body" numberOfLines={1}>{name}</FsText>
-                          <FsText variant="caption">{sub}</FsText>
-                        </View>
-                        <FsText variant="body">{c}</FsText>
+                        <Text numberOfLines={1} style={[type.body, { flexShrink: 1 }]}>{name}</Text>
+                        <Text numberOfLines={1} style={[type.caption, { flex: 1 }]}>{sub}</Text>
+                        <Text style={[type.body, { color: colors.muted }]}>{c}</Text>
                       </Pressable>
                     </SwipeToDelete>
                   </DraggableFoodRow>
@@ -541,9 +549,10 @@ function Nutrient({ label, value, target, unit }: { label: string; value: number
 
 const styles = themedStyles(() => StyleSheet.create({
   more: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 6, marginTop: -6, marginBottom: space[3] },
-  meal: { marginHorizontal: -10, paddingHorizontal: 10, borderWidth: 2, borderColor: 'transparent', borderRadius: radius.md, marginBottom: 6 },
-  mealHead: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 50 },
-  itemRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, backgroundColor: colors.bg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, gap: space[3] },
+  meal: { marginHorizontal: -10, paddingHorizontal: 10, borderWidth: 2, borderColor: 'transparent', borderRadius: radius.md, paddingBottom: 6 },
+  mealHead: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 46, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  swatch: { width: 12, height: 12, borderRadius: 4 },
+  itemRow: { flexDirection: 'row', alignItems: 'baseline', paddingVertical: 7, backgroundColor: colors.bg, gap: space[2] },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: space[4] },
   calCard: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[5], width: '100%', maxWidth: 440 },
   copyRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[2] },

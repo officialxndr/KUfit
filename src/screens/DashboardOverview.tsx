@@ -3,9 +3,9 @@ import { View, Pressable, StyleSheet, Alert } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { AlertTriangle, ChevronRight, Droplet, Plus } from 'lucide-react-native';
 
-import { Button, Card, FsText, IconButton, Row } from '@/components/ui';
+import { Card, FsText, IconButton, Row } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
-import { AreaChart, Bars, Blocks, Columns, Hero, LoudPanel, MacroRow, Ticks, type Block } from '@/components/mono';
+import { AreaChart, Bars, Blocks, Columns, Hero, MacroRow, PlanCard, Ticks, type Block } from '@/components/mono';
 import { MilestoneProgressCard } from '@/components/MilestoneProgressCard';
 import { GoalWarning } from '@/components/GoalWarning';
 import { ReminderBanner } from '@/components/ReminderBanner';
@@ -134,7 +134,7 @@ export function DashboardOverview() {
     const reached = profile.goalType === 'LOSE' ? avg <= gw : avg >= gw;
     if (!reached) return;
     const showPrompt = () => Alert.alert(
-      'Goal weight reached 🎉',
+      'Goal weight reached',
       `Your 7-day average (${formatWeight(avg, profile.unitSystem)}) is at your goal. Switch to maintain to hold it here?`,
       [
         { text: 'Keep going', onPress: () => setProfile({ maintainPromptedFor: gw }) },
@@ -217,43 +217,20 @@ export function DashboardOverview() {
         { label: 'Carbs', value: totals.carbs, target: targets.carbsTarget },
         { label: 'Fat', value: totals.fat, target: targets.fatTarget },
       ]} />
-      {profile.trackWater && (
-        <Card style={styles.water}>
-          <Droplet color={colors.primary} size={18} />
-          <Text style={type.body}>
-            {mlToDisplay(waterMl, system)}
-            <Text style={[type.body, { color: colors.muted }]}>{` of ${mlToDisplay(profile.waterGoalMl, system)} ${UNIT_LABELS[system].volume}`}</Text>
-          </Text>
-          <Ticks value={profile.waterGoalMl > 0 ? waterMl / profile.waterGoalMl : 0} count={10} style={{ flex: 1 }} />
-          <IconButton icon={Plus} label="Add a cup of water" onPress={addWater} size={36} style={{ backgroundColor: colors.surfaceHigh }} />
-        </Card>
-      )}
     </>
   );
 
   const rest = (
     <>
-      <LoudPanel>
-        <Text style={[type.body, styles.onLoud]}>{session.active ? 'In progress' : upNext ? 'Up next' : 'Ready when you are'}</Text>
-        <Text numberOfLines={2} style={[type.display, styles.onLoud, { marginTop: 2, marginBottom: 10 }]}>
-          {session.active ? session.name || 'Workout' : upNext ? upNext.template.name : 'Train'}
-        </Text>
-        {!session.active && upNext?.lines.map((l) => (
-          <View key={l.name} style={styles.loudRow}>
-            <Text numberOfLines={1} style={[type.body, styles.onLoud, { flex: 1 }]}>{l.name}</Text>
-            <Text style={[type.body, styles.onLoud]}>{l.sets}</Text>
-          </View>
-        ))}
-        {!session.active && !upNext && (
-          <Text style={[type.body, styles.onLoud]}>Start an empty workout, or save a template and it will wait for you here.</Text>
-        )}
-        <Button
-          title={session.active ? 'Continue' : 'Start'}
-          onPress={startNext}
-          style={{ marginTop: 18, backgroundColor: colors.onPrimary }}
-          textColor={colors.primary}
-        />
-      </LoudPanel>
+      <PlanCard
+        compact
+        label={session.active ? 'In progress' : upNext ? 'Up next' : 'Train'}
+        title={session.active ? session.name || 'Workout' : upNext ? upNext.template.name : 'Empty workout'}
+        lines={session.active ? undefined : upNext?.lines}
+        note={session.active ? 'Pick up where you left off.' : 'Save a template and it will wait for you here.'}
+        action={session.active ? 'Continue' : 'Start'}
+        onStart={startNext}
+      />
 
       <View style={styles.pair}>
         <PressableScale style={{ flex: 1 }} onPress={() => setSection('health', 'weight')}>
@@ -281,6 +258,18 @@ export function DashboardOverview() {
           </Card>
         </PressableScale>
       </View>
+
+      {profile.trackWater && (
+        <Card style={styles.water}>
+          <Droplet color={colors.primary} size={18} />
+          <Text style={type.body}>
+            {mlToDisplay(waterMl, system)}
+            <Text style={[type.body, { color: colors.muted }]}>{` of ${mlToDisplay(profile.waterGoalMl, system)} ${UNIT_LABELS[system].volume}`}</Text>
+          </Text>
+          <Ticks value={profile.waterGoalMl > 0 ? waterMl / profile.waterGoalMl : 0} count={10} style={{ flex: 1 }} />
+          <IconButton icon={Plus} label="Add a cup of water" onPress={addWater} size={36} style={{ backgroundColor: colors.surfaceHigh }} />
+        </Card>
+      )}
 
       <MilestoneProgressCard compact />
       <GoalWarning message={safetyWarning} />
@@ -341,8 +330,6 @@ function nextMealOf(logs: FoodLog[]): MealType {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  onLoud: { color: colors.onPrimary },
-  loudRow: { flexDirection: 'row', gap: space[3], paddingVertical: 4 },
   water: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingLeft: 16, paddingRight: 10, marginBottom: space[3] },
   pair: { flexDirection: 'row', gap: 10, marginBottom: space[3] },
   tile: { flex: 1, minHeight: 142, padding: 16 },

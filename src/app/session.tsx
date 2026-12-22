@@ -232,6 +232,13 @@ export default function SessionScreen() {
     const next = nextWeight(last, ex.targetReps || last[0].reps, unit, /leg|glute/i.test(ex.exercise.muscleGroup ?? ''));
     return next != null && ex.sets.some((s) => wDisp(s.weightKg) < next) ? next : null;
   };
+  /** How the current weight compares with the same set last time. */
+  const deltaNote = (ex: LocalExercise, st: LocalSet): string | undefined => {
+    const last = ex.lastSets.find((l) => l.setNumber === st.setNumber && (l.side ?? null) === (st.side ?? null)) ?? ex.lastSets[0];
+    if (!last) return undefined;
+    const d = wDisp(st.weightKg) - wDisp(last.weightKg);
+    return d === 0 ? 'same as last time' : `${d > 0 ? '+' : '−'}${Math.abs(d)} on last time`;
+  };
   const dismissHint = (id: string) => setDismissed((d) => new Set(d).add(id));
   const applyHint = (ex: LocalExercise, w: number) => {
     ex.sets.forEach((s) => updateSet(ex.localId, s.localId, { weightKg: toKg(w, unit) }));
@@ -404,10 +411,11 @@ export default function SessionScreen() {
         />
       </View>
 
-      <View style={styles.metaRow}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.metaScroll} contentContainerStyle={styles.metaRow}>
         <Button small variant="soft" icon={Repeat2} title="Swap" onPress={() => setSwapEx(ex)} />
         {done === 0 && <Button small variant="soft" icon={Flame} title="Warm up" onPress={() => setWarmEx(ex)} />}
         {done > 0 && /barbell|smith|bar$/i.test(ex.exercise.equipment ?? '') && <Button small variant="soft" icon={Weight} title="Plates" onPress={() => setWarmEx(ex)} />}
+        <Button small variant="soft" icon={Timer} title={mmss(ex.restSeconds || 90)} onPress={() => { setRestEx({ id: ex.localId, seconds: ex.restSeconds || 90 }); setCustomRest(''); }} accessibilityLabel="Rest between sets" />
         <PerArmDropdown
           unilateral={ex.exercise.unilateral}
           leadSide={ex.exercise.leadSide}
@@ -418,7 +426,7 @@ export default function SessionScreen() {
           value={ex.attachment ?? null}
           onChange={(v) => setAttachment(ex.localId, v)}
         />
-      </View>
+      </ScrollView>
 
       {hint != null && (
         <View style={styles.hint}>
@@ -454,6 +462,13 @@ export default function SessionScreen() {
         </View>
       )}
 
+      {ex.localId === nowEx?.localId && !!nowSet && (
+        <View style={{ flexDirection: 'row', gap: space[2], marginBottom: space[3] }}>
+          <BigStep value={wDisp(nowSet.weightKg)} label={weightLabel} note={deltaNote(ex, nowSet)} onStep={(d) => step(d, { ex: ex.localId, set: nowSet.localId, field: 'w' })} onPress={() => focusCell({ ex: ex.localId, set: nowSet.localId, field: 'w' })} />
+          <BigStep value={nowSet.reps} label="reps" note={ex.targetReps ? `target ${ex.targetReps}` : undefined} onStep={(d) => step(d, { ex: ex.localId, set: nowSet.localId, field: 'r' })} onPress={() => focusCell({ ex: ex.localId, set: nowSet.localId, field: 'r' })} />
+        </View>
+      )}
+
       <View style={styles.gridHead}>
         <FsText variant="caption" style={styles.colSet}>Set</FsText>
         <FsText variant="caption" style={styles.colPrev}>Last time</FsText>
@@ -475,7 +490,15 @@ export default function SessionScreen() {
                 ref={(n) => { if (n) rowRefs.current.set(st.localId, n as unknown as View); else rowRefs.current.delete(st.localId); }}
                 style={[styles.setRow, nowSet?.localId === st.localId && styles.setRowNow]}
               >
-                <Text style={[type.body, styles.colSet, { color: nowSet?.localId === st.localId ? colors.primary : colors.muted }]}>{`${st.setNumber}${st.side ?? ''}`}</Text>
+                <Pressable
+                  style={styles.colSet}
+                  hitSlop={8}
+                  onPress={() => { setRestEx({ id: ex.localId, setId: st.localId, seconds: st.restSeconds ?? (ex.restSeconds || 90) }); setCustomRest(''); }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Set ${st.setNumber}. Change its rest`}
+                >
+                  <Text style={[type.body, { color: nowSet?.localId === st.localId ? colors.primary : colors.muted }]}>{`${st.setNumber}${st.side ?? ''}`}</Text>
+                </Pressable>
                 <FsText variant="caption" style={styles.colPrev}>
                   {ghost ? `${wDisp(ghost.weightKg)} × ${ghost.reps}` : '–'}
                 </FsText>
@@ -499,7 +522,7 @@ export default function SessionScreen() {
                 </View>
               </View>
             </Swipeable>
-            {nextSet && nextSet.setNumber !== st.setNumber && (
+            {nextSet && nextSet.setNumber !== st.setNumber && (restHere || st.restSeconds != null) && (
               <Pressable
                 style={styles.restDivider}
                 onPress={() => { setRestEx({ id: ex.localId, setId: st.localId, seconds: st.restSeconds ?? (ex.restSeconds || 90) }); setCustomRest(''); }}
@@ -557,7 +580,7 @@ export default function SessionScreen() {
 
       <ScrollView
         ref={scrollRef}
-        contentContainerStyle={{ paddingBottom: focus ? 410 : nowSet ? 300 : 150 }}
+        contentContainerStyle={{ paddingBottom: focus ? 410 : 170 }}
         keyboardShouldPersistTaps="handled"
       >
         <View ref={contentRef} style={styles.content}>
@@ -586,27 +609,23 @@ export default function SessionScreen() {
         })()}
 
         <Button title="Add exercise" icon={Plus} variant={exercises.length ? 'soft' : 'primary'} style={[{ marginTop: space[3] }, exercises.length > 0 && { backgroundColor: colors.surface }]} onPress={() => router.push('/exercises?pick=session')} />
-        {exercises.length > 0 && <FsText variant="caption" style={{ textAlign: 'center', marginTop: space[3] }}>Swipe a set left to delete it. Tap a number to type it.</FsText>}
+        {exercises.length > 0 && <FsText variant="caption" style={{ textAlign: 'center', marginTop: space[3] }}>Tap a number to type it, or a set’s number to change its rest. Swipe a set left to delete it.</FsText>}
         </View>
       </ScrollView>
 
       {!focus && (nowSet || restRemaining > 0) && (
         <View style={[styles.dock, { paddingBottom: (insets.bottom || space[3]) + 4 }]}>
-          <View style={styles.dockIn}>
-            {restRemaining > 0 && restBar}
-            {nowEx && nowSet && (
-              <>
-                <FsText variant="caption" numberOfLines={1} style={{ textAlign: 'center' }}>
-                  Set {nowSet.setNumber}{nowSet.side ? ` (${nowSet.side === 'L' ? 'left' : 'right'})` : ''} of {new Set(nowEx.sets.map((x) => x.setNumber)).size}, {nowEx.exercise.name}
-                </FsText>
-                <View style={{ flexDirection: 'row', gap: space[3] }}>
-                  <BigStep value={wDisp(nowSet.weightKg)} label={weightLabel} onStep={(d) => step(d, { ex: nowEx.localId, set: nowSet.localId, field: 'w' })} onPress={() => focusCell({ ex: nowEx.localId, set: nowSet.localId, field: 'w' })} />
-                  <BigStep value={nowSet.reps} label="reps" onStep={(d) => step(d, { ex: nowEx.localId, set: nowSet.localId, field: 'r' })} onPress={() => focusCell({ ex: nowEx.localId, set: nowSet.localId, field: 'r' })} />
-                </View>
-                <Button title="Log set" onPress={logNow} disabled={nowSet.reps <= 0} />
-              </>
-            )}
-          </View>
+          {restRemaining > 0 ? (
+            <View style={styles.restPillBar}>
+              <View style={[styles.restPillFill, { width: `${restPct}%` }]} />
+              <Text style={[type.h1, { flex: 1, color: colors.bg }]}>{mmss(restRemaining)}<Text style={[type.body, { color: colors.bg }]}> rest</Text></Text>
+              <Pressable onPress={() => startRest(restExId ?? '', restSetId ?? '', restRemaining + 30)} hitSlop={6} style={styles.restText}><Text style={[type.body, { color: colors.bg }]}>+30s</Text></Pressable>
+              <Pressable onPress={skipRest} hitSlop={6} style={styles.restText}><Text style={[type.body, { color: colors.bg }]}>Skip</Text></Pressable>
+              {nowSet && <Button title="Log set" icon={Check} onPress={logNow} disabled={nowSet.reps <= 0} style={{ backgroundColor: colors.bg, height: 50 }} textColor={colors.text} />}
+            </View>
+          ) : (
+            nowEx && nowSet && <Button title={`Log set ${nowSet.setNumber}${nowSet.side ? (nowSet.side === 'L' ? ', left' : ', right') : ''}`} icon={Check} onPress={logNow} disabled={nowSet.reps <= 0} style={{ height: 62 }} />
+          )}
         </View>
       )}
 
@@ -813,16 +832,18 @@ export default function SessionScreen() {
   );
 }
 
-/** A big number with − and + beside it. Tapping the number opens the keypad. */
-function BigStep({ value, label, onStep, onPress }: { value: number; label: string; onStep: (dir: number) => void; onPress: () => void }) {
+/** A big number with − and + under it. Tapping the number opens the keypad. */
+function BigStep({ value, label, note, onStep, onPress }: { value: number; label: string; note?: string; onStep: (dir: number) => void; onPress: () => void }) {
   return (
     <View style={styles.big}>
-      <Pressable onPress={() => onStep(-1)} hitSlop={8} style={styles.bigBtn} accessibilityLabel={`Less ${label}`}><Minus color={colors.text} size={20} /></Pressable>
-      <Pressable onPress={onPress} style={{ flex: 1, alignItems: 'center' }} accessibilityLabel={`${value} ${label}. Tap to type`}>
-        <Text numberOfLines={1} adjustsFontSizeToFit style={type.display}>{value}</Text>
-        <FsText variant="caption" style={{ marginTop: -4 }}>{label}</FsText>
+      <Pressable onPress={onPress} style={{ alignItems: 'center', alignSelf: 'stretch' }} accessibilityRole="button" accessibilityLabel={`${value} ${label}. Tap to type`}>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={[type.hero, { fontSize: 72, lineHeight: 76, letterSpacing: -2 }]}>{value}</Text>
+        <Text numberOfLines={1} style={type.body}>{label}{!!note && <Text style={type.caption}>{`  ${note}`}</Text>}</Text>
       </Pressable>
-      <Pressable onPress={() => onStep(1)} hitSlop={8} style={styles.bigBtn} accessibilityLabel={`More ${label}`}><Plus color={colors.text} size={20} /></Pressable>
+      <View style={{ flexDirection: 'row', gap: 6, marginTop: 10, alignSelf: 'stretch' }}>
+        <Pressable onPress={() => onStep(-1)} style={({ pressed }) => [styles.bigBtn, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={`Less ${label}`}><Minus color={colors.text} size={20} /></Pressable>
+        <Pressable onPress={() => onStep(1)} style={({ pressed }) => [styles.bigBtn, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={`More ${label}`}><Plus color={colors.text} size={20} /></Pressable>
+      </View>
     </View>
   );
 }
@@ -841,12 +862,14 @@ const styles = themedStyles(() => StyleSheet.create({
   content: { width: '100%', maxWidth: 680, alignSelf: 'center', paddingHorizontal: PAGE_PADDING, paddingTop: space[3] },
   closed: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: 12, minHeight: 64 },
   ring: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  openCard: { marginVertical: space[2], marginHorizontal: -6, padding: 16 },
+  openCard: { marginVertical: space[1], padding: 0, backgroundColor: 'transparent' },
   hint: { flexDirection: 'row', alignItems: 'center', gap: space[3], marginBottom: space[3] },
-  dock: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingHorizontal: PAGE_PADDING, paddingTop: space[4] },
-  dockIn: { width: '100%', maxWidth: 560, alignSelf: 'center', gap: space[3] },
-  big: { flex: 1, flexDirection: 'row', alignItems: 'center' },
-  bigBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
+  dock: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, paddingHorizontal: PAGE_PADDING - 4, paddingTop: space[2], width: '100%', maxWidth: 600, alignSelf: 'center' },
+  restPillBar: { flexDirection: 'row', alignItems: 'center', height: 62, borderRadius: 31, paddingLeft: 22, paddingRight: 6, backgroundColor: colors.block2, overflow: 'hidden' },
+  restPillFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: colors.text },
+  restText: { paddingHorizontal: 10, paddingVertical: 12 },
+  big: { flex: 1, alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.xl, padding: 10, paddingTop: 12 },
+  bigBtn: { flex: 1, height: 46, borderRadius: 16, backgroundColor: colors.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
   rest: { flexDirection: 'row', alignItems: 'center', gap: space[2], height: 48, borderRadius: 24, paddingLeft: 18, paddingRight: 8, backgroundColor: colors.surfaceHigh, overflow: 'hidden' },
   restFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: tint(0.35) },
   restBtn: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 18, backgroundColor: colors.surface },
@@ -871,15 +894,15 @@ const styles = themedStyles(() => StyleSheet.create({
     paddingVertical: 4, marginBottom: space[2],
   },
   gridHead: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4 },
-  setRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4, borderRadius: radius.md, backgroundColor: colors.surface },
-  setRowNow: { backgroundColor: tint(0.1) },
+  setRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4, borderRadius: radius.md, backgroundColor: colors.bg },
+  setRowNow: { backgroundColor: colors.surface },
   colSet: { width: 38, paddingLeft: 10 },
   colPrev: { flex: 1.2, textAlign: 'center' },
   colCell: { flex: 1, paddingHorizontal: 3 },
   colCheck: { width: 44, alignItems: 'center' },
   cell: {
-    backgroundColor: colors.surfaceHigh, borderRadius: radius.sm,
-    alignItems: 'center', justifyContent: 'center', height: 42,
+    borderRadius: radius.sm,
+    alignItems: 'center', justifyContent: 'center', height: 40,
     borderWidth: 2, borderColor: 'transparent',
   },
   cellFocused: { borderColor: colors.primary, backgroundColor: colors.surface },
@@ -926,6 +949,7 @@ const styles = themedStyles(() => StyleSheet.create({
   },
   loadOpt: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh },
   loadOptOn: { backgroundColor: colors.primary },
-  metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2], marginBottom: space[2] },
+  metaScroll: { flexGrow: 0, marginHorizontal: -PAGE_PADDING, marginBottom: space[3] },
+  metaRow: { alignItems: 'center', gap: space[2], paddingHorizontal: PAGE_PADDING },
 }));
 

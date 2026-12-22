@@ -42,7 +42,7 @@ export function Blocks({ blocks, onPress, height = 66 }: { blocks: Block[]; onPr
             key={b.key}
             layout={animate ? LinearTransition.duration(260) : undefined}
             style={[
-              { flexGrow: grow, flexBasis: 0, minWidth: Math.min(64, 330 / shown.length - 3), backgroundColor: bg, overflow: 'hidden' },
+              { flexGrow: grow, flexBasis: 0, minWidth: Math.min(68, 345 / shown.length - 3), backgroundColor: bg, overflow: 'hidden' },
               i === 0 && styles.first, i === shown.length - 1 && styles.last, i > 0 && i < shown.length - 1 && { borderRadius: 6 },
             ]}
           >
@@ -53,7 +53,7 @@ export function Blocks({ blocks, onPress, height = 66 }: { blocks: Block[]; onPr
               accessibilityLabel={`${b.label}, ${b.display ?? Math.round(b.value)}`}
             >
               <Text numberOfLines={1} style={[type.cardTitle, { color: fg }]}>{b.display ?? Math.round(b.value)}</Text>
-              <Text numberOfLines={1} style={[type.nav, { color: fg }]}>{b.label}</Text>
+              <Text numberOfLines={1} style={[type.nav, { fontSize: 11.5, color: fg }]}>{b.label}</Text>
               {b.open && <Plus color={fg} size={18} style={styles.plus} />}
             </Pressable>
           </Animated.View>
@@ -67,6 +67,6 @@ const styles = themedStyles(() => StyleSheet.create({
   row: { flexDirection: 'row', gap: 3, marginHorizontal: -8, marginBottom: space[4] },
   first: { borderRadius: 6, borderTopLeftRadius: radius.md, borderBottomLeftRadius: radius.md },
   last: { borderTopRightRadius: radius.md, borderBottomRightRadius: radius.md, borderTopLeftRadius: 6, borderBottomLeftRadius: 6 },
-  block: { flex: 1, paddingHorizontal: 7, justifyContent: 'center' },
+  block: { flex: 1, paddingHorizontal: 6, justifyContent: 'center' },
   plus: { position: 'absolute', right: 8, top: 10 },
 }));

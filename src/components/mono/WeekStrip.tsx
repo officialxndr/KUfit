@@ -4,7 +4,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { Text } from '@/components/ui/Text';
 import { addDays, parseLocalDay, todayLocal, weekStartsOn } from '@/lib/date';
 import { type } from '@/theme/text';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, space, themedStyles } from '@/theme/tokens';
 
 /** First day of the week holding `day`, following the phone's region. */
 export function weekStart(day: string): string {
@@ -15,13 +15,15 @@ export function weekStart(day: string): string {
  * Seven tappable days with a mark under the ones that have entries, plus arrows to page by week.
  * Tapping the title opens the full calendar when `onOpenCalendar` is given.
  */
-export function WeekStrip({ selected, marked, onSelect, title, onOpenCalendar, allowFuture = true }: {
+export function WeekStrip({ selected, marked, onSelect, title, onOpenCalendar, allowFuture = true, level }: {
   selected: string;
   marked: Set<string>;
   onSelect: (day: string) => void;
   title: string;
   onOpenCalendar?: () => void;
   allowFuture?: boolean;
+  /** How full each day is (1 = goal). Draws a small bar in place of the dot. */
+  level?: Map<string, number>;
 }) {
   const start = weekStart(selected);
   const today = todayLocal();
@@ -39,18 +41,20 @@ export function WeekStrip({ selected, marked, onSelect, title, onOpenCalendar, a
           disabled={nextBlocked} hitSlop={8} style={[styles.arrow, nextBlocked && { opacity: 0.3 }]} accessibilityLabel="Next week"
         ><ChevronRight color={colors.muted} size={20} /></Pressable>
       </View>
-      <View style={{ flexDirection: 'row' }}>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
         {Array.from({ length: 7 }, (_, i) => addDays(start, i)).map((day) => {
           const d = parseLocalDay(day);
           const on = day === selected;
           const off = !allowFuture && day > today;
+          const fill = level?.get(day) ?? (marked.has(day) ? 1 : 0);
+          const ink = on ? colors.bg : colors.text;
           return (
-            <Pressable key={day} disabled={off} onPress={() => onSelect(day)} style={[styles.day, off && { opacity: 0.35 }]} accessibilityLabel={d.toDateString()} accessibilityState={{ selected: on }}>
-              <Text style={[type.nav, { color: day === today ? colors.text : colors.muted }]}>{d.toLocaleDateString(undefined, { weekday: 'narrow' })}</Text>
-              <View style={[styles.num, on && { backgroundColor: colors.text }]}>
-                <Text style={[type.bodyMedium, { color: on ? colors.bg : day === today ? colors.primary : colors.text }]}>{d.getDate()}</Text>
-              </View>
-              <View style={[styles.mark, marked.has(day) && { backgroundColor: colors.primary }]} />
+            <Pressable key={day} disabled={off} onPress={() => onSelect(day)} style={({ pressed }) => [styles.day, on && { backgroundColor: colors.text }, off && { opacity: 0.4 }, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={d.toDateString()} accessibilityState={{ selected: on }}>
+              <Text style={[type.nav, { color: on ? colors.bg : colors.muted }]}>{d.toLocaleDateString(undefined, { weekday: 'narrow' })}</Text>
+              <Text style={[type.cardTitle, { lineHeight: 21, color: day === today && !on ? colors.primary : ink }]}>{d.getDate()}</Text>
+              {level
+                ? <View style={[styles.track, { backgroundColor: on ? 'rgba(127,127,127,0.35)' : colors.border }]}><View style={{ height: 4, borderRadius: 2, width: `${Math.min(1, fill) * 100}%`, backgroundColor: on ? colors.bg : fill > 1.02 ? colors.primary : colors.muted }} /></View>
+                : <View style={[styles.dot, fill > 0 && { backgroundColor: on ? colors.bg : colors.primary }]} />}
             </Pressable>
           );
         })}
@@ -63,7 +67,7 @@ const styles = themedStyles(() => StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
   title: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   arrow: { paddingHorizontal: 8, paddingVertical: 6 },
-  day: { flex: 1, alignItems: 'center', gap: 3, paddingVertical: 4 },
-  num: { width: 38, height: 38, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
-  mark: { width: 14, height: 4, borderRadius: 2, backgroundColor: 'transparent' },
+  day: { flex: 1, alignItems: 'center', gap: 4, paddingTop: 9, paddingBottom: 10, borderRadius: 16, backgroundColor: colors.surface },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'transparent' },
+  track: { width: 26, maxWidth: '64%', height: 4, borderRadius: 2, overflow: 'hidden', marginTop: 1 },
 }));

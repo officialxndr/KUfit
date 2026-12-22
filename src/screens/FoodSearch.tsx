@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, Pressable, ActivityIndicator, Keyboard } from 'react-native';
-import { TextInput } from '@/components/ui/Text';
+import { View, ActivityIndicator, Keyboard } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Search, Plus, ScanLine } from 'lucide-react-native';
+import { Plus, ScanLine } from 'lucide-react-native';
 
-import { Card, FsText } from '@/components/ui';
+import { FsText, IconButton, Row, Segmented } from '@/components/ui';
+import { SearchField } from '@/components/mono';
 import { FoodQuantitySheet } from '@/components/FoodQuantitySheet';
 import { searchFood, ensureFoodItem, type FoodCandidate } from '@/lib/foodSearch';
 import { useMealSelection } from '@/lib/mealSelection';
 import { onMainScrollNearEnd } from '@/lib/appScroll';
 import { foodRepo } from '@/lib/repositories/FoodRepo';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, space } from '@/theme/tokens';
 import type { MealType } from '@/types';
 import { todayLocal } from '@/lib/date';
 
@@ -19,7 +19,7 @@ const MEALS: { key: MealType; label: string }[] = [
   { key: 'BREAKFAST', label: 'Breakfast' },
   { key: 'LUNCH', label: 'Lunch' },
   { key: 'DINNER', label: 'Dinner' },
-  { key: 'SNACK', label: 'Snack' },
+  { key: 'SNACK', label: 'Snacks' },
 ];
 
 /**
@@ -119,63 +119,30 @@ export function FoodSearch() {
 
   return (
     <>
-      <View style={styles.searchRow}>
-        <View style={styles.searchField}>
-          <Search color={colors.muted} size={18} />
-          <TextInput
-            value={q}
-            onChangeText={setQ}
-            placeholder="Search foods…"
-            placeholderTextColor={colors.muted}
-            style={styles.input}
-            autoCorrect={false}
-          />
-        </View>
-        <Pressable
-          onPress={() => router.push({ pathname: '/add-food', params: { meal, date: today(), scan: '1' } })}
-          style={styles.scanBtn}
-          hitSlop={6}
-        >
-          <ScanLine color={colors.onPrimary} size={20} />
-        </Pressable>
+      <View style={{ flexDirection: 'row', gap: space[2], marginBottom: space[3] }}>
+        <SearchField value={q} onChangeText={setQ} placeholder="Search foods" style={{ flex: 1 }} />
+        <IconButton icon={ScanLine} label="Scan a barcode" tone="ink" size={48} onPress={() => router.push({ pathname: '/add-food', params: { meal, date: today(), scan: '1' } })} />
       </View>
-
-      <View style={styles.mealRow}>
-        {MEALS.map((m) => {
-          const active = m.key === meal;
-          return (
-            <Pressable key={m.key} onPress={() => setMeal(m.key)} style={[styles.mealChip, active && styles.mealChipOn]}>
-              <FsText variant="caption" style={{ color: active ? colors.onPrimary : colors.muted, fontWeight: '600' }}>{m.label}</FsText>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Segmented options={MEALS} value={meal} onChange={setMeal} style={{ marginBottom: space[4] }} />
 
       {loading && <ActivityIndicator color={colors.primary} style={{ marginTop: space[4] }} />}
-
-      {q.trim().length < 2 && results.length > 0 && (
-        <FsText variant="overline" style={{ marginBottom: space[2] }}>Recent</FsText>
-      )}
-
+      {q.trim().length < 2 && results.length > 0 && <FsText variant="caption" style={{ marginBottom: 2 }}>Recent</FsText>}
       {!loading && results.length === 0 && (
-        <FsText variant="caption" style={{ marginTop: space[4] }}>
-          {q.length < 2 ? 'Recent foods appear here. Search to find anything.' : 'No matches.'}
+        <FsText variant="body" style={{ marginTop: space[4], color: colors.muted }}>
+          {q.trim().length < 2 ? 'Search for any food. The ones you use show up here.' : 'No matches. Try fewer words, or scan the barcode.'}
         </FsText>
       )}
 
-      {results.map((item, i) => (
-        <Pressable key={(item.localId ?? item.barcode ?? item.name) + i} onPress={() => pick(item)}>
-          <Card style={styles.resultRow}>
-            <View style={{ flex: 1 }}>
-              <FsText variant="bodyMedium" numberOfLines={1}>{item.name}</FsText>
-              <FsText variant="caption" numberOfLines={1}>
-                {item.brand ? `${item.brand} · ` : ''}{Math.round(item.calories)} kcal / {item.servingSize}{item.servingUnit}
-                {item.isCustom ? ' · custom' : ''}
-              </FsText>
-            </View>
-            <Plus color={colors.primary} size={20} strokeWidth={2.4} />
-          </Card>
-        </Pressable>
+      {!loading && results.map((item, i) => (
+        <Row
+          key={(item.localId ?? item.barcode ?? item.name) + i}
+          first={i === 0}
+          title={item.name}
+          sub={[item.brand, `${item.servingSize} ${item.servingUnit}`, item.isCustom && 'yours'].filter(Boolean).join(', ')}
+          value={String(Math.round(item.calories))}
+          onPress={() => pick(item)}
+          right={<Plus color={colors.primary} size={20} />}
+        />
       ))}
 
       {loadingMore && <ActivityIndicator color={colors.primary} style={{ marginVertical: space[3] }} />}
@@ -190,17 +157,3 @@ export function FoodSearch() {
     </>
   );
 }
-
-const styles = themedStyles(() => StyleSheet.create({
-  searchRow: { flexDirection: 'row', gap: space[2], marginBottom: space[3] },
-  searchField: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: colors.surfaceHigh, borderRadius: radius.md, paddingHorizontal: 14,
-  },
-  scanBtn: { width: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, borderRadius: radius.md },
-  input: { flex: 1, color: colors.text, paddingVertical: 12, fontSize: 14 },
-  mealRow: { flexDirection: 'row', gap: space[2], marginBottom: space[3] },
-  mealChip: { flex: 1, paddingVertical: 7, borderRadius: radius.sm, alignItems: 'center', backgroundColor: colors.surfaceHigh },
-  mealChipOn: { backgroundColor: colors.primary },
-  resultRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], marginBottom: space[2] },
-}));

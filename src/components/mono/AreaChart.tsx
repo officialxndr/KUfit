@@ -35,7 +35,7 @@ function smooth(p: [number, number][]): string {
  * full-width chart (`goal` line, dashed `projection` to a target, right-hand scale).
  */
 export function AreaChart({
-  points, faint, height = 150, goal, goalLabel, projection, scale = false, format = (n) => String(Math.round(n)), fill = true, dot = true, strokeWidth = 3, inspect,
+  points, faint, height = 150, goal, goalLabel, projection, scale = false, format = (n) => String(Math.round(n)), fill = true, dot = true, strokeWidth = 3, inspect, bleed = 0,
 }: {
   points: AreaPoint[];
   /** Raw readings drawn quietly behind the main line. */
@@ -50,6 +50,8 @@ export function AreaChart({
   fill?: boolean;
   dot?: boolean;
   strokeWidth?: number;
+  /** Page padding to run past, so the line reaches the screen edges. */
+  bleed?: number;
   /** Lets a finger scrub the line. Gets the point index while touching, null on release. */
   inspect?: (index: number | null) => void;
 }) {
@@ -61,7 +63,7 @@ export function AreaChart({
   const lo0 = Math.min(...ys), hi0 = Math.max(...ys), pad = (hi0 - lo0) * 0.14 || Math.max(1, Math.abs(hi0) * 0.02);
   const lo = lo0 - pad, hi = hi0 + pad;
   const x0 = Math.min(...all.map((p) => p.x)), x1 = Math.max(...all.map((p) => p.x));
-  const right = scale ? 38 : dot ? 7 : 0;
+  const right = scale ? 38 + bleed * 0.6 : dot ? 7 : 0;
   const X = (x: number) => ((x - x0) / ((x1 - x0) || 1)) * (w - right);
   const Y = (y: number) => height - ((y - lo) / (hi - lo)) * height;
   const line = smooth(pts.map((p) => [X(p.x), Y(p.y)] as [number, number]));
@@ -81,7 +83,7 @@ export function AreaChart({
     .onStart((e) => at.current(e.x)).onUpdate((e) => at.current(e.x)).onFinalize(() => end.current()), []);
   const ticks = scale ? [hi0, (hi0 + lo0) / 2, lo0] : [];
   const chart = (
-    <View style={{ height }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+    <View style={{ height, marginHorizontal: -bleed }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {w > 0 && pts.length >= 2 && (
         <Svg width={w} height={height}>
           <Defs>
@@ -91,10 +93,12 @@ export function AreaChart({
             </LinearGradient>
           </Defs>
           {fill && <Path d={`${line}L${X(last.x)},${height}L${X(pts[0].x)},${height}Z`} fill="url(#fill)" />}
+          {ticks.map((t, i) => <Line key={i} x1={0} x2={w - right + 6} y1={Y(t)} y2={Y(t)} stroke={colors.border} strokeWidth={1} />)}
           {goal != null && <Line x1={0} x2={w - right} y1={Y(goal)} y2={Y(goal)} stroke={colors.muted} strokeDasharray="3 5" strokeWidth={1.2} />}
           {bg.length > 1 && <Path d={smooth(bg.map((p) => [X(p.x), Y(p.y)] as [number, number]))} stroke={colors.muted} strokeOpacity={0.45} strokeWidth={1.4} fill="none" />}
           {projection && <Line x1={X(last.x)} y1={Y(last.y)} x2={X(projection.x)} y2={Y(projection.y)} stroke={colors.primary} strokeWidth={2} strokeDasharray="2 6" strokeLinecap="round" />}
           <Path d={line} stroke={colors.primary} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          {dot && scale && <Circle cx={X(last.x)} cy={Y(last.y)} r={11} fill={colors.primary} fillOpacity={0.25} />}
           {dot && <Circle cx={X(last.x)} cy={Y(last.y)} r={5} fill={colors.primary} />}
           {sel != null && pts[sel] && <Line x1={X(pts[sel].x)} x2={X(pts[sel].x)} y1={0} y2={height} stroke={colors.muted} strokeWidth={1} />}
           {sel != null && pts[sel] && <Circle cx={X(pts[sel].x)} cy={Y(pts[sel].y)} r={6} fill={colors.text} />}
@@ -103,10 +107,10 @@ export function AreaChart({
       )}
       {w > 0 && pts.length < 2 && <Text style={[type.caption, styles.empty]}>Two entries and your trend starts here.</Text>}
       {ticks.map((t, i) => (
-        <Text key={i} style={[type.nav, styles.tick, { top: Math.min(height - 16, Math.max(0, Y(t) - 8)) }]}>{format(t)}</Text>
+        <Text key={i} style={[type.nav, styles.tick, { right: bleed * 0.6, top: Math.min(height - 16, Math.max(0, Y(t) - 8)) }]}>{format(t)}</Text>
       ))}
       {goal != null && !!goalLabel && w > 0 && (
-        <Text style={[type.nav, styles.goal, { top: Math.min(height - 16, Math.max(0, Y(goal) - 17)) }]}>{goalLabel}</Text>
+        <Text style={[type.nav, styles.goal, { left: bleed, top: Math.min(height - 16, Math.max(0, Y(goal) - 17)) }]}>{goalLabel}</Text>
       )}
       {!!projection?.label && w > 0 && (
         <Text style={[type.nav, styles.proj, { top: Math.max(0, Math.min(height - 16, Y(projection.y) + (Y(projection.y) > height - 30 ? -24 : 10))), right: right + 12 }]}>{projection.label}</Text>

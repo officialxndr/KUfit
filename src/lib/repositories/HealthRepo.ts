@@ -333,9 +333,10 @@ export class HealthRepo {
     let dailyCalorieDelta: number | null = null;
 
     if (goalWeightKg != null && current && weeklyChange !== null && weeklyChange !== 0) {
-      const weeksNeeded = (current.weightKg - goalWeightKg) / Math.abs(weeklyChange);
+      const weeksNeeded = (goalWeightKg - current.weightKg) / weeklyChange;
       const etaDate = new Date(Date.now() + weeksNeeded * 7 * 86400000);
-      goalEta = etaDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+      // Heading away from the goal, or crawling: no honest date to give.
+      if (weeksNeeded >= 0 && weeksNeeded < 520) goalEta = etaDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
     }
 
     if (goalWeightKg != null && goalDate != null && current) {

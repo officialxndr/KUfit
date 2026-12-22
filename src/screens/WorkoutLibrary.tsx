@@ -6,7 +6,7 @@ import { ArrowRightCircle, Check, Pencil, Play, Plus, Search, Star, Trash2 } fro
 import { formatDistanceToNow } from 'date-fns';
 
 import { Button, Card, Chip, FsText, IconButton, Row } from '@/components/ui';
-import { Columns, LoudPanel, Meter, WeekStrip, weekStart } from '@/components/mono';
+import { Columns, Meter, PlanCard, WeekStrip, weekStart } from '@/components/mono';
 import { KebabMenu, type KebabMenuItem } from '@/components/KebabMenu';
 import { addDays, isoLocalDay, todayLocal } from '@/lib/date';
 import { pickUpNext, type UpNext } from '@/lib/upNext';
@@ -152,20 +152,15 @@ export function WorkoutLibrary() {
   const week = (
     <>
       <WeekStrip selected={weekDay} marked={weekDone} onSelect={setWeekDay} title={weekDone.size ? `${weekDone.size} ${weekDone.size === 1 ? 'day' : 'days'} trained` : 'This week'} allowFuture={false} />
-      <LoudPanel>
-        <Text style={[type.body, styles.onLoud]}>{session.active ? 'In progress' : upNext ? 'Up next' : 'No plan yet'}</Text>
-        <Text numberOfLines={2} style={[type.display, styles.onLoud, { marginTop: 2, marginBottom: 10 }]}>
-          {session.active ? session.name || 'Workout' : upNext ? upNext.template.name : 'Just lift'}
-        </Text>
-        {!session.active && upNext?.lines.map((l) => (
-          <View key={l.name} style={styles.loudRow}>
-            <Text numberOfLines={1} style={[type.body, styles.onLoud, { flex: 1 }]}>{l.name}</Text>
-            <Text style={[type.body, styles.onLoud]}>{l.sets}</Text>
-          </View>
-        ))}
-        {!session.active && !upNext && <Text style={[type.body, styles.onLoud]}>Start empty and add exercises as you go, or pick a ready-made template below.</Text>}
-        <Button title={session.active ? 'Continue' : 'Start'} onPress={startUpNext} textColor={colors.primary} style={{ marginTop: 18, backgroundColor: colors.onPrimary }} />
-      </LoudPanel>
+      <PlanCard
+        label={session.active ? 'In progress' : upNext ? 'Up next' : 'No plan yet'}
+        aside={!session.active && upNext?.template.lastPerformedAt ? `Last done ${formatDistanceToNow(new Date(upNext.template.lastPerformedAt))} ago` : null}
+        title={session.active ? session.name || 'Workout' : upNext ? upNext.template.name : 'Just lift'}
+        lines={session.active ? undefined : upNext?.lines}
+        note={session.active ? 'Pick up where you left off.' : 'Start empty and add exercises as you go, or pick a ready-made template below.'}
+        action={session.active ? 'Continue' : upNext ? 'Start workout' : 'Start'}
+        onStart={startUpNext}
+      />
       {!session.active && !!upNext && (
         <Button title="Start an empty workout" variant="soft" onPress={startEmpty} style={{ marginBottom: space[5], backgroundColor: colors.surface }} />
       )}
@@ -347,8 +342,6 @@ export function WorkoutLibrary() {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  onLoud: { color: colors.onPrimary },
-  loudRow: { flexDirection: 'row', gap: space[3], paddingVertical: 4 },
   setRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   head: { flexDirection: 'row', alignItems: 'center', marginBottom: space[2] },
   input: { backgroundColor: colors.surfaceHigh, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, color: colors.text, fontSize: 15 },

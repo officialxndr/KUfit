@@ -37,8 +37,8 @@ export function Hero({
   const text = typeof value === 'number' ? (format ? format(value) : String(Math.round(value))) : value;
   // ~0.56em per digit at this weight; leave room for the side column.
   const room = (wide ? 420 : width - 40) - (side?.length ? 96 : 0) - (suffix ? 34 : 0);
-  const size = Math.max(44, Math.min(wide ? 112 : 100, room / (Math.max(text.length, 3) * 0.56)));
-  const big = { fontSize: size, lineHeight: size * 1.06, letterSpacing: -size * 0.03 };
+  const size = Math.max(44, Math.min(wide ? 128 : 124, room / (Math.max(text.length, 3) * 0.54)));
+  const big = { fontSize: size, lineHeight: size, letterSpacing: -size * 0.035 };
   return (
     <View style={styles.wrap}>
       <View style={{ flex: 1 }}>
@@ -69,6 +69,6 @@ export function Hero({
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  wrap: { flexDirection: 'row', alignItems: 'flex-end', marginBottom: space[4], gap: space[2] },
+  wrap: { flexDirection: 'row', alignItems: 'flex-end', marginBottom: space[3], gap: space[2] },
   side: { gap: 6, maxWidth: 130 },
 }));

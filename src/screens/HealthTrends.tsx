@@ -1,31 +1,36 @@
 import { useCallback, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { TrendingDown, TrendingUp } from 'lucide-react-native';
 
-import { Card, FsText, SectionHeader } from '@/components/ui';
+import { Card, FsText } from '@/components/ui';
+import { Text } from '@/components/ui/Text';
+import { AreaChart, Columns, Hero } from '@/components/mono';
 import { DateRangeBar } from '@/components/DateRangeBar';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { useDateRange } from '@/lib/useDateRange';
 import { usePullRefresh } from '@/stores/refreshStore';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { formatWeight, toDisplay, UNIT_LABELS } from '@/lib/units';
+import { toDisplay, UNIT_LABELS } from '@/lib/units';
 import { bodyFatForEntry, navyBodyFat } from '@/lib/bodyComposition';
 import { isDexaEntry } from '@/lib/bodyFatResolve';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { parseLocalDay } from '@/lib/date';
+import { useLayout } from '@/lib/useLayout';
+import { type } from '@/theme/text';
+import { colors, PAGE_PADDING, space, themedStyles } from '@/theme/tokens';
 import type { BodyMeasurement, WeightEntry } from '@/types';
 
 const SITES: { key: keyof BodyMeasurement; label: string }[] = [
   { key: 'neck', label: 'Neck' }, { key: 'shoulders', label: 'Shoulders' }, { key: 'chest', label: 'Chest' },
-  { key: 'leftArm', label: 'Left Arm' }, { key: 'rightArm', label: 'Right Arm' }, { key: 'waist', label: 'Waist' },
-  { key: 'hips', label: 'Hips' }, { key: 'leftThigh', label: 'Left Thigh' }, { key: 'rightThigh', label: 'Right Thigh' },
-  { key: 'leftCalf', label: 'Left Calf' }, { key: 'rightCalf', label: 'Right Calf' },
+  { key: 'leftArm', label: 'Left arm' }, { key: 'rightArm', label: 'Right arm' }, { key: 'waist', label: 'Waist' },
+  { key: 'hips', label: 'Hips' }, { key: 'leftThigh', label: 'Left thigh' }, { key: 'rightThigh', label: 'Right thigh' },
+  { key: 'leftCalf', label: 'Left calf' }, { key: 'rightCalf', label: 'Right calf' },
 ];
 
 /** Health → Trends sub-tab: weight + body-fat + measurement change over a window. */
 export function HealthTrends() {
   const profile = useSettingsStore((s) => s.profile);
   const unit = profile.unitSystem;
+  const { wide } = useLayout();
   const range = useDateRange('month');
   const { fromIso, endIso, days } = range;
   const [weights, setWeights] = useState<WeightEntry[]>([]);
@@ -84,7 +89,6 @@ export function HealthTrends() {
   const bfFirst = bfSeries[0]?.bf ?? null;
   const bfLast = bfSeries[bfSeries.length - 1]?.bf ?? null;
   const bfChange = bfFirst != null && bfLast != null ? bfLast - bfFirst : null;
-  const bfColor = bfChange == null ? colors.muted : bfChange < 0 ? colors.success : bfChange > 0 ? colors.danger : colors.muted;
 
   const lengthLabel = UNIT_LABELS[unit].smallLength;
   const toLen = (cm: number) => (unit === 'IMPERIAL' ? cm / 2.54 : cm);
@@ -100,109 +104,81 @@ export function HealthTrends() {
       }).filter(Boolean)
     : [];
 
-  const ChangeIcon = (change ?? 0) < 0 ? TrendingDown : TrendingUp;
-  const changeColor = change == null ? colors.muted : change < 0 ? colors.success : change > 0 ? colors.danger : colors.muted;
+  const wt = (kg: number) => `${kg < 0 ? '−' : kg > 0 ? '+' : ''}${Math.abs(toDisplay(kg, unit))}`;
+  const num = (n: number) => `${n < 0 ? '−' : '+'}${Math.abs(n).toFixed(1)}`;
+  const day = (d: string) => Math.round(parseLocalDay(d).getTime() / 86_400_000);
+  const biggest = Math.max(0.1, ...siteDeltas.map((r) => Math.abs(r!.delta)));
 
-  return (
+  const left = (
     <>
-      <DateRangeBar range={range} />
+      <Hero
+        value={change != null ? wt(change) : '–'}
+        caption={UNIT_LABELS[unit].weight}
+        captionMuted={change != null ? `in ${days} days` : 'needs two weigh-ins in this range'}
+        side={change != null ? [
+          { label: 'A week', value: wt(weeklyRate!), accent: true },
+          { label: 'Now', value: String(toDisplay(last.weightKg, unit)) },
+        ] : undefined}
+      />
+      {weights.length > 1 && <AreaChart points={weights.map((w) => ({ x: day(w.date), y: toDisplay(w.weightKg, unit) }))} height={150} scale bleed={wide ? 0 : PAGE_PADDING} />}
+      <View style={{ height: space[5] }} />
+    </>
+  );
 
-      <Card style={{ marginBottom: space[3] }}>
-        <View style={styles.rowBetween}>
-          <FsText variant="cardTitle">Weight</FsText>
-          <ChangeIcon color={changeColor} size={16} />
-        </View>
-        <View style={styles.statGrid}>
-          <Stat label="Start" value={first ? formatWeight(first.weightKg, unit) : '—'} />
-          <Stat label="Current" value={last ? formatWeight(last.weightKg, unit) : '—'} />
-          <Stat label={`Change · ${days}d`} value={change != null ? `${change > 0 ? '+' : ''}${toDisplay(change, unit)} ${UNIT_LABELS[unit].weight}` : '—'} tone={changeColor} />
-          <Stat label="Weekly rate" value={weeklyRate != null ? `${weeklyRate > 0 ? '+' : ''}${toDisplay(weeklyRate, unit)} ${UNIT_LABELS[unit].weight}` : '—'} tone={changeColor} />
-        </View>
-      </Card>
-
-      <Card style={{ marginBottom: space[3] }}>
-        <View style={styles.rowBetween}>
+  const right = (
+    <>
+      <Card style={{ marginBottom: space[4] }}>
+        <View style={styles.between}>
           <FsText variant="cardTitle">Body fat</FsText>
-          {bfMethod ? (
-            <FsText variant="caption" style={{ fontSize: 11, fontWeight: '700', color: bfMethod === 'Measured' ? colors.primary : colors.muted }}>
-              {bfMethod.toUpperCase()}
-            </FsText>
-          ) : null}
+          {bfMethod && <FsText variant="caption">{bfMethod}</FsText>}
         </View>
         {bfSeries.length === 0 ? (
-          <FsText variant="caption">
-            Log a body-fat % with a weigh-in (e.g. from a DEXA scan), or your neck and waist
-            measurements, to track body fat over this window.
+          <FsText variant="body" style={{ color: colors.muted, marginTop: 4 }}>
+            Add a body fat % to a weigh-in, or log your neck and waist, and the trend shows up here.
           </FsText>
         ) : (
           <>
-            <View style={styles.statGrid}>
-              <Stat label="Start" value={bfFirst != null ? `${bfFirst.toFixed(1)}%` : '—'} />
-              <Stat label="Current" value={bfLast != null ? `${bfLast.toFixed(1)}%` : '—'} />
-              <Stat label={`Change · ${days}d`} value={bfChange != null ? `${bfChange > 0 ? '+' : ''}${bfChange.toFixed(1)}%` : '—'} tone={bfColor} />
-              <Stat label="Readings" value={`${bfSeries.length}`} />
-            </View>
-            <Sparkline values={bfSeries.map((p) => p.bf)} color={bfColor === colors.muted ? colors.primary : bfColor} />
-            {bfMethod === 'Estimated' ? (
-              <FsText variant="caption" style={{ marginTop: space[3], color: colors.muted, lineHeight: 17 }}>
-                Estimated from your weight against your last measured reading, holding lean mass constant.
-                Log a fresh body-fat % to re-anchor it.
+            <Text style={type.display}>{bfLast!.toFixed(1)}%{bfChange != null && Math.abs(bfChange) >= 0.05 && <Text style={[type.body, { color: colors.primary }]}>{`  ${num(bfChange)}`}</Text>}</Text>
+            {bfSeries.length > 1 && <View style={{ marginTop: space[2] }}><AreaChart points={bfSeries.map((p) => ({ x: day(p.date), y: p.bf }))} height={64} fill={false} strokeWidth={2.5} /></View>}
+            {bfMethod === 'Estimated' && (
+              <FsText variant="caption" style={{ marginTop: space[3] }}>
+                Worked out from your weight and your last measured reading, assuming your lean mass held. Log a new reading to reset it.
               </FsText>
-            ) : null}
+            )}
           </>
         )}
       </Card>
 
-      <SectionHeader title="Measurement change" />
-      {siteDeltas.length === 0 ? (
-        <Card><FsText variant="caption">Log measurements on two dates in this window to see changes.</FsText></Card>
-      ) : (
-        <Card style={{ padding: 0 }}>
-          {siteDeltas.map((r, i) => (
-            <View key={r!.label} style={[styles.row, i > 0 && styles.divider]}>
-              <FsText variant="body" style={{ flex: 1 }}>{r!.label}</FsText>
-              <FsText variant="bodyMedium" style={{ color: Math.abs(r!.delta) < 0.05 ? colors.muted : r!.delta < 0 ? colors.success : colors.danger }}>
-                {r!.delta > 0 ? '+' : ''}{r!.delta.toFixed(1)} {lengthLabel}
-              </FsText>
+      <FsText variant="h2" style={{ marginBottom: space[2] }}>Measurements</FsText>
+      {siteDeltas.length === 0
+        ? <FsText variant="body" style={{ color: colors.muted }}>Measure on two dates in this range to see what changed.</FsText>
+        : siteDeltas.map((r, i) => (
+          <View key={r!.label} style={[styles.row, i > 0 && styles.line]}>
+            <FsText variant="body" style={{ width: 92 }}>{r!.label}</FsText>
+            {/* Grows left for smaller, right for bigger. */}
+            <View style={{ flex: 1, flexDirection: 'row' }}>
+              <View style={{ flex: 1, alignItems: 'flex-end' }}>{r!.delta < 0 && <View style={[styles.bar, { width: `${(-r!.delta / biggest) * 100}%`, backgroundColor: colors.primary }]} />}</View>
+              <View style={styles.mid} />
+              <View style={{ flex: 1 }}>{r!.delta > 0 && <View style={[styles.bar, { width: `${(r!.delta / biggest) * 100}%`, backgroundColor: colors.block2 }]} />}</View>
             </View>
-          ))}
-        </Card>
-      )}
+            <FsText variant="body" style={{ width: 66, textAlign: 'right' }}>{Math.abs(r!.delta) < 0.05 ? '0' : num(r!.delta)} {lengthLabel}</FsText>
+          </View>
+        ))}
+    </>
+  );
+
+  return (
+    <>
+      <DateRangeBar range={range} />
+      <Columns left={left} right={right} />
     </>
   );
 }
 
-function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
-  return (
-    <View style={styles.statCell}>
-      <FsText variant="caption">{label}</FsText>
-      <FsText variant="cardTitle" style={tone ? { color: tone } : undefined}>{value}</FsText>
-    </View>
-  );
-}
-
-/** Minimal bar sparkline — normalizes values into the track with a floor so a flat
- *  series still reads as a line of stubs rather than nothing. */
-function Sparkline({ values, color }: { values: number[]; color: string }) {
-  if (values.length < 2) return null;
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const span = max - min || 1;
-  return (
-    <View style={styles.spark}>
-      {values.map((v, i) => (
-        <View key={i} style={[styles.sparkBar, { height: `${(0.15 + 0.85 * ((v - min) / span)) * 100}%`, backgroundColor: color }]} />
-      ))}
-    </View>
-  );
-}
-
 const styles = themedStyles(() => StyleSheet.create({
-  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space[2] },
-  statGrid: { flexDirection: 'row', flexWrap: 'wrap' },
-  statCell: { width: '50%', marginBottom: space[3], gap: 2 },
-  spark: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 44, marginTop: space[1] },
-  sparkBar: { flex: 1, minHeight: 2, borderRadius: 2 },
-  row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[4], paddingVertical: space[3] },
-  divider: { borderTopWidth: 1, borderTopColor: colors.border },
+  between: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 46 },
+  line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  bar: { height: 10, borderRadius: 5, minWidth: 4 },
+  mid: { width: 2, height: 18, backgroundColor: colors.border, marginHorizontal: 3, marginVertical: -4 },
 }));

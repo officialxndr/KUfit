@@ -1,18 +1,11 @@
 import { useCallback, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import {
-  Flame, Dumbbell, Utensils, Trophy, Activity, ChevronRight, CalendarCheck, Scale,
-} from 'lucide-react-native';
 
-import { Card, FsText, Badge, SectionHeader } from '@/components/ui';
-import { MacroBars } from '@/components/MacroBar';
-import { LineChart } from '@/components/LineChart';
+import { Card, FsText, Row } from '@/components/ui';
+import { Bars, Columns, HeatGrid, Hero, MacroRow, StatTile, TileGrid, type Bar } from '@/components/mono';
 import { MuscleMap } from '@/components/MuscleMap';
 import { DateRangeBar } from '@/components/DateRangeBar';
-import { AnimatedNumber } from '@/components/anim/AnimatedNumber';
-import { GrowBar } from '@/components/anim/GrowBar';
-import { PressableScale } from '@/components/anim/PressableScale';
 import { foodRepo } from '@/lib/repositories/FoodRepo';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
@@ -23,24 +16,17 @@ import { formatWeight, formatVolume } from '@/lib/units';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useNavStore } from '@/stores/navStore';
 import { usePullRefresh } from '@/stores/refreshStore';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { space, themedStyles } from '@/theme/tokens';
 import type { GoalPhase } from '@/types';
 import { isoLocalDay, addDays } from '@/lib/date';
 
 const DAY_MS = 86_400_000;
-const MAX_TREND_POINTS = 180;
 const isoDate = isoLocalDay;
 const parse = (iso: string) => new Date(`${iso}T00:00:00`);
 
-/** Grey → green cell tint for a 0–3 daily activity score (weight + food + workout logged). */
-function activityStyle(score: number) {
-  if (score <= 0) return { backgroundColor: colors.surfaceHigh };
-  return { backgroundColor: colors.success, opacity: score === 1 ? 0.35 : score === 2 ? 0.62 : 1 };
-}
-
 interface ReportData {
   loggedDays: number; totalDays: number;
-  avgCalories: number; avgProtein: number; avgCarbs: number; avgFat: number; calorieTrend: number[];
+  avgCalories: number; avgProtein: number; avgCarbs: number; avgFat: number; calorieBars: Bar[];
   foodStreak: number; workoutStreak: number;
   workouts: number; totalVolume: number; burned: number; prCount: number;
   recentPRs: { name: string; detail: string; date: string }[];
@@ -49,7 +35,7 @@ interface ReportData {
   goalEta: string | null; goalTargetDate: string | null; pace: { title: string; message: string } | null;
   bf: number | null; leanKg: number | null; fatKg: number | null; bmi: number | null; ffmi: number | null;
   phase: GoalPhase | null; goalProgress: number | null; startKg: number | null; goalKg: number | null;
-  activityScores: { date: string; score: number }[];
+  scores: Map<string, number>; sets: number;
 }
 
 /** Consecutive days ending at `endMs` (the end day may be empty) present in `dayset`. */
@@ -68,7 +54,7 @@ export function DashboardReports() {
   const profile = useSettingsStore((s) => s.profile);
   const unit = profile.unitSystem;
   const setSection = useNavStore((s) => s.setSection);
-  const range = useDateRange('month');
+  const range = useDateRange('week');
   const { fromIso, endIso, days, isCurrent, todayIso } = range;
   const [data, setData] = useState<ReportData | null>(null);
 
@@ -81,21 +67,20 @@ export function DashboardReports() {
     const n = foodRepo.getRangeNutrition(fromIso, endIso);
     const daily = foodRepo.getDailyCalories(fromIso, endIso);
     const byDate = new Map(daily.map((r) => [r.date, r.calories]));
-    // Bucket the calorie trend so the chart stays bounded for long custom ranges.
-    // Only logged days count — an unlogged day isn't a 0-calorie day, so skipping it
-    // keeps the line off a phantom zero and consistent with the logged-days-only average.
-    const buckets = Math.min(days, MAX_TREND_POINTS);
-    const tSum = new Array(buckets).fill(0);
-    const tCnt = new Array(buckets).fill(0);
-    for (let i = 0; i < days; i++) {
-      const cal = byDate.get(addDays(fromIso, i));
-      if (cal == null) continue;
-      const b = Math.min(buckets - 1, Math.floor((i / days) * buckets));
-      tSum[b] += cal; tCnt[b] += 1;
-    }
-    const calorieTrend = tSum
-      .map((s, i) => (tCnt[i] ? s / tCnt[i] : null))
-      .filter((v): v is number => v != null);
+    // One bar a day for a week, otherwise the average of the logged days in each slice.
+    const goalKcal = resolveBaseTargets(profile).calorieTarget ?? 0;
+    const nB = days <= 7 ? days : days <= 31 ? Math.ceil(days / 3) : 12;
+    const calorieBars: Bar[] = Array.from({ length: nB }, (_, b) => {
+      const a = Math.floor((b * days) / nB), z = Math.floor(((b + 1) * days) / nB);
+      const got: number[] = [];
+      for (let i = a; i < z; i++) { const c = byDate.get(addDays(fromIso, i)); if (c) got.push(c); }
+      const value = got.length ? got.reduce((x, y) => x + y, 0) / got.length : 0;
+      const d = parse(addDays(fromIso, a));
+      return {
+        label: days <= 7 ? d.toLocaleDateString(undefined, { weekday: 'narrow' }) : days <= 31 ? (b % 2 ? '' : String(d.getDate())) : b % 2 ? '' : d.toLocaleDateString(undefined, { month: 'short' }),
+        value, highlight: goalKcal > 0 && value > goalKcal * 1.02,
+      };
+    });
 
     // ── Training (within the window) ──
     const sessions = workoutRepo.getSessions(500);
@@ -145,10 +130,8 @@ export function DashboardReports() {
 
     // ── Streaks + consistency (ending at the window end) ──
     const foodDaysWindow = new Set(daily.filter((r) => r.calories > 0).map((r) => r.date));
-    const longFrom = isoDate(new Date(endMs - 90 * DAY_MS));
-    const foodDaysLong = new Set(foodRepo.getDailyCalories(longFrom, endIso).filter((r) => r.calories > 0).map((r) => r.date));
     const workoutDays = new Set(sessions.map((s) => isoDate(new Date(s.startedAt))));
-    const foodStreak = streakFrom(foodDaysLong, endMs);
+    const foodStreak = foodRepo.getLoggingStreak(endIso);
     const workoutStreak = streakFrom(workoutDays, endMs);
     const windowWorkoutDays = new Set(inWindow.map((s) => isoDate(new Date(s.startedAt))));
     const daysActive = new Set([...foodDaysWindow, ...windowWorkoutDays]).size;
@@ -162,12 +145,11 @@ export function DashboardReports() {
     const windowAvg = windowEntries.length ? windowEntries.reduce((a, e) => a + e.weightKg, 0) / windowEntries.length : null;
 
     // ── Per-day activity for the consistency grid: food + weigh-in + workout that day (0–3) ──
-    const weightDaysWindow = new Set(windowEntries.map((e) => e.date));
-    const activityScores: { date: string; score: number }[] = [];
-    for (let i = 0; i < days; i++) {
-      const d = addDays(fromIso, i);
-      activityScores.push({ date: d, score: (foodDaysWindow.has(d) ? 1 : 0) + (weightDaysWindow.has(d) ? 1 : 0) + (windowWorkoutDays.has(d) ? 1 : 0) });
-    }
+    const gridFrom = addDays(endIso, -83);
+    const weighed = new Set(entriesUpTo.map((e) => e.date));
+    const ate = new Set(foodRepo.getDailyCalories(gridFrom, endIso).filter((r) => r.calories > 0).map((r) => r.date));
+    const scores = new Map<string, number>();
+    for (let i = 0; i < 84; i++) { const d = addDays(gridFrom, i); scores.set(d, +ate.has(d) + +weighed.has(d) + +workoutDays.has(d)); }
 
     let goalEta: string | null = null;
     let goalTargetDate: string | null = null;
@@ -208,9 +190,10 @@ export function DashboardReports() {
 
     setData({
       loggedDays: n.days, totalDays: days, avgCalories: n.avgCalories, avgProtein: n.avgProtein,
-      avgCarbs: n.avgCarbs, avgFat: n.avgFat, calorieTrend, foodStreak, workoutStreak, workouts,
+      avgCarbs: n.avgCarbs, avgFat: n.avgFat, calorieBars, foodStreak, workoutStreak, workouts,
       totalVolume, burned, prCount, recentPRs, muscleCounts, weeklyVolume, daysActive,
-      currentKg, windowAvg, windowChange, goalEta, goalTargetDate, pace, bf, leanKg, fatKg, bmi, ffmi, activityScores,
+      currentKg, windowAvg, windowChange, goalEta, goalTargetDate, pace, bf, leanKg, fatKg, bmi, ffmi, scores,
+      sets: inWindow.reduce((a, x) => a + x.exercises.reduce((b, e) => b + e.sets.length, 0), 0),
       phase, goalProgress, startKg, goalKg,
     });
   }, [fromIso, endIso, days, todayIso, profile.goalWeightKg, profile.goalDate, profile.heightCm, profile.sex, profile.navyBodyFatEnabled, profile.showCoachingNudges, unit]);
@@ -221,220 +204,94 @@ export function DashboardReports() {
   const targets = resolveBaseTargets(profile); // window target = base (per-day burn isn't a window constant)
   const goalStat = goalDateStat(data, profile.goalDateMode);
 
+  if (!data) return <DateRangeBar range={range} />;
+  const goal = targets.calorieTarget ?? 0;
+  const diff = Math.round(data.avgCalories - goal);
+  const signed = (kg: number) => `${kg < 0 ? '−' : kg > 0 ? '+' : ''}${formatWeight(Math.abs(kg), unit)}`;
+  const setsTotal = data.sets;
+
+  const left = (
+    <>
+      <Hero
+        value={data.avgCalories}
+        format={(n) => Math.round(n).toLocaleString()}
+        caption="kcal a day"
+        captionMuted="on average"
+        side={goal > 0 && data.loggedDays > 0 ? [{ label: diff <= 0 ? 'Under goal' : 'Over goal', value: Math.abs(diff).toLocaleString(), accent: true }] : undefined}
+      />
+      <Bars bars={data.calorieBars} height={104} line={goal} onPress={() => setSection('food', 'trends')} />
+      <FsText variant="caption" style={{ marginTop: 8, marginBottom: space[4] }}>
+        {data.loggedDays} of {data.totalDays} days logged.{goal > 0 ? ` Highlighted bars went over ${goal.toLocaleString()}.` : ''}
+      </FsText>
+      <MacroRow items={[
+        { label: 'Protein', value: data.avgProtein, target: targets.proteinTarget },
+        { label: 'Carbs', value: data.avgCarbs, target: targets.carbsTarget },
+        { label: 'Fat', value: data.avgFat, target: targets.fatTarget },
+      ]} />
+      <TileGrid>
+        <StatTile label="Workouts" value={String(data.workouts)} sub={`${setsTotal} sets`} onPress={() => setSection('workout', 'stats')} />
+        <StatTile label="Weight" value={data.windowChange != null ? signed(data.windowChange) : '–'} sub="this period" accent={data.windowChange != null} onPress={() => setSection('health', 'weight')} />
+        <StatTile label="Records" value={String(data.prCount)} sub={data.prCount === 1 ? 'new best' : 'new bests'} />
+      </TileGrid>
+      <Card style={styles.card}>
+        <View style={styles.between}>
+          <FsText variant="cardTitle">Days logged</FsText>
+          <FsText variant="caption">12 weeks</FsText>
+        </View>
+        <HeatGrid end={endIso} score={(d) => data.scores.get(d) ?? 0} />
+        <FsText variant="caption" style={{ marginTop: space[3] }}>Food, a weigh-in and a workout each make a day brighter.</FsText>
+      </Card>
+      <TileGrid>
+        <StatTile label="Food streak" value={`${data.foodStreak}`} sub={data.foodStreak === 1 ? 'day' : 'days'} />
+        <StatTile label="Gym streak" value={`${data.workoutStreak}`} sub={data.workoutStreak === 1 ? 'day' : 'days'} />
+        {data.burned > 0 && <StatTile label="Burned" value={Math.round(data.burned).toLocaleString()} sub="kcal" />}
+      </TileGrid>
+    </>
+  );
+
+  const right = (
+    <>
+      <FsText variant="h2" style={styles.head}>Training</FsText>
+      <Card style={styles.card}>
+        <View style={styles.between}>
+          <FsText variant="cardTitle">{formatVolume(data.totalVolume, unit)}</FsText>
+          <FsText variant="caption">volume, last 8 weeks below</FsText>
+        </View>
+        <Bars bars={data.weeklyVolume.map((v, i) => ({ label: '', value: v, highlight: i === 7 }))} height={72} showLabels={false} />
+        {profile.weeklySessionTarget != null && (
+          <FsText variant="caption" style={{ marginTop: space[3] }}>
+            Your target is {profile.weeklySessionTarget} {profile.weeklySessionTarget === 1 ? 'session' : 'sessions'} a week.
+          </FsText>
+        )}
+        {Object.keys(data.muscleCounts).length > 0 && (
+          <View style={{ marginTop: space[4] }}><MuscleMap counts={data.muscleCounts} target={Math.round((12 * days) / 7)} /></View>
+        )}
+      </Card>
+      {data.recentPRs.map((p, i) => <Row key={i} first={i === 0} title={p.name} sub={p.date} value={p.detail} />)}
+
+      <FsText variant="h2" style={styles.head}>Body</FsText>
+      <Row first title={isCurrent ? 'Weight now' : `Weight on ${range.fmt(endIso)}`} value={data.currentKg != null ? formatWeight(data.currentKg, unit) : '–'} onPress={() => setSection('health', 'weight')} chevron />
+      {data.windowAvg != null && <Row title="Average this period" value={formatWeight(data.windowAvg, unit)} />}
+      {isCurrent && goalStat.value !== '—' && <Row title={goalStat.label} value={goalStat.value} />}
+      {data.bf != null && <Row title="Body fat" value={`${data.bf.toFixed(1)}%`} />}
+      {data.leanKg != null && <Row title="Lean mass" value={formatWeight(data.leanKg, unit)} />}
+      {data.fatKg != null && <Row title="Fat mass" value={formatWeight(data.fatKg, unit)} />}
+      {data.bmi != null && <Row title="BMI" value={data.bmi.toFixed(1)} />}
+      {data.ffmi != null && <Row title="FFMI" sub="Lean mass for your height" value={data.ffmi.toFixed(1)} />}
+      {data.pace && <FsText variant="caption" style={{ marginTop: space[3] }}>{data.pace.title}. {data.pace.message}</FsText>}
+    </>
+  );
+
   return (
     <>
       <DateRangeBar range={range} />
-
-      {!data ? null : (
-        <>
-          {/* At a glance */}
-          <View style={styles.grid}>
-            <Stat icon={CalendarCheck} label="Days logged" value={data.loggedDays} suffix={` / ${data.totalDays}`} />
-            <Stat icon={Utensils} label="Avg calories" value={Math.round(data.avgCalories)} suffix=" kcal" />
-            <Stat icon={Dumbbell} label="Workouts" value={data.workouts} />
-            <Stat icon={Activity} label="Volume" value={data.totalVolume} format={(v) => formatVolume(v, unit)} />
-            <Stat icon={Flame} label="Log streak" value={data.foodStreak} suffix={data.foodStreak === 1 ? ' day' : ' days'} />
-            <Stat icon={Trophy} label="Workout streak" value={data.workoutStreak} suffix={data.workoutStreak === 1 ? ' day' : ' days'} />
-            {data.burned > 0 && <Stat icon={Flame} label="Burned" value={Math.round(data.burned)} suffix=" kcal" />}
-            <Stat icon={Trophy} label="New PRs" value={data.prCount} />
-          </View>
-
-          {/* Nutrition */}
-          <Card style={styles.card}>
-            <SectionHeader title="Nutrition" />
-            <FsText variant="caption" style={{ marginBottom: space[3] }}>
-              Averaged over {data.loggedDays} logged day{data.loggedDays === 1 ? '' : 's'}
-              {targets.calorieTarget ? ` · target ${targets.calorieTarget} kcal` : ''}.
-            </FsText>
-            <View style={styles.rowBetween}>
-              <FsText variant="caption">Avg daily calories</FsText>
-              <AnimatedNumber value={Math.round(data.avgCalories)} variant="stat" />
-            </View>
-            <View style={{ marginTop: space[3] }}>
-              <MacroBars
-                protein={data.avgProtein} carbs={data.avgCarbs} fat={data.avgFat}
-                proteinTarget={targets.proteinTarget} carbsTarget={targets.carbsTarget} fatTarget={targets.fatTarget}
-              />
-            </View>
-            {data.calorieTrend.some((c) => c > 0) && (
-              <View style={{ marginTop: space[4] }}>
-                <FsText variant="caption" style={{ marginBottom: space[2] }}>Calorie intake</FsText>
-                <LineChart series={[{ points: data.calorieTrend, color: colors.primary }]} height={120} />
-              </View>
-            )}
-          </Card>
-
-          {/* Weight & body composition */}
-          <Card style={styles.card}>
-            <SectionHeader title="Weight &amp; body" />
-            <View style={styles.rowBetween}>
-              <View>
-                <FsText variant="caption">{isCurrent ? 'Current' : 'As of ' + range.fmt(endIso)}</FsText>
-                {data.currentKg != null
-                  ? <AnimatedNumber value={data.currentKg} format={(v) => formatWeight(v, unit)} variant="stat" />
-                  : <FsText variant="stat">—</FsText>}
-                {data.windowChange != null && (
-                  <FsText variant="caption" style={{ color: data.windowChange < 0 ? colors.success : data.windowChange > 0 ? colors.danger : colors.muted, marginTop: 2 }}>
-                    {data.windowChange > 0 ? '+' : ''}{formatWeight(data.windowChange, unit)} this period
-                  </FsText>
-                )}
-              </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                {isCurrent ? (
-                  <>
-                    <FsText variant="caption">{goalStat.label}</FsText>
-                    <FsText variant="bodyMedium" style={{ marginTop: 2 }}>{goalStat.value}</FsText>
-                  </>
-                ) : (
-                  <FsText variant="caption">Period avg</FsText>
-                )}
-                {data.windowAvg != null && <FsText variant="caption" style={{ marginTop: 2 }}>avg {formatWeight(data.windowAvg, unit)}</FsText>}
-              </View>
-            </View>
-            {data.pace && (
-              <FsText variant="caption" style={{ marginTop: space[3], color: colors.warning }}>{data.pace.title} — {data.pace.message}</FsText>
-            )}
-            {data.bf != null && (
-              <View style={styles.bodyGrid}>
-                <Mini label="Body fat" value={`${data.bf.toFixed(1)}%`} />
-                {data.leanKg != null && <Mini label="Lean" value={formatWeight(data.leanKg, unit)} />}
-                {data.fatKg != null && <Mini label="Fat" value={formatWeight(data.fatKg, unit)} />}
-                {data.bmi != null && <Mini label="BMI" value={data.bmi.toFixed(1)} />}
-                {data.ffmi != null && <Mini label="FFMI" value={data.ffmi.toFixed(1)} />}
-              </View>
-            )}
-          </Card>
-
-          {/* Training */}
-          <Card style={styles.card}>
-            <SectionHeader title="Training" />
-            {profile.weeklySessionTarget != null && (
-              <FsText variant="caption" style={{ marginBottom: space[2] }}>
-                Weekly target: {profile.weeklySessionTarget} session{profile.weeklySessionTarget === 1 ? '' : 's'}.
-              </FsText>
-            )}
-            <FsText variant="caption" style={{ marginBottom: space[3] }}>Volume · 8 weeks to {range.fmt(endIso)}</FsText>
-            <VolumeBars values={data.weeklyVolume} />
-            {Object.keys(data.muscleCounts).length > 0 && (
-              <View style={{ marginTop: space[4] }}>
-                <FsText variant="caption" style={{ marginBottom: space[2] }}>Muscle balance · {range.rangeLabel}</FsText>
-                <MuscleMap counts={data.muscleCounts} target={Math.round(12 * days / 7)} />
-              </View>
-            )}
-            {data.recentPRs.length > 0 && (
-              <View style={{ marginTop: space[3] }}>
-                <FsText variant="caption" style={{ marginBottom: space[2] }}>Recent PRs</FsText>
-                {data.recentPRs.map((p, i) => (
-                  <View key={i} style={[styles.prRow, i > 0 && styles.divider]}>
-                    <FsText variant="bodyMedium" numberOfLines={1} style={{ flex: 1 }}>{p.name}</FsText>
-                    <FsText variant="caption" style={{ marginRight: space[2] }}>{p.detail}</FsText>
-                    <Badge label="PR" tone="warning" />
-                  </View>
-                ))}
-              </View>
-            )}
-          </Card>
-
-          {/* Consistency grid — each day greys→greens as you log weight + food + a workout */}
-          <Card style={styles.card}>
-            <SectionHeader title="Consistency" />
-            <FsText variant="caption" style={{ marginBottom: space[3] }}>
-              Each box is a day — greener means more logged that day (weight, food, workout).
-            </FsText>
-            <View style={styles.activityGrid}>
-              {data.activityScores.map((d) => (
-                <View key={d.date} style={[styles.activityCell, activityStyle(d.score)]} />
-              ))}
-            </View>
-            <View style={styles.activityLegend}>
-              <FsText variant="caption" style={{ fontSize: 10 }}>Less</FsText>
-              {[0, 1, 2, 3].map((s) => (
-                <View key={s} style={[styles.activityLegendCell, activityStyle(s)]} />
-              ))}
-              <FsText variant="caption" style={{ fontSize: 10 }}>More</FsText>
-            </View>
-          </Card>
-
-          {/* Drill-downs */}
-          <Card style={styles.detailCard}>
-            <DetailLink icon={Flame} label="Food stats" onPress={() => setSection('food', 'trends')} />
-            <DetailLink icon={Dumbbell} label="Workout stats" onPress={() => setSection('workout', 'stats')} />
-            <DetailLink icon={Scale} label="Weight &amp; body" onPress={() => setSection('health', 'weight')} />
-          </Card>
-        </>
-      )}
+      <Columns left={left} right={right} />
     </>
-  );
-}
-
-function Stat({ icon: Icon, label, value, suffix, format }: {
-  icon: typeof Flame; label: string; value: number; suffix?: string; format?: (v: number) => string;
-}) {
-  return (
-    <Card style={styles.statCard}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <Icon color={colors.primary} size={14} />
-        <FsText variant="overline">{label}</FsText>
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 6 }}>
-        <AnimatedNumber value={value} variant="stat" format={format} animateOnMount />
-        {suffix ? <FsText variant="caption">{suffix}</FsText> : null}
-      </View>
-    </Card>
-  );
-}
-
-function Mini({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.mini}>
-      <FsText variant="overline">{label}</FsText>
-      <FsText variant="bodyMedium" style={{ marginTop: 2 }}>{value}</FsText>
-    </View>
-  );
-}
-
-function VolumeBars({ values }: { values: number[] }) {
-  const maxV = Math.max(...values, 1);
-  return (
-    <View style={styles.bars}>
-      {values.map((v, i) => (
-        <View key={i} style={styles.barCol}>
-          <GrowBar
-            index={i}
-            height={Math.max((v / maxV) * 56, v > 0 ? 4 : 2)}
-            style={{ width: '100%', maxWidth: 20, borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundColor: colors.primary, opacity: v === 0 ? 0.25 : i === values.length - 1 ? 1 : 0.55 }}
-          />
-        </View>
-      ))}
-    </View>
-  );
-}
-
-function DetailLink({ icon: Icon, label, onPress }: { icon: typeof Flame; label: string; onPress: () => void }) {
-  return (
-    <PressableScale onPress={onPress} style={styles.detailRow}>
-      <Icon color={colors.primary} size={18} />
-      <FsText variant="bodyMedium" style={{ flex: 1 }}>{label}</FsText>
-      <ChevronRight color={colors.muted} size={18} />
-    </PressableScale>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
   card: { marginBottom: space[3] },
-  detailCard: { marginBottom: space[3], paddingVertical: space[2] },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginBottom: space[3] },
-  statCard: { width: '48%', flexGrow: 1 },
-  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  bodyGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[4] },
-  mini: { width: '31%', flexGrow: 1, backgroundColor: colors.surfaceHigh, borderRadius: radius.md, padding: space[3] },
-  bars: { flexDirection: 'row', alignItems: 'flex-end', height: 60, gap: space[1] },
-  barCol: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%' },
-  prRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: space[2] },
-  divider: { borderTopWidth: 1, borderTopColor: colors.border },
-  detailRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3] },
-  activityGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 3 },
-  activityCell: { width: 12, height: 12, borderRadius: 3 },
-  activityLegend: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: space[3], justifyContent: 'flex-end' },
-  activityLegendCell: { width: 11, height: 11, borderRadius: 3 },
+  between: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: space[3] },
+  head: { marginTop: space[4], marginBottom: space[2] },
 }));

@@ -18,7 +18,7 @@ export type PeriodKey = 'week' | 'month' | 'q' | 'year';
 export const PERIODS: { key: PeriodKey; label: string; days: number }[] = [
   { key: 'week', label: 'Week', days: 7 },
   { key: 'month', label: 'Month', days: 30 },
-  { key: 'q', label: '3 Mo', days: 90 },
+  { key: 'q', label: '3 months', days: 90 },
   { key: 'year', label: 'Year', days: 365 },
 ];
 
@@ -72,7 +72,7 @@ export function useDateRange(initial: PeriodKey = 'month'): DateRange {
 
   const sameYear = fromIso.slice(0, 4) === endIso.slice(0, 4);
   const fmt = (iso: string) => parse(iso).toLocaleDateString(undefined, sameYear ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: '2-digit' });
-  const rangeLabel = `${fmt(fromIso)} – ${fmt(endIso)}`;
+  const rangeLabel = `${fmt(fromIso)} to ${fromIso.slice(0, 7) === endIso.slice(0, 7) ? parse(endIso).getDate() : fmt(endIso)}`;
 
   return { periodKey, fromIso, endIso, days, isCurrent, todayIso, rangeLabel, fmt, selectPeriod, jumpToday, goBack, goFwd, jumpEnd, setCustom };
 }
