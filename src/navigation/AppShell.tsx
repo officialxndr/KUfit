@@ -7,8 +7,7 @@ import { useNavStore } from '@/stores/navStore';
 import { useRefreshStore } from '@/stores/refreshStore';
 import { useThemeStore } from '@/stores/themeStore';
 import { useSessionStore } from '@/stores/sessionStore';
-import { useRoutineStore, getNextTemplateId } from '@/stores/routineStore';
-import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
+import { useRoutineStore } from '@/stores/routineStore';
 import {
   FAB_ACTIONS,
   tabsFor,
@@ -16,6 +15,7 @@ import {
 } from './config';
 import { AppHeader } from './AppHeader';
 import { BottomNav } from './BottomNav';
+import { nextRoutineWorkout } from './quickActionNotes';
 import { QuickActionsSheet } from './QuickActionsSheet';
 import { ScreenTransition } from '@/components/anim/ScreenTransition';
 import { FeatureTour } from '@/components/FeatureTour';
@@ -149,13 +149,10 @@ export function AppShell() {
         setSection('workout', 'library');
         break;
       case 'start-routine': {
-        const { routines, defaultRoutineId, markDone } = useRoutineStore.getState();
-        const routine = routines.find((r) => r.id === defaultRoutineId) ?? routines[0];
-        const nextId = routine ? getNextTemplateId(routine) : null;
-        const tmpl = nextId ? workoutRepo.getTemplates().find((t) => t.id === nextId) : null;
-        if (routine && nextId && tmpl) {
-          markDone(routine.id, nextId);
-          session.startFromTemplate(tmpl.id, tmpl.name);
+        const next = nextRoutineWorkout();
+        if (next) {
+          useRoutineStore.getState().markDone(next.routine.id, next.template.id);
+          session.startFromTemplate(next.template.id, next.template.name);
           router.push('/session');
         } else {
           // No routine (or its templates) yet — send them to the Library to set one up.

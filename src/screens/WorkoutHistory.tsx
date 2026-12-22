@@ -153,9 +153,7 @@ export function WorkoutHistory() {
           onSelectDay={(d) => { setSelectedDate(d); setViewMonth(firstOfMonth(parseLocalDay(d))); setCalOpen(false); }}
           onMonthChange={changeMonth}
         />
-        <FsText variant="caption" style={{ textAlign: 'center', marginTop: space[3] }}>
-          Tap a highlighted day to filter, or use the arrows to change month.
-        </FsText>
+        <FsText variant="caption" style={{ marginTop: space[2] }}>Blue days have a workout. Tap one to see it.</FsText>
       </BottomSheet>
 
       <WorkoutSummarySheet session={detail} unit={unit} onClose={() => setDetail(null)} onEdited={refresh} />

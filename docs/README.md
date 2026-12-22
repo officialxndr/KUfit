@@ -31,9 +31,9 @@ backup + giving a local LLM access to the data over MCP.
   tap-to-edit servings; a bundled **base-ingredient database** (~95 common whole foods with full
   OFF-style detail, offline); **recipes** (builder + log serving); a date-range **Stats** tab
   (calorie/macro/nutrient trends over Week/Month/3 Mo/Year or any custom range); nutrition **goals**.
-- **Exercises**: open-source ExerciseDB catalog (~1,500 with GIFs) bundled + imported on first launch;
+- **Exercises**: open-source ExerciseDB catalog (~1,270) bundled + imported on first launch;
   grouped/searchable library; **create + delete your own exercises** (a "My exercises" group); detail with
-  animated GIF demos cached for offline, and per-exercise **logging defaults** (per-arm, load counting).
+  a 3D demo that works offline, and per-exercise **logging defaults** (per-arm, load counting).
 - **Workouts**: routines (create/edit/default + auto-rotation), templates (reorderable builder with
   **drag-to-superset** via a chain handle), redesigned **active set logger** (ghost values, a **"Use
   previous"** key, **per-set** rest timers with a countdown bar, set-complete animation + auto-scroll,
@@ -124,10 +124,9 @@ npx expo export --platform ios --output-dir /tmp/x # full Metro bundle (catches 
 
 ## Seeding the exercise catalog
 The bundled catalog (`assets/exercises/catalog.json`, ~1,500 exercises) was generated from the
-free, no-key open-source ExerciseDB (https://oss.exercisedb.dev). To refresh it or bundle GIFs offline:
+free, no-key open-source ExerciseDB (https://oss.exercisedb.dev). To refresh it:
 ```bash
-node scripts/seed-exercises.mjs              # refresh catalog.json (GIFs stay as CDN URLs, cached on first view)
-node scripts/seed-exercises.mjs --download   # also download every GIF + generate gifMap.ts (full offline, bigger app)
+node scripts/seed-exercises.mjs              # refresh catalog.json
 ```
 > Note: the `/exercises` list endpoint pages via **`after=<nextCursor>`** — the only working pager
 > (`cursor`/`offset`/`page`/`limit` are silently ignored, which had capped an earlier fan-out version at
@@ -140,9 +139,6 @@ node scripts/seed-exercises.mjs --download   # also download every GIF + generat
 > Hand-curated exercises ExerciseDB doesn't have (machines + popular staples) live in a separate
 > `assets/exercises/extra.json` (stable `hale-*` ids) that the seed **concatenates** with `catalog.json` —
 > kept apart so re-running the generator never clobbers them. Add to that file and bump `SEED_VERSION`.
-GIF URLs are public CDN links (`static.exercisedb.dev`), so even without `--download` the app caches
-each GIF to the device the first time it's viewed, and Settings → "Download exercise demos" caches
-them all in bulk.
 
 ## App icon
 The icon (a white "H" with a heartbeat/ECG crossbar on an indigo gradient) is generated from SVG, so

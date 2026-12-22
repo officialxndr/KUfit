@@ -63,6 +63,8 @@ function mapFoodLog(row: any): FoodLog {
         brand: row.fi_brand ?? null,
         servingSize: row.fi_servingSize,
         servingUnit: row.fi_servingUnit ?? 'g',
+        servingText: row.fi_servingText ?? null,
+        lastUnit: row.fi_lastUnit ?? null,
         calories: row.fi_calories,
         protein: row.fi_protein,
         carbs: row.fi_carbs,
@@ -131,6 +133,8 @@ export class FoodRepo {
          fi.brand     AS fi_brand,
          fi.servingSize AS fi_servingSize,
          fi.servingUnit AS fi_servingUnit,
+         fi.servingText AS fi_servingText,
+         fi.lastUnit AS fi_lastUnit,
          fi.calories  AS fi_calories,
          fi.protein   AS fi_protein,
          fi.carbs     AS fi_carbs,
@@ -198,6 +202,14 @@ export class FoodRepo {
     db.runSync(
       `UPDATE food_items SET lastAmount = ?, lastUnit = ?, updatedAt = ? WHERE localId = ?`,
       [amount, unit, new Date().toISOString(), foodItemLocalId]
+    );
+  }
+
+  /** Add the serving in words (and household sizes) to a saved food, leaving its nutrition alone. */
+  setFoodItemServing(localId: string, servingText: string | null, details: FoodDetails | null): void {
+    db.runSync(
+      `UPDATE food_items SET servingText = ?, detailsJson = ?, updatedAt = ? WHERE localId = ?`,
+      [servingText, details ? JSON.stringify(details) : null, new Date().toISOString(), localId]
     );
   }
 
@@ -489,6 +501,7 @@ export class FoodRepo {
     source?: string;
     isCustom?: boolean;
     serverId?: string | null;
+    servingText?: string | null;
   }): string {
     // Dedup by barcode
     if (item.barcode) {
@@ -509,9 +522,9 @@ export class FoodRepo {
     const localId = Crypto.randomUUID();
     db.runSync(
       `INSERT OR IGNORE INTO food_items
-         (localId, serverId, name, brand, barcode, servingSize, servingUnit,
+         (localId, serverId, name, brand, barcode, servingSize, servingUnit, servingText,
           calories, protein, carbs, fat, fiber, sugar, sodium, saturatedFat, detailsJson, source, isCustom, syncStatus, updatedAt)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced', ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced', ?)`,
       [
         localId,
         item.serverId ?? null,
@@ -520,6 +533,7 @@ export class FoodRepo {
         item.barcode ?? null,
         item.servingSize,
         item.servingUnit ?? 'g',
+        item.servingText ?? null,
         item.calories,
         item.protein,
         item.carbs,
@@ -877,13 +891,13 @@ export class FoodRepo {
     return rows.map((row) => {
       const ingRows = db.getAllSync(
         `SELECT ri.*, fi.localId AS fi_localId, fi.name AS fi_name,
-                fi.servingSize AS fi_servingSize, fi.servingUnit AS fi_servingUnit,
+                fi.servingSize AS fi_servingSize, fi.servingUnit AS fi_servingUnit, fi.servingText AS fi_servingText,
                 fi.calories AS fi_calories, fi.protein AS fi_protein,
                 fi.carbs AS fi_carbs, fi.fat AS fi_fat,
                 fi.brand AS fi_brand, fi.barcode AS fi_barcode,
                 fi.source AS fi_source, fi.isCustom AS fi_isCustom,
                 fi.fiber AS fi_fiber, fi.sugar AS fi_sugar, fi.sodium AS fi_sodium,
-                fi.saturatedFat AS fi_saturatedFat,
+                fi.saturatedFat AS fi_saturatedFat, fi.detailsJson AS fi_detailsJson,
                 fi.updatedAt AS fi_updatedAt
          FROM recipe_ingredients ri
          JOIN food_items fi ON ri.foodItemLocalId = fi.localId
@@ -892,7 +906,7 @@ export class FoodRepo {
       ) as any[];
       const ingredients: RecipeIngredient[] = ingRows.map((ir) => ({
         id: ir.localId,
-        foodItem: mapFoodItem({ ...ir, localId: ir.fi_localId, name: ir.fi_name, servingSize: ir.fi_servingSize, servingUnit: ir.fi_servingUnit, calories: ir.fi_calories, protein: ir.fi_protein, carbs: ir.fi_carbs, fat: ir.fi_fat, brand: ir.fi_brand, barcode: ir.fi_barcode, source: ir.fi_source, isCustom: ir.fi_isCustom, fiber: ir.fi_fiber, sugar: ir.fi_sugar, sodium: ir.fi_sodium, saturatedFat: ir.fi_saturatedFat, updatedAt: ir.fi_updatedAt }),
+        foodItem: mapFoodItem({ ...ir, localId: ir.fi_localId, name: ir.fi_name, servingSize: ir.fi_servingSize, servingUnit: ir.fi_servingUnit, servingText: ir.fi_servingText, detailsJson: ir.fi_detailsJson, calories: ir.fi_calories, protein: ir.fi_protein, carbs: ir.fi_carbs, fat: ir.fi_fat, brand: ir.fi_brand, barcode: ir.fi_barcode, source: ir.fi_source, isCustom: ir.fi_isCustom, fiber: ir.fi_fiber, sugar: ir.fi_sugar, sodium: ir.fi_sodium, saturatedFat: ir.fi_saturatedFat, updatedAt: ir.fi_updatedAt }),
         quantity: ir.quantity,
       }));
       const recipe = mapRecipe(row, ingredients);

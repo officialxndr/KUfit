@@ -6,8 +6,8 @@ import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-
 import { colors, radius, space, themedStyles } from '@/theme/tokens';
 
 /** Lets a scrolling area inside a sheet share its touches with the sheet's own drag. */
-interface SheetDrag { pan: RefObject<GestureType | undefined>; offset: RefObject<number>; touched: RefObject<boolean> }
-const SheetDragContext = createContext<SheetDrag | null>(null);
+interface SheetDrag { pan: RefObject<GestureType | undefined>; scroll: RefObject<GestureType | undefined>; offset: RefObject<number>; touched: RefObject<boolean> }
+export const SheetDragContext = createContext<SheetDrag | null>(null);
 
 /**
  * Use this instead of `ScrollView` for anything that scrolls up and down inside a `BottomSheet`.
@@ -18,7 +18,7 @@ export function SheetScroll({ ref, onScroll, ...props }: ScrollViewProps & { ref
   const drag = useContext(SheetDragContext);
   const native = useMemo(() => {
     const g = Gesture.Native().runOnJS(true);
-    if (drag) g.simultaneousWithExternalGesture(drag.pan as RefObject<GestureType>).onBegin(() => { drag.touched.current = true; });
+    if (drag) g.withRef(drag.scroll as RefObject<GestureType | undefined>).simultaneousWithExternalGesture(drag.pan as RefObject<GestureType>).onBegin(() => { drag.touched.current = true; });
     return g;
   }, [drag]);
   return (
@@ -83,9 +83,10 @@ export function BottomSheet({
   }, []);
   const translateY = useRef(new Animated.Value(SCREEN_H)).current;
   const panRef = useRef<GestureType | undefined>(undefined);
+  const scrollRef = useRef<GestureType | undefined>(undefined);
   const offset = useRef(0);
   const touched = useRef(false);
-  const drag = useMemo<SheetDrag>(() => ({ pan: panRef, offset, touched }), []);
+  const drag = useMemo<SheetDrag>(() => ({ pan: panRef, scroll: scrollRef, offset, touched }), []);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 

@@ -30,8 +30,8 @@ Repositories (src/lib/repositories/*)  ← the ONLY code that touches SQLite
    ▼
 SQLite (src/lib/db.ts)  →  fitself.db
 ```
-External network (Open Food Facts, ExerciseDB CDN) is called directly from the device by
-`src/lib/foodSearch.ts` and `src/lib/exerciseMedia.ts` — never required for core use.
+External network (Open Food Facts) is called directly from the device by `src/lib/foodSearch.ts` —
+never required for core use.
 
 ## Data layer
 - **`src/lib/db.ts`** — `openDatabaseSync('fitself.db', { useNewConnection: true })`, `initDb()` creates
@@ -506,13 +506,14 @@ and is guarded by an acknowledge `Switch` **plus** a `SwipeToConfirm` drag bar s
   ~12 hand-written sections filtered live across title/body/keywords/tips.
 - `components/MuscleMap.tsx` — anatomical front/back body (`react-native-body-highlighter`) shaded by
   weekly sets vs target (Stats tab).
-- `components/MonthCalendar.tsx` — month grid with marked/selected days (Workout history).
+- `components/MonthCalendar.tsx` — month of day blocks, shared by every calendar popup (Food, History, stats
+  ranges, `DateField`). `marked` as a Set fills days evenly, as a Map (0 to 1) fills them by amount.
 - `components/mono/*` — the redesign's building blocks: `Hero` (giant number), `Blocks` (the day as meal
   blocks), `Meter`, `MacroRow`, `Ticks`, `Bars`, `StatTile`/`TileGrid`, `PlanCard`, `LoudPanel` (wins only),
   `Columns` (two columns when wide), `AreaChart`, `WeekStrip`, `SearchField`, `HeatGrid`.
 - `components/ui/form.tsx` — `FormPage`, `NumberTile`, `NumberRow`, `NameInput`, `TextField`, `SwitchRow`, `ChoiceRow`.
 - `components/trainer/Trainer3D.tsx` + `components/ExerciseDemo.tsx` — the 3D exercise demo (WebView page
-  built from `trainer/`), with the GIF as fallback and a 3D/Clip switch.
+  built from `trainer/`), with a pause button; a plain icon if WebGL is missing.
 - `components/BodyFigure.tsx` — the shaded anatomy body (paths in `lib/anatomy.ts`) with a tape ring at every
   measured spot, mirror view (your left on the left). `BodyFigure` is the whole body (Body → Measure, Ideal
   sizes, tape view); `BodyZoom` glides in to one spot and adds a dotted ring for an earlier size.
@@ -535,6 +536,10 @@ and is guarded by an acknowledge `Switch` **plus** a `SwipeToConfirm` drag bar s
   a sheet uses **`SheetScroll`** (same file): it scrolls as usual, and once at its top a pull moves the sheet.
 - **Card pages on iPhone**: `PageInsets` in `app/_layout.tsx` zeroes the top safe-area inset for pages in
   `CARDS` (and plain pages opened from one), because iOS already starts them below the clock.
+- `components/UnitDial.tsx` — the unit as a dial beside the number (roll or tap). Units come from
+  `lib/foodUnits.ts` `unitsFor(food)`: the food's own serving first, then its pieces (egg, slice, can, package),
+  then weight and volume. **Every food offers grams**; when only an estimate is possible the sheet says so.
+  `foodSearch.withServing` asks Open Food Facts once for the serving words a search result lacks.
 - `components/FoodQuantitySheet.tsx` — shared quantity editor (unit conversion + live nutrition +
   day-progress projection), used by `add-food` (logging), `FoodToday` (editing a logged item), and the
   **recipe editor** (`recipe/new` — adding/editing an ingredient opens the same sheet so amounts are
@@ -596,7 +601,8 @@ The main app area is **not** an expo-router tab bar — it's a single custom she
   profile buttons.
 - **`BottomNav`** — the four sections, always in the same place, around the center "+". At 600pt and wider it
   is a side rail. **Hidden on Settings**.
-- **`QuickActionsSheet`** — section-specific quick actions opened by the "+".
+- **`QuickActionsSheet`** — section-specific quick actions opened by the "+": the first action is the big light
+  block, the rest are tiles. The live line under each comes from `navigation/quickActionNotes.ts`.
 - **`config.ts`** — `SECTIONS`, per-section `SECTION_TABS`, `LAUNCHER`, `FAB_ACTIONS`.
 - **Exiting modal routes back to the shell** — routes pushed over `(tabs)` (`session`,
   `workout-summary`, `template/new`) set the target section on `navStore` then **`router.back()`** (pop
@@ -665,7 +671,7 @@ in `AppHeader` on the tab that fits the section.
   two stay in sync — add a stat once and it shows in both. The full screen adds the weekly-goal nudge;
   the sheet adds a per-exercise breakdown.
 - `onboarding` — first-run wizard (gestureless).
-- `exercise/[id]` — exercise detail with GIF.
+- `exercise/[id]` — exercise detail with the 3D demo.
 Routes and their presentation are declared in `src/app/_layout.tsx`.
 
 ## Motion & animation
@@ -867,12 +873,11 @@ Faithful port of `../../apps/api/src/routes/food.ts`, run client-side:
   inside the shared `FoodQuantitySheet`. Extended nutriments are **display-only** — day totals still
   sum only the core columns.
 
-## Ported feature 2 — Exercise media (`src/lib/exerciseMedia.ts`, `exerciseSeed.ts`)
+## Ported feature 2 — Exercise catalog (`exerciseSeed.ts`)
 - Catalog from open-source ExerciseDB is bundled (`assets/exercises/catalog.json`) and imported to
   SQLite on first launch (`seedExercisesIfEmpty`).
-- `resolveMediaSource(ex)` priority: **cached file → bundled GIF (`gifMap.ts`) → remote CDN URL**.
-- `cacheGif` downloads a GIF to `Paths.document/exercise-media/<id>.gif` (new expo-file-system
-  `File`/`Directory` API). Viewing an exercise caches it; Settings can bulk-cache all.
+- Demonstrations are the 3D figure only. The old animated clips (`exerciseMedia.ts`, `gifMap.ts`) were
+  removed; `gifUrl` stays in the catalog because curation uses it to pick between duplicates.
 
 ## Expo gotchas (SDK 56)
 - Read versioned docs before using a module: https://docs.expo.dev/versions/v56.0.0/.

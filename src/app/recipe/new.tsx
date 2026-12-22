@@ -11,7 +11,7 @@ import { FsText, Button, Row, SectionHeader } from '@/components/ui';
 import { FormPage, NameInput, NumberRow } from '@/components/ui/form';
 import { FoodQuantitySheet, type SheetFood } from '@/components/FoodQuantitySheet';
 import { foodRepo } from '@/lib/repositories/FoodRepo';
-import { searchFood, ensureFoodItem, type FoodCandidate } from '@/lib/foodSearch';
+import { searchFood, ensureFoodItem, fromLocal, withServing, type FoodCandidate } from '@/lib/foodSearch';
 import { todayLocal } from '@/lib/date';
 import { colors, PAGE_PADDING, space, themedStyles } from '@/theme/tokens';
 import type { FoodItem } from '@/types';
@@ -106,7 +106,14 @@ export default function NewRecipe() {
 
   // Open the quantity sheet over the search overlay; drop the keyboard so it doesn't fight the sheet.
   // The overlay stays up underneath, so after adding one you can keep searching for the next.
-  const openSheet = (c: FoodCandidate) => { Keyboard.dismiss(); setSheet(c); };
+  const openSheet = (c: FoodCandidate) => {
+    Keyboard.dismiss();
+    const saved = !c.localId && c.barcode ? foodRepo.getFoodItemByBarcode(c.barcode) : null;
+    const food = saved ? fromLocal(saved) : c;
+    setSheet(food);
+    // Fill in cookies, slices or cans when they turn up, if this food is still open.
+    withServing(food).then((full) => { if (full) setSheet((cur) => (cur === food && !(cur.localId && !full.localId) ? full : cur)); });
+  };
   const closeSearch = () => { setSearchOpen(false); setQuery(''); };
 
   // Android: while the search overlay is open, hardware Back should close it — not pop the whole
@@ -236,7 +243,7 @@ export default function NewRecipe() {
         food={sheet ? toSheetFood(sheet) : null}
         date={todayLocal()}
         hideDayContext
-        initialServings={sheetQty != null ? Math.round(sheetQty * 100) / 100 : 1}
+        initialServings={sheetQty ?? 1}
         submitLabel={sheetExisting ? 'Save' : 'Add to recipe'}
         onSubmit={(servings) => applyQty(servings)}
         onClose={() => setSheet(null)}

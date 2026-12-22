@@ -166,8 +166,8 @@ export const GUIDE: GuideSection[] = [
     entries: [
       {
         title: '3D demos',
-        body: 'A figure shows the movement with the muscles it works lit up. Drag to turn it around. The demos work offline. If you’d rather watch a video clip, switch to Clip.',
-        keywords: 'animation muscles gif clip rotate',
+        body: 'A figure shows the movement with the muscles it works lit up. Drag to turn it around. The demos work offline.',
+        keywords: 'animation muscles rotate',
       },
       {
         title: 'Finding one',

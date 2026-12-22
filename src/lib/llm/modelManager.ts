@@ -6,7 +6,7 @@ import { MODELS, modelTotalBytes, type ModelDef, type ModelFile } from './models
 /**
  * On-device model storage + download for the Gemma vision scanner. The GGUF + mmproj
  * files live under Documents/ai-models (never bundled). Mirrors the lazy-asset pattern
- * in `lib/exerciseMedia.ts`, but adds progress + cancel for the multi-GB download via
+ * the exercise clips once used, but adds progress + cancel for the multi-GB download via
  * the legacy `createDownloadResumable` (the new File API has no progress callback).
  *
  * Download state is a tiny non-persisted Zustand store so both the onboarding chooser

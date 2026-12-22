@@ -12,7 +12,8 @@ import { SearchField } from '@/components/mono';
 import { KebabMenu } from '@/components/KebabMenu';
 import { Skeleton } from '@/components/anim/Skeleton';
 import { FoodQuantitySheet, type SheetFood } from '@/components/FoodQuantitySheet';
-import { searchFood, barcodeLookup, ensureFoodItem, type FoodCandidate } from '@/lib/foodSearch';
+import { searchFood, barcodeLookup, ensureFoodItem, fromLocal, withServing, type FoodCandidate } from '@/lib/foodSearch';
+import { recipeServing } from '@/lib/recipeWeight';
 import { foodRepo } from '@/lib/repositories/FoodRepo';
 import { colors, PAGE_PADDING, space, themedStyles } from '@/theme/tokens';
 import type { FoodItem, MealType, Recipe, SavedMeal } from '@/types';
@@ -45,7 +46,7 @@ function recipeToSheetFood(r: Recipe): SheetFood | null {
   return {
     name: r.name,
     brand: `Recipe for ${r.servings}`,
-    servingSize: r.servingWeightG ?? 1, servingUnit: r.servingWeightG ? 'g' : 'serving',
+    ...recipeServing(r),
     calories: n.perServingCalories, protein: n.perServingProtein, carbs: n.perServingCarbs, fat: n.perServingFat,
     fiber: b?.core.fiber ?? null, sugar: b?.core.sugar ?? null, sodium: b?.core.sodium ?? null,
     saturatedFat: b?.core.saturatedFat ?? null, details: b?.details ?? null,
@@ -115,6 +116,7 @@ export default function AddFoodModal() {
   // Refresh when returning from the saved-meal editor so renamed/edited meals update.
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
+  const pickId = useRef(0);
   const rows: Row[] = useMemo(() => [
     ...savedMeals.map((m) => ({ kind: 'savedMeal' as const, meal: m })),
     ...recipes.map((r) => ({ kind: 'recipe' as const, recipe: r })),
@@ -132,13 +134,19 @@ export default function AddFoodModal() {
       { text: 'Delete', style: 'destructive', onPress: () => { foodRepo.deleteSavedMeal(m.id); load(); } },
     ]);
 
-  const pickFood = (c: FoodCandidate) => {
-    Keyboard.dismiss();
-    setFavActive(!!c.isFavorite);
-    // Prefill the sheet with the item's last-logged amount + unit, if known.
-    const existing = c.localId
-      ? foodRepo.getFoodItemById(c.localId)
-      : c.barcode ? foodRepo.getFoodItemByBarcode(c.barcode) : null;
+  const pickFood = (picked: FoodCandidate, again = false) => {
+    // A result you've saved before uses the saved copy: logs are counted in its serving size.
+    const existing = picked.localId
+      ? foodRepo.getFoodItemById(picked.localId)
+      : picked.barcode ? foodRepo.getFoodItemByBarcode(picked.barcode) : null;
+    const c = existing ? fromLocal(existing) : picked;
+    if (!again) {
+      Keyboard.dismiss();
+      setFavActive(!!c.isFavorite);
+      // Fill in cookies, slices or cans when they turn up, unless another food was opened meanwhile.
+      const mine = ++pickId.current;
+      withServing(c).then((full) => { if (full && mine === pickId.current) pickFood(full, true); });
+    }
     const food: SheetFood = { ...c, lastAmount: existing?.lastAmount ?? null, lastUnit: existing?.lastUnit ?? null };
     setSelected({
       food,
@@ -152,6 +160,7 @@ export default function AddFoodModal() {
     });
   };
   const pickRecipe = (r: Recipe) => {
+    pickId.current++;
     const food = recipeToSheetFood(r);
     if (!food) return;
     Keyboard.dismiss();
@@ -318,7 +327,7 @@ export default function AddFoodModal() {
         date={date}
         favorite={selected ? { active: favActive, onToggle: toggleSelectedFav } : undefined}
         onSubmit={(qty, entry) => selected?.log(qty, entry)}
-        onClose={() => setSelected(null)}
+        onClose={() => { pickId.current++; setSelected(null); }}
       />
     </View>
   );

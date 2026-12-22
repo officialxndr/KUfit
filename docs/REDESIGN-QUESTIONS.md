@@ -37,7 +37,7 @@ Part 1 needs an answer from you. Part 2 is what was decided along the way, so an
 - Tapping an exercise name during a workout opens its demo in a sheet, so you don't leave the workout.
 - Tap a set's number to change its rest time.
 - Jumping a whole year in History is now a long press on the arrows.
-- The old clips are still there. A switch on the demo goes between 3D and clip, and Settings, Workouts can still download them all.
+- The old clips are gone. Exercises show the 3D demo only.
 - Weights in the 3D demo are grey so only the working muscles are colored.
 - **52 exercises added**, mostly gym machines: rowing machine, stair climber, elliptical, treadmill, ski erg, spin bike, V-squat, iso-lateral presses and rows, torso rotation, captain's chair, Smith hip thrust, trap bar lifts, landmine squat and row, single-arm and rope cable work, dumbbell and barbell Bulgarian split squats, box jump, planks and more.
 - Some names from the free exercise database are still odd. They were left alone so logged history keeps matching.

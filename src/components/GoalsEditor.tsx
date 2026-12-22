@@ -65,6 +65,13 @@ const defaultGoalFor = (key: string): NutrientGoal => ({
 });
 
 
+/** Says what the tab is for, and keeps its two rows of buttons apart. */
+const TITLES: Record<GoalTab, { title: string; sub: string }> = {
+  weight: { title: 'Your weight goal', sub: 'Which way do you want it to go?' },
+  food: { title: 'Your daily food', sub: 'Calories first, then how they split up.' },
+  training: { title: 'Your training week', sub: 'How often do you want to work out?' },
+};
+
 /**
  * Every goal in one place, a tab each for weight, food and training. Edits save as you make them
  * and drive the calorie and macro engine.
@@ -82,7 +89,9 @@ export function GoalsEditor({ initialTab = 'weight' }: { initialTab?: GoalTab })
 
   return (
     <>
-      <Segmented value={tab} onChange={setTab} options={[{ key: 'weight', label: 'Weight' }, { key: 'food', label: 'Food' }, { key: 'training', label: 'Training' }]} style={{ marginBottom: space[5] }} />
+      <Segmented value={tab} onChange={setTab} options={[{ key: 'weight', label: 'Weight' }, { key: 'food', label: 'Food' }, { key: 'training', label: 'Training' }]} style={{ marginBottom: space[6] }} />
+      <FsText variant="h1">{TITLES[tab].title}</FsText>
+      <FsText variant="body" style={{ color: colors.muted, marginTop: 2, marginBottom: space[4] }}>{TITLES[tab].sub}</FsText>
       {tab === 'weight' && <WeightGoal profile={profile} currentKg={currentKg} phase={phase} />}
       {tab === 'food' && <FoodGoal profile={profile} currentKg={currentKg} phase={phase} />}
       {tab === 'training' && <TrainingGoal profile={profile} />}

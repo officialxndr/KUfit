@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { foodRepo } from '@/lib/repositories/FoodRepo';
 import { extractDetails } from '@/lib/offNutrients';
+import { densityFor, readMeasure, VOLUME, MASS } from '@/lib/foodUnits';
 import type { FoodDetails, FoodItem, FoodSource } from '@/types';
 
 /**
@@ -52,7 +53,8 @@ export interface FoodCandidate {
   lastUnit?: string | null;
 }
 
-function fromLocal(fi: FoodItem): FoodCandidate {
+/** A food already saved on the phone, as a search result. */
+export function fromLocal(fi: FoodItem): FoodCandidate {
   return { ...fi, localId: fi.id, barcode: fi.barcode ?? null, brand: fi.brand ?? null,
     fiber: fi.fiber ?? null, sugar: fi.sugar ?? null, sodium: fi.sodium ?? null,
     saturatedFat: fi.saturatedFat ?? null, isFavorite: fi.isFavorite ?? false, details: fi.details ?? null };
@@ -60,7 +62,7 @@ function fromLocal(fi: FoodItem): FoodCandidate {
 
 /** The consistent nutrition subset a candidate carries (calories/macros keyed to servingSize). */
 type OffNutrition = Pick<FoodCandidate,
-  'servingSize' | 'servingUnit' | 'calories' | 'protein' | 'carbs' | 'fat' | 'fiber' | 'sugar' | 'sodium' | 'saturatedFat'>;
+  'servingSize' | 'servingUnit' | 'servingText' | 'calories' | 'protein' | 'carbs' | 'fat' | 'fiber' | 'sugar' | 'sodium' | 'saturatedFat'>;
 
 const numOr = (v: any): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
@@ -78,10 +80,15 @@ const numOr = (v: any): number | null => (typeof v === 'number' && Number.isFini
  */
 function offNutrition(p: any): OffNutrition | null {
   const n = p?.nutriments ?? {};
-  const servingG = numOr(Number(p?.serving_quantity));
+  // The numeric field first; without it, the weight written in the text ("1 can (7.5 fl oz)").
+  const written = readMeasure(p?.serving_size);
+  const writtenVolume = !!written && written.unit in VOLUME;
+  const listed = numOr(Number(p?.serving_quantity));
+  const servingG = listed != null && listed > 0 ? listed : written ? written.amount * (writtenVolume ? VOLUME : MASS)[written.unit] : null;
   const hasServingG = servingG != null && servingG > 0;
   // A serving measured in ml (a drink) keeps its volume unit; the sheet then offers ml/tsp/… for it.
-  const unit = hasServingG && (p?.serving_quantity_unit === 'ml' || p?.serving_quantity_unit === 'l') ? 'ml' : 'g';
+  const unit = hasServingG && (p?.serving_quantity_unit ? /^m?l$/i.test(p.serving_quantity_unit) : writtenVolume) ? 'ml' : 'g';
+  const servingText = servingWords(p?.serving_size, hasServingG ? `${Math.round(servingG! * 10) / 10} ${unit}` : null);
   // Treat an explicit 0 as "no data on this basis" — so a contradictory 0/valid pair can't mask the
   // real value, and genuinely 0-kcal noise items are skipped (matching the prior behavior).
   const cal100 = numOr(n['energy-kcal_100g']);
@@ -93,7 +100,7 @@ function offNutrition(p: any): OffNutrition | null {
     const s = (key: string) => { const v = numOr(n[key]); return v != null ? v * f : null; };
     const sod = numOr(n.sodium_100g);
     return {
-      servingSize: hasServingG ? servingG! : 100, servingUnit: unit,
+      servingSize: hasServingG ? servingG! : 100, servingUnit: unit, servingText,
       calories: cal100 * f,
       protein: s('proteins_100g') ?? 0, carbs: s('carbohydrates_100g') ?? 0, fat: s('fat_100g') ?? 0,
       fiber: s('fiber_100g'), sugar: s('sugars_100g'),
@@ -103,11 +110,11 @@ function offNutrition(p: any): OffNutrition | null {
   }
   if (calServ != null && calServ > 0) {
     // Only per-serving data. Use the serving weight if known (gram/ml basis), else a serving-only
-    // item (servingUnit 'serving' → the sheet offers no grams, so the bug can't happen).
+    // item (its weight is then estimated and marked as such, see `lib/foodUnits.ts`).
     const s = (key: string) => numOr(n[key]);
     const sod = numOr(n.sodium_serving);
     return {
-      servingSize: hasServingG ? servingG! : 1, servingUnit: hasServingG ? unit : 'serving',
+      servingSize: hasServingG ? servingG! : 1, servingUnit: hasServingG ? unit : 'serving', servingText,
       calories: calServ,
       protein: s('proteins_serving') ?? 0, carbs: s('carbohydrates_serving') ?? 0, fat: s('fat_serving') ?? 0,
       fiber: s('fiber_serving'), sugar: s('sugars_serving'),
@@ -116,6 +123,23 @@ function offNutrition(p: any): OffNutrition | null {
     };
   }
   return null; // no calorie data
+}
+
+/** "3 cookies" → "3 cookies (34 g)": the serving in words, always with its weight when that's known. */
+function servingWords(text: unknown, weight: string | null): string | null {
+  const t = typeof text === 'string' ? text.trim().slice(0, 60) : '';
+  if (!t) return null;
+  return weight && !readMeasure(t) ? `${t} (${weight})` : t;
+}
+
+/** Details plus the size of the whole package, so "1 package" can be picked. */
+function offDetails(p: any): FoodDetails | null {
+  const details = extractDetails(p);
+  const amount = numOr(Number(p?.product_quantity));
+  if (amount == null || amount <= 0 || amount > 1500 || amount === Number(p?.serving_quantity)) return details;
+  const isMl = /^m?l$/i.test(p?.product_quantity_unit ?? p?.serving_quantity_unit ?? '') || /\d\s*(ml|cl|l|fl\.? ?oz)\b/i.test(p?.quantity ?? '');
+  const grams = Math.round(isMl ? amount * (densityFor(p?.product_name ?? '') ?? 1) : amount);
+  return { ...(details ?? { nutriments: [] }), portions: [{ label: 'package', grams }] };
 }
 
 function offProductToCandidate(p: any): FoodCandidate | null {
@@ -130,7 +154,7 @@ function offProductToCandidate(p: any): FoodCandidate | null {
     ...nut,
     source: 'OPEN_FOOD_FACTS',
     isCustom: false,
-    details: extractDetails(p),
+    details: offDetails(p),
   };
 }
 
@@ -139,7 +163,7 @@ const SEARCH_PAGE_SIZE = 30;
 const SAL_FIELDS =
   'product_name,brands,code,nutriments,nutriscore_grade,nova_group,ecoscore_grade,nutrient_levels';
 const CGI_FIELDS =
-  'product_name,brands,nutriments,serving_size,serving_quantity,serving_quantity_unit,code,' +
+  'product_name,brands,nutriments,quantity,product_quantity,product_quantity_unit,serving_size,serving_quantity,serving_quantity_unit,code,' +
   'nutriscore_grade,nova_group,ecoscore_grade,' +
   'nutrient_levels,ingredients_text,allergens_tags,additives_tags,labels_tags,ingredients_analysis_tags';
 
@@ -285,7 +309,7 @@ export async function fetchOffByBarcode(barcode: string): Promise<FoodCandidate 
       ...nut,
       source: 'OPEN_FOOD_FACTS',
       isCustom: false,
-      details: extractDetails(p),
+      details: offDetails(p),
     };
   }
   return null;
@@ -337,6 +361,28 @@ export async function barcodeLookup(barcode: string): Promise<FoodCandidate | nu
   return null;
 }
 
+const askedFor = new Set<string>();
+/**
+ * Most search results come from an index without serving sizes, and foods saved before those were
+ * kept lack them too. This asks Open Food Facts for the full product once, so "1 cookie" or "1 can"
+ * can be offered. A food that's already saved keeps its nutrition basis (logs are counted in it) and
+ * only gains the serving in words. Returns null when there's nothing to add.
+ */
+export async function withServing(c: FoodCandidate): Promise<FoodCandidate | null> {
+  if (c.source !== 'OPEN_FOOD_FACTS' || !c.barcode || c.servingText || c.details?.portions?.length || askedFor.has(c.barcode)) return null;
+  try {
+    const fresh = await fetchOffByBarcode(c.barcode);
+    askedFor.add(c.barcode);
+    if (!fresh || (!fresh.servingText && !fresh.details?.portions?.length)) return null;
+    if (!c.localId) { askedFor.delete(c.barcode); return { ...fresh, name: c.name, brand: c.brand ?? fresh.brand }; }
+    const details = fresh.details?.portions ? { ...(c.details ?? { nutriments: [] }), portions: fresh.details.portions } : c.details ?? null;
+    foodRepo.setFoodItemServing(c.localId, fresh.servingText ?? null, details);
+    return { ...c, servingText: fresh.servingText, details };
+  } catch {
+    return null; // offline: grams and the usual units still work
+  }
+}
+
 /** Persist a candidate into SQLite if needed, returning its localId. */
 export function ensureFoodItem(c: FoodCandidate): string {
   if (c.localId) return c.localId;
@@ -346,6 +392,7 @@ export function ensureFoodItem(c: FoodCandidate): string {
     barcode: c.barcode,
     servingSize: c.servingSize,
     servingUnit: c.servingUnit,
+    servingText: c.servingText,
     calories: c.calories,
     protein: c.protein,
     carbs: c.carbs,

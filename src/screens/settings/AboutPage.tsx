@@ -7,8 +7,9 @@ import { colors, space } from '@/theme/tokens';
 
 // Attribution is required by these licenses. Keep every line.
 const CREDITS = [
-  { name: 'ExerciseDB by AscendAPI', what: 'Exercise data, images and demo clips', url: 'https://ascendapi.com' },
+  { name: 'ExerciseDB by AscendAPI', what: 'Exercise data', url: 'https://ascendapi.com' },
   { name: 'Open Food Facts', what: 'Food and barcode data, under the Open Database License (ODbL)', url: 'https://world.openfoodfacts.org' },
+  { name: 'MakeHuman', what: 'The body, skin and hair behind the 3D trainer (CC0)', url: 'http://www.makehumancommunity.org' },
   { name: 'Gemma by Google', what: 'The AI model that reads labels on your phone', url: 'https://ai.google.dev/gemma' },
   { name: 'llama.cpp', what: 'Runs that model, through llama.rn', url: 'https://github.com/ggml-org/llama.cpp' },
 ];

@@ -20,6 +20,8 @@ import { haptic } from '@/lib/haptics';
 import { usePullRefresh } from '@/stores/refreshStore';
 import { DURATION } from '@/theme/motion';
 import { foodRepo, logCalories, type DayNutrients } from '@/lib/repositories/FoodRepo';
+import { recipeServing } from '@/lib/recipeWeight';
+import { MASS, neatAmount, normalUnit, VOLUME } from '@/lib/foodUnits';
 import { waterRepo } from '@/lib/repositories/WaterRepo';
 import { resolveBaseTargets, activeCaloriesForDisplay } from '@/lib/targets';
 import { computeActiveCaloriesForRange } from '@/lib/activeCalories';
@@ -47,8 +49,7 @@ function logToSheetFood(l: FoodLog): SheetFood | null {
     const n = l.recipe.nutrition;
     return {
       name: l.recipe.name,
-      servingSize: 1,
-      servingUnit: 'serving',
+      ...recipeServing(l.recipe),
       calories: n.perServingCalories,
       protein: n.perServingProtein,
       carbs: n.perServingCarbs,
@@ -129,7 +130,7 @@ export function FoodToday() {
   const [weekKcal, setWeekKcal] = useState<Map<string, number>>(new Map());
   const [calOpen, setCalOpen] = useState(false);
   const [calMonth, setCalMonth] = useState(() => firstOfMonth(new Date()));
-  const [marked, setMarked] = useState<Set<string>>(new Set());
+  const [marked, setMarked] = useState<Map<string, number>>(new Map());
   const [pastBurn, setPastBurn] = useState(0); // computed active-calorie burn for a non-today selected day
 
   // Subscribe so the budget re-renders when the async active-calorie value lands.
@@ -153,7 +154,10 @@ export function FoodToday() {
   const loadMarks = useCallback((month: Date) => {
     const from = isoDate(new Date(month.getFullYear(), month.getMonth(), 1));
     const to = isoDate(new Date(month.getFullYear(), month.getMonth() + 1, 0));
-    setMarked(new Set(foodRepo.getDailyCalories(from, to).filter((r) => r.calories > 0).map((r) => r.date)));
+    const days = foodRepo.getDailyCalories(from, to).filter((r) => r.calories > 0);
+    const all = days.map((r) => r.calories);
+    const least = Math.min(...all), span = Math.max(...all) - least;
+    setMarked(new Map(days.map((r) => [r.date, span > 0 ? (r.calories - least) / span : 0.5])));
   }, []);
 
   const openCalendar = () => { const m = firstOfMonth(parseLocalDay(date)); setCalMonth(m); loadMarks(m); setCalOpen(true); };
@@ -384,7 +388,9 @@ export function FoodToday() {
               const c = Math.round(logCalories(l));
               const name = fi?.name ?? l.custom?.name ?? l.recipe?.name ?? 'Item';
               const sub = fi
-                ? `${+l.servingQty.toFixed(2)} × ${fi.servingSize} ${fi.servingUnit}`
+                ? (normalUnit(fi.servingUnit) in MASS || normalUnit(fi.servingUnit) in VOLUME
+                  ? `${neatAmount(l.servingQty * fi.servingSize, normalUnit(fi.servingUnit))} ${fi.servingUnit}`
+                  : `${+l.servingQty.toFixed(2)} × ${fi.servingSize} ${fi.servingUnit}`)
                 : l.custom
                   ? (l.servingQty > 1 ? `Quick add × ${l.servingQty}` : 'Quick add')
                   : `${l.servingQty} serving${l.servingQty > 1 ? 's' : ''} of a recipe`;
@@ -430,8 +436,8 @@ export function FoodToday() {
       {/* Calendar modal — also used to pick a source day when copying a meal/day. */}
       <BottomSheet visible={calOpen} onClose={() => { setCalOpen(false); setCopyMode(null); }}>
         {copyMode && (
-          <FsText variant="bodyMedium" style={{ textAlign: 'center', marginBottom: space[2] }}>
-            Copy {copyMode === 'DAY' ? 'a whole day' : 'a meal'} from…
+          <FsText variant="body" style={{ marginBottom: space[3], color: colors.muted }}>
+            Pick the day to copy {copyMode === 'DAY' ? 'everything' : 'this meal'} from
           </FsText>
         )}
         <MonthCalendar
@@ -441,15 +447,9 @@ export function FoodToday() {
           allowAllDays
           onSelectDay={onPickSourceDay}
           onMonthChange={(delta) => { const m = new Date(calMonth.getFullYear(), calMonth.getMonth() + delta, 1); setCalMonth(m); loadMarks(m); }}
+          onToday={copyMode ? undefined : () => { setDate(todayIso); setCalOpen(false); }}
         />
-        {!copyMode && (
-          <Pressable style={styles.todayBtn} onPress={() => { setDate(todayIso); setCalOpen(false); }}>
-            <FsText variant="bodyMedium" style={{ color: colors.onPrimary }}>Today</FsText>
-          </Pressable>
-        )}
-        <FsText variant="caption" style={{ textAlign: 'center', marginTop: space[2] }}>
-          {copyMode ? 'Dots mark days with logged food. Tap a day to choose what to copy.' : 'Dots mark days with logged food.'}
-        </FsText>
+        <FsText variant="caption" style={{ marginTop: space[2] }}>Brighter days have more calories logged.</FsText>
       </BottomSheet>
 
       {/* Item-selection copy: pick which items from the source day to copy (A1). */}
@@ -544,6 +544,5 @@ const styles = themedStyles(() => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: space[4] },
   calCard: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[5], width: '100%', maxWidth: 440 },
   copyRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[2] },
-  todayBtn: { marginTop: space[3], backgroundColor: colors.primary, borderRadius: radius.full, paddingVertical: 11, alignItems: 'center' },
   nameInput: { backgroundColor: colors.surfaceHigh, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, color: colors.text, fontSize: 15 },
 }));

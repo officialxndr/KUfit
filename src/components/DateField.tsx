@@ -1,15 +1,13 @@
 import { useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react-native';
+import { Calendar as CalendarIcon, ChevronLeft } from 'lucide-react-native';
 
 import { BottomSheet, SheetScroll } from '@/components/BottomSheet';
-import { FsText, Button } from '@/components/ui';
-import { colors, PAGE_PADDING, radius, space, themedStyles } from '@/theme/tokens';
-import { isoLocalDay, leadingBlanks, weekdayLabels } from '@/lib/date';
+import { MonthCalendar } from '@/components/MonthCalendar';
+import { FsText, Button, IconButton } from '@/components/ui';
+import { colors, radius, space, themedStyles } from '@/theme/tokens';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const pad = (n: number) => String(n).padStart(2, '0');
-const isoOf = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
 const addMonths = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth() + n, 1);
 const parse = (iso: string) => new Date(iso + 'T00:00:00');
 const fmt = (iso: string) => parse(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
@@ -49,100 +47,49 @@ export function DateField({
 
   const y = viewMonth.getFullYear();
   const m = viewMonth.getMonth();
-  const firstWeekday = leadingBlanks(y, m); // Monday-first where the region says so
-  const WEEKDAYS = weekdayLabels();
-  const daysInMonth = new Date(y, m + 1, 0).getDate();
-  const todayIso = isoLocalDay(now);
-  const cells: (number | null)[] = [];
-  for (let i = 0; i < firstWeekday; i++) cells.push(null);
-  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
-  // Always render a full 6-week grid (42 cells) so the calendar height never changes
-  // between months — otherwise the centered modal (and its ◀ ▶ arrows) shifts up/down.
-  while (cells.length < 42) cells.push(null);
 
   const yearList = (
-    <SheetScroll style={{ maxHeight: 280 }} contentContainerStyle={{ paddingVertical: space[1] }}>
+    <SheetScroll style={{ maxHeight: 316 }} contentContainerStyle={styles.wrap}>
       {years.map((yr) => (
         <Pressable
           key={yr}
-          style={styles.yearRow}
+          style={({ pressed }) => [styles.tile, yr === y && styles.tileOn, pressed && { opacity: 0.6 }]}
           onPress={() => { setViewMonth(new Date(yr, m, 1)); if (cascade) setCstep('month'); else setYearOpen(false); }}
+          accessibilityRole="button"
         >
-          <FsText variant="bodyMedium" style={{ textAlign: 'center', color: yr === y ? colors.primary : colors.text, fontWeight: yr === y ? '600' : '400' }}>
-            {yr}
-          </FsText>
+          <FsText variant="cardTitle" style={{ color: yr === y ? colors.onBlock1 : colors.text }}>{yr}</FsText>
         </Pressable>
       ))}
     </SheetScroll>
   );
 
   const monthGrid = (
-    <View style={styles.monthGrid}>
-      {MONTHS.map((mo, i) => {
-        const sel = i === m;
-        return (
-          <Pressable key={mo} style={styles.monthCell} onPress={() => { setViewMonth(new Date(y, i, 1)); setCstep('day'); }}>
-            <View style={[styles.monthPill, sel && { backgroundColor: colors.primary }]}>
-              <FsText variant="bodyMedium" style={{ color: sel ? colors.onPrimary : colors.text }}>{mo}</FsText>
-            </View>
-          </Pressable>
-        );
-      })}
+    <View style={styles.wrap}>
+      {MONTHS.map((mo, i) => (
+        <Pressable
+          key={mo}
+          style={({ pressed }) => [styles.tile, i === m && styles.tileOn, pressed && { opacity: 0.6 }]}
+          onPress={() => { setViewMonth(new Date(y, i, 1)); setCstep('day'); }}
+          accessibilityRole="button"
+        >
+          <FsText variant="cardTitle" style={{ color: i === m ? colors.onBlock1 : colors.text }}>{mo}</FsText>
+        </Pressable>
+      ))}
     </View>
   );
 
   const dayGrid = (
-    <>
-      <View style={styles.weekRow}>
-        {WEEKDAYS.map((w) => <FsText key={w} variant="overline" style={styles.weekCell}>{w}</FsText>)}
-      </View>
-      <View style={styles.grid}>
-        {cells.map((d, i) => {
-          if (d == null) return <View key={`b${i}`} style={styles.cell} />;
-          const ci = isoOf(y, m, d);
-          const sel = ci === value;
-          const isToday = ci === todayIso;
-          return (
-            <Pressable key={ci} style={styles.cell} onPress={() => pick(ci)}>
-              <View style={[styles.day, sel && { backgroundColor: colors.primary }, !sel && isToday && styles.todayRing]}>
-                <FsText variant="bodyMedium" style={{ color: sel ? colors.onPrimary : colors.text }}>{d}</FsText>
-              </View>
-            </Pressable>
-          );
-        })}
-      </View>
-    </>
+    <MonthCalendar
+      month={viewMonth}
+      selected={value}
+      allowAllDays
+      onSelectDay={pick}
+      onMonthChange={(d) => setViewMonth(addMonths(viewMonth, d))}
+      onTitlePress={() => (cascade ? setCstep('month') : setYearOpen(true))}
+    />
   );
 
-  // Cascade header: a back chevron that steps year ← month ← day, plus a context title.
-  const cascadeHeader = (
-    <View style={styles.header}>
-      {cstep !== 'year' ? (
-        <Pressable onPress={() => setCstep(cstep === 'day' ? 'month' : 'year')} hitSlop={8} style={styles.arrow}>
-          <ChevronLeft color={colors.muted} size={20} />
-        </Pressable>
-      ) : <View style={styles.arrow} />}
-      <FsText variant="h2">
-        {cstep === 'year' ? 'Select year' : cstep === 'month' ? String(y) : viewMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
-      </FsText>
-      <View style={styles.arrow} />
-    </View>
-  );
-
-  const calendarHeader = (
-    <View style={styles.header}>
-      <Pressable onPress={() => setViewMonth(addMonths(viewMonth, -1))} hitSlop={8} style={styles.arrow}>
-        <ChevronLeft color={colors.muted} size={20} />
-      </Pressable>
-      <Pressable onPress={() => setYearOpen((o) => !o)} style={styles.titleBtn} hitSlop={6}>
-        <FsText variant="h2">{viewMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</FsText>
-        <ChevronDown color={colors.muted} size={16} />
-      </Pressable>
-      <Pressable onPress={() => setViewMonth(addMonths(viewMonth, 1))} hitSlop={8} style={styles.arrow}>
-        <ChevronRight color={colors.muted} size={20} />
-      </Pressable>
-    </View>
-  );
+  const title = !cascade || cstep === 'year' ? 'Which year?' : String(y);
 
   return (
     <>
@@ -154,7 +101,12 @@ export function DateField({
       </Pressable>
 
       <BottomSheet visible={open} onClose={() => setOpen(false)}>
-        {cascade ? cascadeHeader : calendarHeader}
+        {(cascade ? cstep !== 'day' : yearOpen) && (
+          <View style={styles.header}>
+            {cascade && cstep === 'month' && <IconButton icon={ChevronLeft} label="Back to years" onPress={() => setCstep('year')} style={{ backgroundColor: colors.surfaceHigh }} />}
+            <FsText style={styles.title}>{title}</FsText>
+          </View>
+        )}
 
         {cascade
           ? (cstep === 'year' ? yearList : cstep === 'month' ? monthGrid : dayGrid)
@@ -180,19 +132,9 @@ const styles = themedStyles(() => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: space[2],
     backgroundColor: colors.surface, borderRadius: radius.lg, paddingHorizontal: 18, minHeight: 54,
   },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: PAGE_PADDING },
-  card: { backgroundColor: colors.surface, borderRadius: radius.xl, padding: 18, width: '100%', maxWidth: 420, alignSelf: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space[3] },
-  arrow: { padding: 4, minWidth: 28 },
-  titleBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  weekRow: { flexDirection: 'row', marginBottom: space[1] },
-  weekCell: { flex: 1, textAlign: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  cell: { width: `${100 / 7}%`, aspectRatio: 1, alignItems: 'center', justifyContent: 'center' },
-  day: { width: 34, height: 34, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
-  todayRing: { borderWidth: 1, borderColor: colors.border },
-  yearRow: { paddingVertical: 10 },
-  monthGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingVertical: space[1] },
-  monthCell: { width: `${100 / 3}%`, paddingVertical: space[2], alignItems: 'center' },
-  monthPill: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: colors.surfaceHigh, minWidth: 72, alignItems: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space[3], marginBottom: space[4] },
+  title: { fontSize: 34, lineHeight: 40, letterSpacing: -0.5, color: colors.text },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  tile: { flexGrow: 1, flexBasis: '30%', height: 58, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: colors.surfaceHigh },
+  tileOn: { backgroundColor: colors.block1 },
 }));

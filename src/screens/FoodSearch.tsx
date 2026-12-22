@@ -6,7 +6,7 @@ import { Plus, ScanLine } from 'lucide-react-native';
 import { FsText, IconButton, Row, Segmented } from '@/components/ui';
 import { SearchField } from '@/components/mono';
 import { FoodQuantitySheet } from '@/components/FoodQuantitySheet';
-import { searchFood, ensureFoodItem, type FoodCandidate } from '@/lib/foodSearch';
+import { searchFood, ensureFoodItem, fromLocal, withServing, type FoodCandidate } from '@/lib/foodSearch';
 import { useMealSelection } from '@/lib/mealSelection';
 import { onMainScrollNearEnd } from '@/lib/appScroll';
 import { foodRepo } from '@/lib/repositories/FoodRepo';
@@ -43,14 +43,20 @@ export function FoodSearch() {
   const hasMoreRef = useRef(false);
   const loadingMoreRef = useRef(false);
 
+  const pickId = useRef(0);
   const pick = (item: FoodCandidate) => {
     Keyboard.dismiss();
-    setFavActive(!!item.isFavorite);
-    // Carry the item's last-logged amount + unit so the sheet can prefill it.
+    // A result you've saved before uses the saved copy: logs are counted in its serving size, and it
+    // remembers the last amount and unit.
     const existing = item.localId
       ? foodRepo.getFoodItemById(item.localId)
       : item.barcode ? foodRepo.getFoodItemByBarcode(item.barcode) : null;
-    setSelected({ ...item, details: item.details ?? existing?.details ?? null, lastAmount: existing?.lastAmount ?? null, lastUnit: existing?.lastUnit ?? null });
+    const food = existing ? fromLocal(existing) : { ...item };
+    setFavActive(!!food.isFavorite);
+    setSelected(food);
+    // Fill in cookies, slices or cans when they turn up, unless another food was opened meanwhile.
+    const mine = ++pickId.current;
+    withServing(food).then((full) => { if (full && mine === pickId.current) setSelected((cur) => (cur && !(cur.localId && !full.localId) ? { ...full, localId: cur.localId ?? full.localId, isFavorite: cur.isFavorite } : cur)); });
   };
   const toggleFav = () => {
     if (!selected) return;
@@ -114,6 +120,7 @@ export function FoodSearch() {
     const id = ensureFoodItem(selected);
     foodRepo.addLog({ date: today(), meal, foodItemLocalId: id, servingQty: qty });
     foodRepo.setFoodItemLastEntry(id, entry.amount, entry.unit);
+    pickId.current++;
     setSelected(null);
   };
 
@@ -152,7 +159,7 @@ export function FoodSearch() {
         date={today()}
         favorite={selected ? { active: favActive, onToggle: toggleFav } : undefined}
         onSubmit={logSelected}
-        onClose={() => setSelected(null)}
+        onClose={() => { pickId.current++; setSelected(null); }}
       />
     </>
   );

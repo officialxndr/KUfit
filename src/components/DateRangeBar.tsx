@@ -32,7 +32,8 @@ export function DateRangeBar({ range }: { range: DateRange }) {
     else if (calMode === 'start') { setPendingStart(picked); setCalMode('end'); }
     else { range.setCustom(pendingStart ?? picked, picked); setCalOpen(false); }
   };
-  const calTitle = calMode === 'start' ? 'Select start date' : calMode === 'end' ? 'Select end date' : 'Jump to date';
+  const calHint = calMode === 'start' ? 'Pick the first day'
+    : calMode === 'end' && pendingStart ? `From ${range.fmt(pendingStart)}. Now pick the last day` : 'Jump to a day';
 
   const { tiny } = useLayout();
   return (
@@ -55,17 +56,14 @@ export function DateRangeBar({ range }: { range: DateRange }) {
       </View>
 
       <BottomSheet visible={calOpen} onClose={() => setCalOpen(false)}>
-        <FsText variant="h1" style={{ marginBottom: space[2] }}>{calTitle}</FsText>
-        {calMode === 'end' && pendingStart && (
-          <FsText variant="caption" style={{ marginBottom: space[2], color: colors.primary }}>From {range.fmt(pendingStart)}. Now pick the last day.</FsText>
-        )}
+        <FsText variant="body" style={{ color: colors.muted, marginBottom: space[3] }}>{calHint}</FsText>
         <MonthCalendar
           month={calMonth}
-          marked={new Set()}
           selected={calMode === 'end' && pendingStart ? pendingStart : range.endIso}
           allowAllDays
           onMonthChange={(delta) => setCalMonth((m) => addMonths(m, delta))}
           onSelectDay={onCalSelect}
+          onToday={calMode === 'jump' && !range.isCurrent ? () => { range.jumpToday(); setCalOpen(false); } : undefined}
         />
       </BottomSheet>
     </>

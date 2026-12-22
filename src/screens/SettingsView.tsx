@@ -65,7 +65,7 @@ export function SettingsView() {
       title: 'The app',
       items: [
         { key: 'look', title: 'Look and feel', value: `${SURFACE_PRESETS[preset]?.label ?? 'Mono'}, ${accentName.toLowerCase()}`, words: 'appearance theme dark light mode color accent icon motion animation confetti celebration reduce', open: go('look') },
-        { key: 'workouts', title: 'During a workout', words: 'rest timer vibration haptic suggest heavier weights summary recap coaching nudges offline download demos clips', open: go('workouts') },
+        { key: 'workouts', title: 'During a workout', words: 'rest timer vibration haptic suggest heavier weights summary recap coaching nudges', open: go('workouts') },
         { key: 'reminders', title: 'Reminders', value: activeReminders ? `${activeReminders} on` : 'Off', words: 'notifications reminders alerts schedule notify food weight measurement', open: () => router.push('/reminders') },
       ],
     },

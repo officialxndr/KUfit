@@ -266,12 +266,14 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
   `WorkoutRepo.getExerciseByDbId` and `saveTemplate`s a real, user-owned template (the preset is only a
   seed). Entry: the "Pre-set templates" card above Exercise Library → `app/preset-templates.tsx` modal.
 - **3D trainer** (`trainer/` → `assets/trainer/trainer.html`): one self-contained three.js page in a WebView
-  (`components/trainer/Trainer3D.tsx`, wrapped by `ExerciseDemo`, which falls back to the GIF). Moves are
+  (`components/trainer/Trainer3D.tsx`, wrapped by `ExerciseDemo`; there are no clips anymore). Moves are
   written against body landmarks, so changing the figure doesn't break them. `trainer/src/classify*.js` maps
   every exercise name/equipment to a move. **After editing `trainer/` or adding exercises:**
-  `node trainer/run.mjs` (must report `missing 0`), then `node trainer/build.mjs`. The face is an invented character: keep it so.
+  `node trainer/run.mjs` (must report `missing 0`), then `node trainer/build.mjs`. The face is an invented character
+  (blended CC0 MakeHuman photo skins and hair, credited in About): keep it so.
 - **Body figure**: `components/BodyFigure.tsx` is the shaded anatomy body (not the 3D trainer) with tape rings;
   tapping a spot opens `app/spot/[site].tsx`, which zooms in. Mirror view: the user's left is on the left.
+- **Food units**: `lib/foodUnits.ts` decides the units of a food (always grams); `components/UnitDial.tsx` shows them.
 - **Settings and goals**: `screens/SettingsView.tsx` is a searchable index; each page is
   `screens/settings/*Page.tsx`, routed by `app/settings/[page].tsx`. Goals live at `/goals?tab=weight|food|training`.
 - **Look (Mono)**: near-black, one accent used for data, solid light pill for the main action, giant light

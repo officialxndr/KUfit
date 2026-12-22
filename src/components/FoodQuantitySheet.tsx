@@ -3,12 +3,14 @@ import { View, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { Star, Scale as ScaleIcon } from 'lucide-react-native';
 
 import { BottomSheet, SheetScroll } from '@/components/BottomSheet';
-import { Button, Chip, FsText, IconButton } from '@/components/ui';
-import { TextInput } from '@/components/ui/Text';
+import { Button, FsText, IconButton } from '@/components/ui';
+import { UnitDial } from '@/components/UnitDial';
+import { Text, TextInput } from '@/components/ui/Text';
 import { FoodBadgeRow, FoodDetailSections } from '@/components/FoodDetails';
 import { ScaleWeighBar } from '@/components/ScaleWeighBar';
 import { useScale } from '@/lib/scales/useScale';
 import type { ScaleDisplayUnit } from '@/lib/scales/types';
+import { fromServings, neatAmount, normalUnit, readCount, readMeasure, servingGrams, toServings, unitsFor, type FoodUnit, MASS } from '@/lib/foodUnits';
 import { foodRepo } from '@/lib/repositories/FoodRepo';
 import { resolveTargets } from '@/lib/targets';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -23,6 +25,8 @@ export interface SheetFood {
   servingUnit: string;
   /** Household serving descriptor, e.g. "2 cookies" — shown alongside the gram serving. */
   servingText?: string | null;
+  /** Worked-out weight of a serving, e.g. a recipe's ingredients added up. */
+  estimatedGrams?: number | null;
   calories: number;
   protein: number;
   carbs: number;
@@ -37,14 +41,6 @@ export interface SheetFood {
   lastUnit?: string | null;
 }
 
-// Conversions to a canonical base (grams for mass, ml for volume).
-const UNIT_TO_CANONICAL: Record<string, number> = {
-  g: 1, kg: 1000, oz: 28.3495, lb: 453.592,
-  ml: 1, l: 1000, tsp: 4.92892, tbsp: 14.7868, cup: 236.588, 'fl oz': 29.5735,
-};
-const MASS_UNITS = ['g', 'kg', 'oz', 'lb'];
-const VOLUME_UNITS = ['ml', 'l', 'tsp', 'tbsp', 'cup', 'fl oz'];
-
 // Selected food unit → the scale's display unit, so its LCD follows the picker (g→g, oz→oz).
 // Units the scale can't show (serving/tsp/tbsp/cup/kg/lb/l) fall back to grams.
 const SCALE_DISPLAY_UNIT: Record<string, ScaleDisplayUnit> = { g: 'g', oz: 'oz', ml: 'ml', 'fl oz': 'floz' };
@@ -52,26 +48,13 @@ const SCALE_DISPLAY_UNIT: Record<string, ScaleDisplayUnit> = { g: 'g', oz: 'oz',
 // scale updates the picker). lb:oz / unknown have no clean app unit and are ignored.
 const APP_UNIT_FROM_SCALE: Record<string, string> = { g: 'g', oz: 'oz', ml: 'ml', 'ml (milk)': 'ml', 'fl oz': 'fl oz' };
 
-/** Units offered for a food, based on whether its serving is a mass or volume. */
-function unitsFor(servingUnit: string | undefined): string[] {
-  const u = (servingUnit ?? '').toLowerCase();
-  if (MASS_UNITS.includes(u)) return ['serving', 'g', 'oz'];
-  if (VOLUME_UNITS.includes(u)) return ['serving', 'ml', 'tsp', 'tbsp', 'cup', 'fl oz'];
-  return ['serving'];
-}
-
-/** Convert an amount (in `unit`) to a servings multiplier for the given food. */
-function amountToServings(food: SheetFood, amt: number, unit: string): number {
-  if (unit === 'serving') return amt;
-  const baseCanon = food.servingSize * (UNIT_TO_CANONICAL[(food.servingUnit ?? '').toLowerCase()] ?? 1);
-  const unitCanon = UNIT_TO_CANONICAL[unit] ?? 1;
-  return baseCanon > 0 ? (amt * unitCanon) / baseCanon : amt;
-}
-function servingsToAmount(food: SheetFood, servings: number, unit: string): number {
-  if (unit === 'serving') return servings;
-  const baseCanon = food.servingSize * (UNIT_TO_CANONICAL[(food.servingUnit ?? '').toLowerCase()] ?? 1);
-  const unitCanon = UNIT_TO_CANONICAL[unit] ?? 1;
-  return unitCanon > 0 ? (servings * baseCanon) / unitCanon : servings;
+/** The caption's serving: "34 g (3 cookies)", or "1 serving, about 240 g" when the weight is worked out. */
+function servingLabel(food: SheetFood): string {
+  const { grams, about } = servingGrams(food);
+  const words = food.servingText?.replace(/\s*\(.*?\)/g, '').trim();
+  const known = normalUnit(food.servingUnit) !== 'serving' && food.servingSize > 0;
+  const size = known ? `${Math.round(food.servingSize * 10) / 10} ${food.servingUnit}` : `1 serving${about ? `, about ${neatAmount(grams, 'g')} g,` : `, ${neatAmount(grams, 'g')} g,`}`;
+  return words && known && readCount(words)?.rest && !readMeasure(words) ? `${size} (${words})` : size;
 }
 
 interface Props {
@@ -110,7 +93,10 @@ export function FoodQuantitySheet({
   const profile = useSettingsStore((s) => s.profile);
   const [amount, setAmount] = useState(String(initialServings));
   const [unit, setUnit] = useState('serving');
-  const amountNum = Number(amount.replace(',', '.')) || 0;
+  // The exact amount, kept apart from the rounded number on screen: rolling through every unit and
+  // back must land on what you started with. It only changes when the number itself is edited.
+  const [servings, setServings] = useState(initialServings);
+  const touched = useRef(false);
 
   // Live weighing (Bluetooth scale): while on, the scale's grams drive the amount field,
   // so the macro + day-projection display below updates as you add/remove food. `sim`
@@ -121,25 +107,34 @@ export function FoodQuantitySheet({
 
   const scrollRef = useRef<ScrollView>(null);
   // Callers may rebuild the food object on every render, so go by what it is, not by reference.
-  const foodKey = food ? `${food.name}|${food.brand}|${food.servingSize}${food.servingUnit}` : null;
+  const foodKey = food ? `${food.name}|${food.brand}` : null;
+  const basis = food ? `${foodKey}|${food.servingSize}${food.servingUnit}` : null;
+  const prev = useRef<{ key: string | null; grams: number; servings: number }>({ key: null, grams: 1, servings: 1 });
+  useEffect(() => { if (food) { prev.current.grams = servingGrams(food).grams; prev.current.servings = servings; } });
 
-  // Reset whenever a new food is selected. In add mode (no baseline),
-  // prefill the last amount + unit this item was logged at, if we have one and it's
-  // valid for this food; otherwise fall back to the default serving entry.
+  const show = (qty: number, u: FoodUnit, serving: FoodUnit) => { setServings(qty); setUnit(u.key); setAmount(neatAmount(fromServings(qty, u, serving), u.key)); };
+
+  // Start fresh whenever another food is picked: at what you last logged of it, or one serving.
+  // Editing opens in the unit you used, if the amount reads well in it.
   useEffect(() => {
-    if (food) {
-      const validUnits = unitsFor(food.servingUnit);
-      const remembered = baselineQty === 0 && food.lastAmount != null && food.lastUnit && validUnits.includes(food.lastUnit);
-      if (remembered) {
-        setAmount(String(food.lastAmount));
-        setUnit(food.lastUnit!);
-      } else {
-        setAmount(String(initialServings));
-        setUnit('serving');
-      }
+    if (!food) { prev.current.key = null; return; }
+    const units = unitsFor(food);
+    const serving = units[0];
+    const last = units.find((u) => u.key === food.lastUnit);
+    if (prev.current.key === foodKey && touched.current) {
+      // Same food with better serving info: keep the weight that was typed.
+      show((prev.current.servings * prev.current.grams) / serving.grams, units.find((u) => u.key === unit) ?? units.find((u) => u.key === 'g')!, serving);
+    } else {
+      touched.current = false;
+      const clean = (u: FoodUnit) => { const n = fromServings(initialServings, u, serving) * 4; return n > 0.9 && Math.abs(n - Math.round(n)) < 0.04; };
+      if (baselineQty === 0 && last && food.lastAmount) show(toServings(food.lastAmount, last, serving), last, serving);
+      else if (initialServings !== 1 && last && (last.key === 'g' || clean(last))) show(initialServings, last, serving);
+      // "150 g" reads better than "1.5 servings of 100 g" when a serving is nothing but a weight.
+      else show(initialServings, clean(serving) && (initialServings === 1 || !!food.servingText || !(normalUnit(food.servingUnit) in MASS)) ? serving : units.find((u) => u.key === 'g')!, serving);
     }
+    prev.current.key = foodKey;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [foodKey, initialServings, baselineQty]);
+  }, [basis, initialServings, baselineQty]);
 
   // Don't carry weigh mode across foods (or into a closed sheet).
   useEffect(() => { setWeighing(false); setSim(false); }, [foodKey]);
@@ -160,36 +155,39 @@ export function FoodQuantitySheet({
   useEffect(() => {
     if (!weighing || !food) return;
     const mapped = APP_UNIT_FROM_SCALE[scale.reading?.displayUnit ?? ''];
-    if (mapped && mapped !== unit && unitsFor(food.servingUnit).includes(mapped)) setUnit(mapped);
+    if (mapped && mapped !== unit && unitsFor(food).some((u) => u.key === mapped)) setUnit(mapped);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [weighing, scale.reading?.displayUnit]);
 
-  // Live grams drive the amount field, shown in the currently-selected unit. Macros resolve the
-  // amount back to grams (the unit factor cancels), so they stay correct regardless of display unit.
+  // Live grams drive the amount, shown in whichever unit is picked.
   useEffect(() => {
     if (!weighing || !scale.reading || !food) return;
-    const g = scale.reading.grams;
-    if (unit === 'serving') { setAmount(String(Math.round(amountToServings(food, g, 'g') * 100) / 100)); return; }
-    const canon = UNIT_TO_CANONICAL[unit];
-    setAmount(String(canon ? Math.round((g / canon) * 100) / 100 : g));
+    const units = unitsFor(food);
+    touched.current = true;
+    show(scale.reading.grams / units[0].grams, units.find((u) => u.key === unit) ?? units[0], units[0]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [weighing, scale.reading, unit]);
 
-  const selectUnit = (u: string) => {
-    if (!food || u === unit) return;
-    // Keep the same physical quantity when switching units.
-    const servings = amountToServings(food, amountNum, unit);
-    setAmount(String(Math.round(servingsToAmount(food, servings, u) * 100) / 100));
-    setUnit(u);
+  const type = (text: string) => {
+    if (!food) return;
+    const units = unitsFor(food);
+    touched.current = true;
+    setAmount(text);
+    setServings(toServings(Number(text.replace(',', '.')) || 0, units.find((u) => u.key === unit) ?? units[0], units[0]));
+  };
+
+  const selectUnit = (key: string) => {
+    const units = food ? unitsFor(food) : [];
+    const next = units.find((u) => u.key === key);
+    if (!next || key === unit) return;
+    touched.current = true;
+    show(servings, next, units[0]);
     // Other direction of the sync: pushing the picker's choice onto the scale's display (g↔oz).
-    if (weighing && scale.status === 'connected' && SCALE_DISPLAY_UNIT[u]) scale.setUnit(SCALE_DISPLAY_UNIT[u]);
+    if (weighing && scale.status === 'connected' && SCALE_DISPLAY_UNIT[key]) scale.setUnit(SCALE_DISPLAY_UNIT[key]);
   };
 
   const submit = () => {
-    if (!food) return;
-    const qty = amountToServings(food, amountNum, unit);
-    if (!qty || qty <= 0) return;
-    onSubmit(qty, { amount: amountNum, unit });
+    if (food && servings > 0) onSubmit(servings, { amount: Number(amount.replace(',', '.')) || 0, unit });
   };
 
   const lastFood = useRef<SheetFood | null>(null);
@@ -199,8 +197,14 @@ export function FoodQuantitySheet({
   return (
     <BottomSheet visible={!!food} onClose={onClose}>
       {shown && (() => {
-        const units = unitsFor(shown.servingUnit);
-        const qty = amountToServings(shown, amountNum, unit);
+        const units = unitsFor(shown);
+        const picked = units.find((u) => u.key === unit) ?? units[0];
+        const qty = servings;
+        const typed = Number(amount.replace(',', '.')) || 0;
+        const grams = qty * units[0].grams;
+        // Grams are exact unless the serving's weight, or this unit's, had to be worked out.
+        const about = picked.key === 'g' ? !!units[0].about : !!picked.about;
+        const size = amount.length > 6 ? 44 : amount.length > 5 ? 52 : amount.length > 4 ? 60 : amount.length > 3 ? 72 : 84;
         const add = { cal: shown.calories * qty, p: shown.protein * qty, c: shown.carbs * qty, f: shown.fat * qty };
         const targets = resolveTargets(profile);
         const totals = foodRepo.getDayTotals(date);
@@ -219,7 +223,7 @@ export function FoodQuantitySheet({
               <View style={{ flex: 1 }}>
                 <FsText variant="h1" numberOfLines={2}>{shown.name}</FsText>
                 <FsText variant="caption">
-                  {[shown.brand, `${shown.servingSize} ${shown.servingUnit}${shown.servingText ? ` (${shown.servingText})` : ''} is ${Math.round(shown.calories)} calories`].filter(Boolean).join(', ')}
+                  {[shown.brand, `${servingLabel(shown)} is ${Math.round(shown.calories)} calories`].filter(Boolean).join(', ')}
                 </FsText>
               </View>
               {favorite && (
@@ -236,37 +240,31 @@ export function FoodQuantitySheet({
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{ paddingTop: space[2], paddingBottom: space[2] }}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-                <TextInput
-                  value={amount}
-                  onChangeText={setAmount}
-                  keyboardType="decimal-pad"
-                  style={styles.amount}
-                  selectTextOnFocus
-                  maxLength={7}
-                  accessibilityLabel="Amount"
-                  onFocus={() => requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: 0, animated: true }))}
-                />
-                {units.includes('g') && (
-                  <IconButton icon={ScaleIcon} size={48} tone={weighing ? 'accent' : 'soft'} label="Weigh it on a Bluetooth scale" onPress={() => setWeighing((w) => !w)} style={!weighing && { backgroundColor: colors.surfaceHigh }} />
-                )}
-              </View>
-              <View style={styles.wrap}>
-                {units.map((u) => <Chip key={u} label={u === 'serving' ? (amountNum === 1 ? 'serving' : 'servings') : u} selected={u === unit} onPress={() => selectUnit(u)} />)}
-              </View>
-              {/* USDA household sizes. Tap to fill in the grams. */}
-              {!!shown.details?.portions?.length && units.includes('g') && (
-                <View style={[styles.wrap, { marginTop: space[2] }]}>
-                  {shown.details.portions.map((p) => (
-                    <Chip
-                      key={p.label}
-                      label={`${p.label}, ${p.grams} g`}
-                      selected={unit === 'g' && amountNum === p.grams}
-                      onPress={() => { setUnit('g'); setAmount(String(p.grams)); }}
-                    />
-                  ))}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
+                {/* An unseen copy of the number sets the width, so the unit always sits right beside it. */}
+                <View style={{ flexShrink: 1 }}>
+                  <Text numberOfLines={1} aria-hidden style={[styles.amount, { fontSize: size, opacity: 0, minWidth: 40, paddingRight: 6 }]}>{amount || '0'}</Text>
+                  <TextInput
+                    value={amount}
+                    onChangeText={type}
+                    keyboardType="decimal-pad"
+                    style={[styles.amount, StyleSheet.absoluteFill, { fontSize: size }]}
+                    selectTextOnFocus
+                    maxLength={7}
+                    placeholder="0"
+                    placeholderTextColor={colors.muted}
+                    accessibilityLabel="Amount"
+                    onFocus={() => requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: 0, animated: true }))}
+                  />
                 </View>
-              )}
+                <UnitDial units={units.map((u) => ({ key: u.key, label: typed === 1 ? u.one : u.many }))} value={picked.key} onChange={selectUnit} />
+                <IconButton icon={ScaleIcon} size={48} tone={weighing ? 'accent' : 'soft'} label="Weigh it on a Bluetooth scale" onPress={() => setWeighing((w) => !w)} style={!weighing && { backgroundColor: colors.surfaceHigh }} />
+              </View>
+              <FsText variant="caption">
+                {picked.key === 'g'
+                  ? (about ? 'Its weight isn’t listed, so grams are an estimate' : ' ')
+                  : `${about ? 'About ' : ''}${neatAmount(grams, 'g')} g`}
+              </FsText>
 
               {/* Live weigh bar: the scale's grams drive the amount above. */}
               {weighing && <ScaleWeighBar scale={scale} onSimulate={() => setSim(true)} onClose={() => { setWeighing(false); setSim(false); }} />}
@@ -323,6 +321,5 @@ function DayBar({ before, add, goal, height = 5 }: { before: number; add: number
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  amount: { flex: 1, minWidth: 0, color: colors.text, fontSize: 84, letterSpacing: -2.5, paddingVertical: 0, paddingHorizontal: 0 },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  amount: { height: 100, lineHeight: 100, color: colors.text, letterSpacing: -2.5, paddingVertical: 0, paddingHorizontal: 0 },
 }));
