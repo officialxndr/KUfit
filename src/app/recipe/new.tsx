@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, FlatList, ActivityIndicator, Alert, Keyboard, BackHandler } from 'react-native';
+import { View, StyleSheet, FlatList, Alert, Keyboard, BackHandler } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Check, Plus } from 'lucide-react-native';
 
+import { BlockLoader } from '@/components/anim/BlockLoader';
 import { ModalHeader } from '@/components/ModalHeader';
 import { Hero, MacroRow, SearchField } from '@/components/mono';
 import { StepperField } from '@/components/StepperField';
@@ -198,7 +199,7 @@ export default function NewRecipe() {
                 />
               );
             }}
-            ListHeaderComponent={loading ? <ActivityIndicator color={colors.primary} style={{ marginVertical: space[3] }} /> : null}
+            ListHeaderComponent={loading ? <BlockLoader size={48} style={{ marginVertical: space[4], alignSelf: 'center' }} /> : null}
             ListEmptyComponent={loading ? null : (
               <FsText variant="body" style={{ color: colors.muted, marginTop: space[3] }}>
                 {query.trim().length >= 2 ? 'No matches. Try fewer words.' : 'Search for anything. Foods you’ve logged show up here.'}

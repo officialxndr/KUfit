@@ -1,10 +1,10 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View, Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
 import { Button, FsText } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
-import { GrowBar } from '@/components/anim/GrowBar';
+import { GrowBar, MELT_MS } from '@/components/anim/GrowBar';
 import { useLayout } from '@/lib/useLayout';
 import { useMotion } from '@/lib/useMotion';
 import { CHART, EASE } from '@/theme/motion';
@@ -80,17 +80,35 @@ function Jump({ delay, light, height }: { delay: number; light: number | null; h
 
 export interface Bar { label: string; value: number; highlight?: boolean }
 /** Rounded bars, one highlighted. `line` draws a dashed goal. */
-export function Bars({ bars, height = 96, line, showLabels = true, onPress }: { bars: Bar[]; height?: number; line?: number | null; showLabels?: boolean; onPress?: (i: number) => void }) {
+export function Bars({ bars: next, height = 96, line, showLabels = true, onPress }: { bars: Bar[]; height?: number; line?: number | null; showLabels?: boolean; onPress?: (i: number) => void }) {
+  // Another number of bars (a week becoming a month): the old ones sink, then the new ones rise
+  // from there.
+  const { animate } = useMotion();
+  const drawn = useRef(next);
+  const melted = useRef(false);
+  const [, redraw] = useState(0);
+  const melting = animate && drawn.current.length > 0 && next.length > 0 && drawn.current.length !== next.length;
+  const bars = melting ? drawn.current : next;
+  const coming = useRef(next);
+  useEffect(() => { coming.current = next; if (!melting) drawn.current = next; });
+  useEffect(() => {
+    if (!melting) return;
+    const t = setTimeout(() => { drawn.current = coming.current; melted.current = true; redraw((n) => n + 1); }, MELT_MS + 10);
+    return () => clearTimeout(t);
+  }, [melting]);
+  const low = height * 0.14;
   const max = Math.max(line ?? 0, ...bars.map((b) => b.value), 1);
   const gap = bars.length > 20 ? 2 : bars.length > 10 ? 4 : 6;
   return (
     <View>
-      <View style={{ height, flexDirection: 'row', alignItems: 'flex-end', gap }}>
+      <View key={bars.length} style={{ height, flexDirection: 'row', alignItems: 'flex-end', gap }}>
         {bars.map((b, i) => (
           <Pressable key={i} disabled={!onPress} onPress={() => onPress?.(i)} style={{ flex: 1, justifyContent: 'flex-end', height }}>
             <GrowBar
               index={i}
-              height={b.value > 0 ? Math.max((b.value / max) * height, 6) : 3}
+              melt={melting}
+              from={melted.current ? low : 0}
+              height={melting ? low : b.value > 0 ? Math.max((b.value / max) * height, 6) : 3}
               style={{ borderRadius: bars.length > 20 ? 3 : 8, backgroundColor: b.value <= 0 ? colors.border : b.highlight ? colors.primary : colors.block3, ...(b.value > 0 && b.highlight && accentFade('down')) }}
             />
           </Pressable>

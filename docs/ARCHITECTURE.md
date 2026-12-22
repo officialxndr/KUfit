@@ -527,6 +527,11 @@ and is guarded by an acknowledge `Switch` **plus** a `SwipeToConfirm` drag bar s
   sizes, tape view); `BodyZoom` glides in to one spot and adds a dotted ring for an earlier size.
 - `app/spot/[site].tsx` — one spot, opened by tapping it: size, `BodyZoom`, change per period, trend, goal, ideal.
 - `components/session/*` — `SwapSheet` (ranked by `lib/alternatives.ts`), `WarmupSheet` + `PlateBar` (`lib/plates.ts`).
+- `app/workout-summary.tsx` — asks for effort (`EffortSteps`, 1 to 10, stored on the session), then the recap:
+  `components/finish/BlockTower` + `CompareBars`, numbers from `lib/workoutRecap.ts` (last time = same name).
+- `components/MeasureSheet.tsx` + `TapeRuler.tsx` — measuring one spot by hand on a sliding tape. Each spot **saves
+  on its own** right away; `/measurements?site=waist` opens straight at one. `TapeMeasureView` is the Bluetooth
+  version: the tape's button saves on its rising edge, `clearMeasurementSite` takes a save back.
 - `components/ActivitySuggestions.tsx` — MET-based "how to hit it" options (`lib/activities.ts`).
 - `components/SwipeToDelete.tsx` — standard swipe-left → red Delete + confirm for user logs
   (food items, weight entries, measurements, history). Built on gesture-handler `ReanimatedSwipeable`;
@@ -696,6 +701,12 @@ A shared motion layer makes the app feel dynamic without one-off code per screen
 `useReducedMotion`) with the in-app toggles (`profile.animationsEnabled` / `confettiEnabled`, Settings →
 Motion). When `animate` is false, animated components render their final state instantly.
 - **Tokens:** `theme/motion.ts` — `DURATION` (fast/base/slow), `EASE`, `SPRING` (snappy/gentle).
+- **Playful pieces (`components/anim/`):** `SlidingHighlight` (the mark behind tabs, `Segmented` and the bottom bar;
+  leading edge first), `GlassWater` (spring row, runs only while moving), `SleepyBlock`/`EmptyState`, `BlockLoader`,
+  `BarbellRefresh` (iOS only: Android can't be pulled past its top and keeps its spinner), `AddMark`, `Burst`,
+  `DrawIn`/`WhenSeen`. `Bars` melts when the number of bars changes; `AreaChart` `drop` lands a new reading;
+  `SwipeToDelete` calls `onDelete` ~0.4 s after confirming, once the row is gone. `FoodQuantitySheet` waits ~0.8 s
+  before `onSubmit` when adding, and closing it in that time still adds the food.
 - **Primitives (`components/anim/`):** `AnimatedNumber` (rAF count-up; `animateOnMount` counts from 0),
   `PressableScale` (drop-in `Pressable` that springs on press — used by `ui` `Button` + tappable cards),
   `ScreenTransition` (keyed fade + directional slide; wraps `SectionContent` in `AppShell`), `GrowBar`

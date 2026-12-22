@@ -3,8 +3,9 @@ import { Plus, Undo2 } from 'lucide-react-native';
 
 import { Button, Card, FsText, IconButton } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
-import { Ticks } from '@/components/mono';
+import { GlassWater } from '@/components/anim/GlassWater';
 import { UNIT_LABELS, mlToDisplay, FL_OZ_ML } from '@/lib/units';
+import { type } from '@/theme/text';
 import { colors, space, themedStyles } from '@/theme/tokens';
 import type { UnitSystem } from '@/types';
 
@@ -17,7 +18,7 @@ function increments(system: UnitSystem): { label: string; ml: number }[] {
 
 /**
  * Daily water tracker for the Food → Today screen (only rendered when `profile.trackWater`).
- * Progress bar + quick-add pills + undo. Presentational — the parent owns the data (reads
+ * A glass that fills, quick-add buttons and undo. Presentational — the parent owns the data (reads
  * `waterRepo.getWaterTotal(date)` on focus) and passes handlers.
  */
 export function WaterCard({
@@ -36,26 +37,29 @@ export function WaterCard({
   const label = UNIT_LABELS[unitSystem].volume;
   return (
     <Card style={{ marginTop: space[3], marginBottom: space[3] }}>
-      <View style={styles.head}>
-        <FsText variant="cardTitle" style={{ flex: 1 }}>Water</FsText>
-        <FsText variant="body">
-          {mlToDisplay(totalMl, unitSystem)}
-          <Text style={{ color: colors.muted }}>{` of ${mlToDisplay(goalMl, unitSystem)} ${label}`}</Text>
-        </FsText>
-      </View>
-      <Ticks value={goalMl > 0 ? totalMl / goalMl : 0} count={20} height={20} />
-      <View style={styles.btnRow}>
-        {increments(unitSystem).map((inc) => (
-          <Button key={inc.label} small variant="soft" icon={Plus} title={`${inc.label}, ${mlToDisplay(inc.ml, unitSystem)}`} onPress={() => onAdd(inc.ml)} />
-        ))}
-        <View style={{ flex: 1 }} />
-        <IconButton icon={Undo2} label="Undo last drink" size={36} onPress={onUndo} disabled={totalMl <= 0} style={totalMl <= 0 && { opacity: 0.4 }} />
+      <View style={styles.row}>
+        <GlassWater level={goalMl > 0 ? totalMl / goalMl : 0} />
+        <View style={{ flex: 1 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <FsText variant="cardTitle" style={{ flex: 1 }}>Water</FsText>
+            <IconButton icon={Undo2} label="Undo last drink" size={36} onPress={onUndo} disabled={totalMl <= 0} style={totalMl <= 0 && { opacity: 0.4 }} />
+          </View>
+          <Text numberOfLines={1} style={type.display}>
+            {mlToDisplay(totalMl, unitSystem)}
+            <Text style={[type.body, { color: colors.muted }]}>{` of ${mlToDisplay(goalMl, unitSystem)} ${label}`}</Text>
+          </Text>
+          <View style={styles.btnRow}>
+            {increments(unitSystem).map((inc) => (
+              <Button key={inc.label} small variant="soft" icon={Plus} title={inc.label} accessibilityLabel={`Add a ${inc.label.toLowerCase()}, ${mlToDisplay(inc.ml, unitSystem)} ${label}`} onPress={() => onAdd(inc.ml)} style={{ flex: 1, paddingHorizontal: 8 }} />
+            ))}
+          </View>
+        </View>
       </View>
     </Card>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'baseline', marginBottom: space[3] },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
   btnRow: { flexDirection: 'row', alignItems: 'center', gap: space[2], marginTop: space[3] },
 }));

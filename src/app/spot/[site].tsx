@@ -66,7 +66,7 @@ export default function SpotScreen() {
 
   return (
     <View style={styles.screen}>
-      <ModalHeader back title={siteLabel(site)} onClose={() => router.back()} right={<Button title="Measure" small onPress={() => router.push('/measurements')} />} />
+      <ModalHeader back title={siteLabel(site)} onClose={() => router.back()} right={<Button title="Measure" small onPress={() => router.push({ pathname: '/measurements', params: { site } })} />} />
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + space[8] }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <Columns
           ratio={1.1}

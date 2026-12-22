@@ -3,7 +3,8 @@ import { View, Alert } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Plus, Trash2, Pencil, Star } from 'lucide-react-native';
 
-import { FsText, Button, IconButton, Row } from '@/components/ui';
+import { EmptyState } from '@/components/anim/SleepyBlock';
+import { Button, IconButton, Row } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
 import { SearchField } from '@/components/mono';
 import { KebabMenu } from '@/components/KebabMenu';
@@ -40,13 +41,12 @@ export function FoodRecipes() {
       </View>
 
       {filtered.length === 0 ? (
-        <View style={{ paddingVertical: space[8] }}>
-          <Text style={type.display}>{recipes.length === 0 ? 'Cook once, log in a tap' : 'No matches'}</Text>
-          <FsText variant="body" style={{ color: colors.muted, marginTop: 6 }}>
-            {recipes.length === 0 ? 'Add what goes in a dish and Hale works out each serving.' : 'Try a different word.'}
-          </FsText>
+        <EmptyState
+          title={recipes.length === 0 ? 'Cook once, log in a tap' : 'No matches'}
+          text={recipes.length === 0 ? 'Add what goes in a dish and Hale works out each serving.' : 'Try a different word.'}
+        >
           {recipes.length === 0 && <Button title="New recipe" icon={Plus} onPress={() => router.push('/recipe/new')} style={{ marginTop: space[5], alignSelf: 'flex-start' }} />}
-        </View>
+        </EmptyState>
       ) : (
         filtered.map((r, i) => {
           const n = r.nutrition;

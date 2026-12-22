@@ -36,7 +36,7 @@ function Line({ share, text, label, index, play, accent }: { share: number; text
   const p = useSharedValue(animate ? 0 : 1);
   useEffect(() => {
     if (!animate) p.value = 1;
-    else if (play) p.value = withDelay(index * 90, withSpring(1, { damping: 15, stiffness: 130 }));
+    else if (play) p.value = withDelay(index * 90, withSpring(1, { damping: 18, stiffness: 130, overshootClamping: true }));
   }, [play, animate, index, p]);
   const grow = useAnimatedStyle(() => ({ width: `${Math.max(0, p.value) * Math.max(0.04, share) * 100}%` }));
   return (

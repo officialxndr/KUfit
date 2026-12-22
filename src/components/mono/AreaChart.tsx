@@ -1,9 +1,10 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Path, Circle, Line, Defs, LinearGradient, Stop } from 'react-native-svg';
 
 import { Text } from '@/components/ui/Text';
+import { useMotion } from '@/lib/useMotion';
 import { type } from '@/theme/text';
 import { colors, themedStyles } from '@/theme/tokens';
 
@@ -35,7 +36,7 @@ function smooth(p: [number, number][]): string {
  * full-width chart (`goal` line, dashed `projection` to a target, right-hand scale).
  */
 export function AreaChart({
-  points, faint, height = 150, goal, goalLabel, projection, scale = false, format = (n) => String(Math.round(n)), fill = true, dot = true, strokeWidth = 3, inspect, bleed = 0,
+  points, faint, height = 150, goal, goalLabel, projection, scale = false, format = (n) => String(Math.round(n)), fill = true, dot = true, strokeWidth = 3, inspect, bleed = 0, drop = 0,
 }: {
   points: AreaPoint[];
   /** Raw readings drawn quietly behind the main line. */
@@ -54,6 +55,8 @@ export function AreaChart({
   bleed?: number;
   /** Lets a finger scrub the line. Gets the point index while touching, null on release. */
   inspect?: (index: number | null) => void;
+  /** Raise it when a reading was just added: its dot falls onto the line, which gives and springs back. */
+  drop?: number;
 }) {
   const [w, setW] = useState(0);
   const pts = points.map((p, i) => ({ x: p.x ?? i, y: p.y }));
@@ -69,8 +72,25 @@ export function AreaChart({
   const right = scale ? 38 + bleed * 0.6 : dot ? 7 : 0;
   const X = (x: number) => ((x - x0) / ((x1 - x0) || 1)) * (w - right);
   const Y = (y: number) => height - ((y - lo) / (hi - lo)) * height;
-  const line = smooth(pts.map((p) => [X(p.x), Y(p.y)] as [number, number]));
+  const { animate } = useMotion();
+  const [land, setLand] = useState<{ fall: number; dip: number } | null>(null);
+  useEffect(() => {
+    if (!drop || !animate) return;
+    let frame = 0, start = 0;
+    const step = (now: number) => {
+      start ||= now;
+      const t = (now - start - 260) / 1000; // a beat, so the page is back in view first
+      const since = t - 0.36;
+      setLand(since < 0 ? { fall: Math.max(0, t / 0.36), dip: 0 } : { fall: 1, dip: 20 * Math.exp(-5.5 * since) * Math.sin(17 * since) });
+      if (since < 1) frame = requestAnimationFrame(step); else setLand(null);
+    };
+    frame = requestAnimationFrame(step);
+    return () => { cancelAnimationFrame(frame); setLand(null); };
+  }, [drop, animate]);
+  // The end of the line gives under the dot; further back it holds still.
+  const give = (x: number) => { const k = Math.max(0, 1 - (X(last.x) - x) / (w * 0.3)); return land ? land.dip * k * k : 0; };
   const last = pts[pts.length - 1];
+  const line = smooth(pts.map((p) => [X(p.x), Y(p.y) + give(X(p.x))] as [number, number]));
   const [sel, setSel] = useState<number | null>(null);
   const at = useRef<(x: number) => void>(() => {});
   at.current = (px) => {
@@ -99,10 +119,10 @@ export function AreaChart({
           {ticks.map((t, i) => <Line key={i} x1={0} x2={w - right + 6} y1={Y(t)} y2={Y(t)} stroke={colors.border} strokeWidth={1} />)}
           {goal != null && <Line x1={0} x2={w - right} y1={Y(goal)} y2={Y(goal)} stroke={colors.muted} strokeDasharray="3 5" strokeWidth={1.2} />}
           {bg.length > 1 && <Path d={smooth(bg.map((p) => [X(p.x), Y(p.y)] as [number, number]))} stroke={colors.muted} strokeOpacity={0.45} strokeWidth={1.4} fill="none" />}
-          {projection && <Line x1={X(last.x)} y1={Y(last.y)} x2={X(projection.x)} y2={Y(projection.y)} stroke={colors.primary} strokeWidth={2} strokeDasharray="2 6" strokeLinecap="round" />}
+          {projection && <Line x1={X(last.x)} y1={Y(last.y) + give(X(last.x))} x2={X(projection.x)} y2={Y(projection.y)} stroke={colors.primary} strokeWidth={2} strokeDasharray="2 6" strokeLinecap="round" />}
           <Path d={line} stroke={colors.primary} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          {dot && scale && <Circle cx={X(last.x)} cy={Y(last.y)} r={11} fill={colors.primary} fillOpacity={0.25} />}
-          {dot && <Circle cx={X(last.x)} cy={Y(last.y)} r={5} fill={colors.primary} />}
+          {dot && scale && !land && <Circle cx={X(last.x)} cy={Y(last.y)} r={11} fill={colors.primary} fillOpacity={0.25} />}
+          {dot && <Circle cx={X(last.x)} cy={land ? (Y(last.y) + 12) * land.fall ** 2 - 12 + give(X(last.x)) : Y(last.y)} r={land ? 6.5 : 5} fill={land ? colors.text : colors.primary} />}
           {sel != null && pts[sel] && <Line x1={X(pts[sel].x)} x2={X(pts[sel].x)} y1={0} y2={height} stroke={colors.muted} strokeWidth={1} />}
           {sel != null && pts[sel] && <Circle cx={X(pts[sel].x)} cy={Y(pts[sel].y)} r={6} fill={colors.text} />}
           {projection && <Circle cx={X(projection.x) - 1} cy={Y(projection.y)} r={4.5} fill={colors.bg} stroke={colors.primary} strokeWidth={2} />}

@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { View, StyleSheet, ActivityIndicator, Image, Alert } from 'react-native';
+import { View, StyleSheet, Image, Alert } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { Camera } from 'lucide-react-native';
 
+import { BlockLoader } from '@/components/anim/BlockLoader';
 import { FsText, Button, Segmented } from '@/components/ui';
 import { FormPage, NameInput, NumberTile } from '@/components/ui/form';
 import { foodRepo } from '@/lib/repositories/FoodRepo';
@@ -114,7 +115,7 @@ export default function EstimateMeal() {
       {photoUri && <Image source={{ uri: photoUri }} style={styles.photo} resizeMode="cover" />}
       {processing ? (
         <View style={{ paddingVertical: space[5], gap: space[3], alignItems: 'flex-start' }}>
-          <ActivityIndicator color={colors.primary} />
+          <BlockLoader />
           <FsText variant="display">Working out what’s on your plate</FsText>
           {isThinking && <FsText variant="body" style={{ color: colors.muted }}>This model thinks first, so it takes a bit longer.</FsText>}
         </View>

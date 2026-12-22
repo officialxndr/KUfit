@@ -1,4 +1,5 @@
-import { View, ScrollView, StyleSheet, RefreshControl } from 'react-native';
+import { View, Platform, ScrollView, StyleSheet, RefreshControl } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 
 import { colors, space, PAGE_PADDING, themedStyles, pageGlow } from '@/theme/tokens';
@@ -17,6 +18,7 @@ import { AppHeader } from './AppHeader';
 import { BottomNav } from './BottomNav';
 import { nextRoutineWorkout } from './quickActionNotes';
 import { QuickActionsSheet } from './QuickActionsSheet';
+import { BarbellRefresh } from '@/components/anim/BarbellRefresh';
 import { ScreenTransition } from '@/components/anim/ScreenTransition';
 import { FeatureTour } from '@/components/FeatureTour';
 import { TourMenu } from '@/components/TourMenu';
@@ -39,6 +41,7 @@ import { HealthMeasure } from '@/screens/HealthMeasure';
 import { SettingsView } from '@/screens/SettingsView';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { registerMainScroll, emitMainScrollNearEnd } from '@/lib/appScroll';
+import { useMotion } from '@/lib/useMotion';
 import { workoutInProgress } from '@/lib/workoutInProgress';
 import { todayLocal } from '@/lib/date';
 import { useLayout, MAX_CONTENT } from '@/lib/useLayout';
@@ -74,8 +77,14 @@ export function AppShell() {
     haptic.tap();
     useRefreshStore.getState().bump();
     // Reads are synchronous; a short spinner just gives the gesture a beat.
-    setTimeout(() => setRefreshing(false), 500);
+    setTimeout(() => setRefreshing(false), barbell ? 900 : 500);
   };
+
+  // iPhones let the page be pulled past its top, so the bar can bend with it. Android can't, and
+  // keeps its own spinner.
+  const { animate } = useMotion();
+  const pull = useSharedValue(0);
+  const barbell = Platform.OS === 'ios' && animate;
 
   const { wide } = useLayout();
   const tabs = tabsFor(section);
@@ -183,6 +192,8 @@ export function AppShell() {
         rightAction={section !== 'settings' ? { icon: Target, onPress: () => router.push({ pathname: '/goals', params: { tab: section === 'food' ? 'food' : section === 'workout' ? 'training' : 'weight' } }), label: 'Goals' } : undefined}
       />
 
+      <View style={{ flex: 1 }}>
+      {barbell && <BarbellRefresh pull={pull} refreshing={refreshing} />}
       <ScrollView
         ref={scrollRef}
         style={styles.scroll}
@@ -190,19 +201,21 @@ export function AppShell() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
-        scrollEventThrottle={64}
+        scrollEventThrottle={barbell ? 16 : 64}
         onScroll={(e) => {
           const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+          if (barbell && (contentOffset.y < 0 || pull.value > 0)) pull.value = Math.max(0, -contentOffset.y);
           if (contentSize.height - contentOffset.y - layoutMeasurement.height < 600) emitMainScrollNearEnd();
         }}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={barbell ? 'transparent' : colors.primary} colors={[colors.primary]} />
         }
       >
         <ScreenTransition transitionKey={`${section}:${activeSub}`} direction={dirRef.current}>
           <SectionContent section={section} activeSub={activeSub} />
         </ScreenTransition>
       </ScrollView>
+      </View>
 
       </View>
       {!wide && nav}

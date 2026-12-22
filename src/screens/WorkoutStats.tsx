@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { BarChart2 } from 'lucide-react-native';
 
+import { EmptyState } from '@/components/anim/SleepyBlock';
 import { Card, FsText, Row } from '@/components/ui';
 import { Bars, Columns, Hero, Meter } from '@/components/mono';
 import { MuscleMap } from '@/components/MuscleMap';
@@ -13,7 +13,7 @@ import { useDateRange } from '@/lib/useDateRange';
 import { usePullRefresh } from '@/stores/refreshStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { formatWeight, formatVolume } from '@/lib/units';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, space, themedStyles } from '@/theme/tokens';
 
 const DAY_MS = 86_400_000;
 const parse = (iso: string) => new Date(`${iso}T00:00:00`);
@@ -90,13 +90,7 @@ export function WorkoutStats() {
   if (!data) return null;
   if (!data.hasAny) {
     return (
-      <View style={styles.empty}>
-        <View style={styles.emptyIcon}><BarChart2 color={colors.muted} size={28} /></View>
-        <FsText variant="cardTitle" style={{ color: colors.muted }}>No stats yet</FsText>
-        <FsText variant="caption" style={{ textAlign: 'center', maxWidth: 260 }}>
-          Finish a few workouts and your training stats will appear here.
-        </FsText>
-      </View>
+      <EmptyState title="No stats yet" text="Finish a workout and this wakes up." />
     );
   }
 
@@ -168,7 +162,5 @@ export function WorkoutStats() {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  empty: { alignItems: 'center', paddingVertical: space[8], gap: space[2] },
-  emptyIcon: { width: 56, height: 56, borderRadius: radius.full, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', marginBottom: space[2] },
   axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, marginBottom: space[5] },
 }));

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, Pressable, ScrollView } from 'react-native';
-import { Star, Scale as ScaleIcon } from 'lucide-react-native';
+import { Keyboard, View, StyleSheet, Pressable, ScrollView } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
+import { Check, Star, Scale as ScaleIcon } from 'lucide-react-native';
 
 import { BottomSheet, SheetScroll } from '@/components/BottomSheet';
 import { Button, FsText, IconButton } from '@/components/ui';
@@ -11,6 +12,9 @@ import { ScaleWeighBar } from '@/components/ScaleWeighBar';
 import { useScale } from '@/lib/scales/useScale';
 import type { ScaleDisplayUnit } from '@/lib/scales/types';
 import { fromServings, neatAmount, normalUnit, readCount, readMeasure, servingGrams, toServings, unitsFor, type FoodUnit, MASS } from '@/lib/foodUnits';
+import { haptic } from '@/lib/haptics';
+import { useMotion } from '@/lib/useMotion';
+import { EASE } from '@/theme/motion';
 import { foodRepo } from '@/lib/repositories/FoodRepo';
 import { resolveTargets } from '@/lib/targets';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -186,16 +190,39 @@ export function FoodQuantitySheet({
     if (weighing && scale.status === 'connected' && SCALE_DISPLAY_UNIT[key]) scale.setUnit(SCALE_DISPLAY_UNIT[key]);
   };
 
+  // Adding shows a check while the calories split into the macros, then hands the food over.
+  // Closing the sheet in that moment still adds it.
+  const { animate } = useMotion();
+  const [added, setAdded] = useState(false);
+  const adding = baselineQty === 0 && !onDelete;
+  const pending = useRef<{ timer: ReturnType<typeof setTimeout>; go: () => void } | null>(null);
+  const split = useSharedValue(0);
+  const [row, setRow] = useState({ width: 0, y: 0 });
+  useEffect(() => { if (food) { setAdded(false); split.value = 0; } }, [foodKey, !food]); // eslint-disable-line react-hooks/exhaustive-deps
   const submit = () => {
-    if (food && servings > 0) onSubmit(servings, { amount: Number(amount.replace(',', '.')) || 0, unit });
+    if (!food || !(servings > 0) || pending.current) return;
+    const go = () => { pending.current = null; onSubmit(servings, { amount: Number(amount.replace(',', '.')) || 0, unit }); };
+    if (!adding || !animate) return go();
+    Keyboard.dismiss();
+    haptic.success();
+    setAdded(true);
+    if (!hideDayContext) split.value = withTiming(1, { duration: 620 });
+    pending.current = { go, timer: setTimeout(go, hideDayContext ? 320 : 760) };
+  };
+  const close = () => {
+    const p = pending.current;
+    if (!p) return onClose();
+    clearTimeout(p.timer);
+    p.go();
   };
 
   const lastFood = useRef<SheetFood | null>(null);
+  const dayTotals = useRef<ReturnType<typeof foodRepo.getDayTotals> | null>(null);
   if (food) lastFood.current = food;
   const shown = food ?? lastFood.current;
 
   return (
-    <BottomSheet visible={!!food} onClose={onClose}>
+    <BottomSheet visible={!!food} onClose={close}>
       {shown && (() => {
         const units = unitsFor(shown);
         const picked = units.find((u) => u.key === unit) ?? units[0];
@@ -207,7 +234,9 @@ export function FoodQuantitySheet({
         const size = amount.length > 6 ? 44 : amount.length > 5 ? 52 : amount.length > 4 ? 60 : amount.length > 3 ? 72 : 84;
         const add = { cal: shown.calories * qty, p: shown.protein * qty, c: shown.carbs * qty, f: shown.fat * qty };
         const targets = resolveTargets(profile);
-        const totals = foodRepo.getDayTotals(date);
+        // While the sheet slides away, what was just added must not count twice.
+        if (food || !dayTotals.current) dayTotals.current = foodRepo.getDayTotals(date);
+        const totals = dayTotals.current;
         // Strip the existing entry's contribution so edits replace it.
         const base = {
           cal: totals.calories - shown.calories * baselineQty,
@@ -269,23 +298,26 @@ export function FoodQuantitySheet({
               {/* Live weigh bar: the scale's grams drive the amount above. */}
               {weighing && <ScaleWeighBar scale={scale} onSimulate={() => setSim(true)} onClose={() => { setWeighing(false); setSim(false); }} />}
 
-              <View style={{ marginTop: space[5] }}>
+              <View style={{ marginTop: space[5] }} onLayout={(e) => { const { width } = e.nativeEvent.layout; setRow((r) => (r.width === width ? r : { ...r, width })); }}>
                 <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
                   <FsText variant="display">{Math.round(add.cal)}</FsText>
                   <FsText variant="body" style={{ color: colors.muted, flex: 1 }}>calories</FsText>
                   {goal > 0 && <FsText variant="body">{left >= 0 ? `${left} left after this` : `${-left} over after this`}</FsText>}
                 </View>
                 {goal > 0 && <DayBar before={base.cal} add={add.cal} goal={goal} height={14} />}
-                <View style={{ flexDirection: 'row', gap: 14, marginTop: space[4] }}>
+                <View style={{ flexDirection: 'row', gap: 14, marginTop: space[4] }} onLayout={(e) => { const { y } = e.nativeEvent.layout; setRow((r) => (r.y === y ? r : { ...r, y })); }}>
                   {([['Protein', add.p, base.p, targets.proteinTarget], ['Carbs', add.c, base.c, targets.carbsTarget], ['Fat', add.f, base.f, targets.fatTarget]] as const).map(([label, v, before, target]) => (
                     <View key={label} style={{ flex: 1 }}>
                       <FsText variant="caption">{label}</FsText>
                       <FsText variant="h2" style={{ marginBottom: 6 }}>{Math.round(v)} g</FsText>
-                      {!hideDayContext && !!target && <DayBar before={before} add={v} goal={target} />}
+                      {!hideDayContext && !!target && <Bump t={split} on={added && v >= 0.5}><DayBar before={before} add={v} goal={target} /></Bump>}
                     </View>
                   ))}
                 </View>
-                {goal > 0 && <FsText variant="caption" style={{ marginTop: space[2] }}>Blue is this food, on top of what you’ve already eaten.</FsText>}
+                {added && !hideDayContext && row.width > 0 && [add.p, add.c, add.f].map((v, i) => v >= 0.5 && (
+                  <MacroDot key={i} t={split} i={i} toX={((row.width - 28) / 3 + 14) * i + 16} toY={row.y + 34} />
+                ))}
+                {goal > 0 && <FsText variant="caption" style={{ marginTop: space[2] }}>The bright part is this food, on top of what you’ve already eaten.</FsText>}
               </View>
 
               <View style={{ marginTop: space[5] }}>
@@ -300,13 +332,33 @@ export function FoodQuantitySheet({
 
             <View style={{ flexDirection: 'row', gap: space[2], paddingTop: space[3] }}>
               {onDelete && <Button title="Delete" variant="soft" textColor={colors.danger} onPress={onDelete} />}
-              <Button title={submitLabel} onPress={submit} disabled={!(qty > 0)} style={{ flex: 1 }} />
+              <Button title={added ? 'Added' : submitLabel} icon={added ? Check : undefined} variant={added ? 'accent' : 'primary'} onPress={submit} disabled={!(qty > 0)} style={{ flex: 1 }} />
             </View>
           </>
         );
       })()}
     </BottomSheet>
   );
+}
+
+/** One of the three drops the calories split into on their way to protein, carbs and fat. */
+function MacroDot({ t, i, toX, toY }: { t: SharedValue<number>; i: number; toX: number; toY: number }) {
+  const style = useAnimatedStyle(() => {
+    const p = Math.max(0, Math.min(1, (t.value - i * 0.1) / 0.75)), e = p * p * (3 - 2 * p);
+    return {
+      opacity: p <= 0 ? 0 : p > 0.9 ? (1 - p) * 10 : 1,
+      transform: [{ translateX: 26 + (toX - 26) * e }, { translateY: 20 + (toY - 20) * e - Math.sin(Math.PI * e) * 26 }, { scale: 1.25 - 0.5 * e }],
+    };
+  });
+  return <Animated.View pointerEvents="none" style={[styles.dot, style]} />;
+}
+
+/** The macro's bar jumps as its drop lands. */
+function Bump({ t, on, children }: { t: SharedValue<number>; on: boolean; children: React.ReactNode }) {
+  const scale = useSharedValue(1);
+  useEffect(() => { if (on && t) scale.value = withDelay(430, withSequence(withTiming(2.4, { duration: 90, easing: EASE.out }), withTiming(1, { duration: 200 }))); }, [on, scale, t]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scaleY: scale.value }] }));
+  return <Animated.View style={style}>{children}</Animated.View>;
 }
 
 /** What you've had today, then what this adds, out of the day's target. */
@@ -322,4 +374,5 @@ function DayBar({ before, add, goal, height = 5 }: { before: number; add: number
 
 const styles = themedStyles(() => StyleSheet.create({
   amount: { height: 100, lineHeight: 100, color: colors.text, letterSpacing: -2.5, paddingVertical: 0, paddingHorizontal: 0 },
+  dot: { position: 'absolute', left: -9, top: -9, width: 18, height: 18, borderRadius: 9, backgroundColor: colors.primary },
 }));

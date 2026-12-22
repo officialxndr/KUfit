@@ -1,11 +1,10 @@
-import { useMemo } from 'react';
-import { View, Pressable, StyleSheet } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { useEffect, useMemo, type ReactNode } from 'react';
+import { View, Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 
 import { FsText } from '@/components/ui';
 import { BottomSheet } from '@/components/BottomSheet';
 import { useMotion } from '@/lib/useMotion';
-import { DURATION } from '@/theme/motion';
 import { colors, space, radius, themedStyles } from '@/theme/tokens';
 import type { FabAction } from './config';
 import { quickActionNote } from './quickActionNotes';
@@ -26,16 +25,14 @@ export function QuickActionsSheet({
   onAction: (key: string) => void;
   onClose: () => void;
 }) {
-  const { animate } = useMotion();
   // Read once per opening, not on every render of the shell.
   const notes = useMemo(() => (visible ? actions.map((a) => quickActionNote(a.key)) : []), [visible, actions]);
   const [main, ...rest] = actions;
-  const enter = (i: number) => (animate ? FadeInDown.duration(DURATION.base).delay(i * 40) : undefined);
 
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       {main && (
-        <Animated.View entering={enter(0)}>
+        <JumpOut order={0} side={0}>
           <Pressable
             style={({ pressed }) => [styles.main, pressed && styles.pressed]}
             onPress={() => onAction(main.key)}
@@ -48,11 +45,11 @@ export function QuickActionsSheet({
             </View>
             <main.icon color={colors.onBlock1} size={34} strokeWidth={1.5} />
           </Pressable>
-        </Animated.View>
+        </JumpOut>
       )}
       <View style={styles.tiles}>
         {rest.map((a, i) => (
-          <Animated.View key={a.key} entering={enter(i + 1)} style={styles.slot}>
+          <JumpOut key={a.key} order={i + 1} side={i === rest.length - 1 && i % 2 === 0 ? 0 : i % 2 ? 1 : -1} style={styles.slot}>
             <Pressable
               style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
               onPress={() => onAction(a.key)}
@@ -65,11 +62,25 @@ export function QuickActionsSheet({
                 {!!notes[i + 1] && <FsText variant="caption" numberOfLines={2}>{notes[i + 1]}</FsText>}
               </View>
             </Pressable>
-          </Animated.View>
+          </JumpOut>
         ))}
       </View>
     </BottomSheet>
   );
+}
+
+/** Springs a choice out of the "+" below, one after another. `side` is its column. */
+function JumpOut({ order, side, style, children }: { order: number; side: -1 | 0 | 1; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  const { animate } = useMotion();
+  const p = useSharedValue(animate ? 0 : 1);
+  useEffect(() => {
+    p.value = animate ? withDelay(110 + order * 50, withSpring(1, { damping: 13, stiffness: 190, mass: 0.7 })) : 1;
+  }, [animate, order, p]);
+  const jump = useAnimatedStyle(() => {
+    const away = 1 - p.value;
+    return { opacity: Math.min(1, p.value * 2.5), transform: [{ translateX: -side * 80 * away }, { translateY: 150 * away }, { scale: Math.max(0.01, 0.25 + 0.75 * p.value) }] };
+  });
+  return <Animated.View style={[style, jump]}>{children}</Animated.View>;
 }
 
 const styles = themedStyles(() => StyleSheet.create({

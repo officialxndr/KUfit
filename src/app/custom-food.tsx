@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, Pressable, Alert, ActivityIndicator } from 'react-native';
+import { BlockLoader } from '@/components/anim/BlockLoader';
 import { TextInput } from '@/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -248,7 +249,7 @@ export default function CustomFood() {
 
       {processing && (
         <View style={styles.processing}>
-          <ActivityIndicator size="large" color={colors.primary} />
+          <BlockLoader size={84} />
           <FsText variant="display" style={{ textAlign: 'center', marginTop: space[4] }}>Reading the label</FsText>
           {visionReady && (
             <FsText variant="body" style={{ color: colors.muted, textAlign: 'center', marginTop: space[2] }}>

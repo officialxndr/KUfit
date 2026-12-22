@@ -19,6 +19,13 @@ Honest status of the rebuild. **Update this when features land or plans change.*
 - [x] **Soft accent glow**: pages, cards, sheets, meal blocks and bars fade with the accent color, dark and light themes.
 - [x] **Weigh a recipe** (`recipe/log`): as written, ingredient by ingredient in any order with a ring that closes on
       the target, or one bowl out of a weighed pot. Servings chooser, whole pieces, leftovers. Not yet tried on a real scale.
+- [x] **Effort rating and a new finish page**: after a workout you pick 1 to 10 (or skip), then a block per exercise
+      stacks up over time, sets, effort, heart rate and a comparison with last time. Effort can be changed later.
+- [x] **Renpho tape on the body**: the tape wraps the spot being measured, its own button saves, with an undo.
+      Not yet tried on the real tape.
+- [x] **Animations round**: set check, new best, rest 3-2-1, exercise swap, water glass, tape ruler for measuring by
+      hand, food splitting into macros, day line, weigh-in drop, delete, stretching tabs, quick actions, week to month
+      bars, stacking loader, sleeping block on empty pages, barbell pull-to-refresh (iPhone). All follow Reduce Motion.
 - [ ] **Textures**: mockups shown, undecided for now.
 - [x] **Swap an exercise mid-workout**, **warm-up calculator with plates**, and a quiet **weight-increase hint**
       (Settings → Workouts turns it off).

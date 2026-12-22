@@ -13,6 +13,7 @@ import { isoLocalDay, parseLocalDay, addDays, shortDate } from '@/lib/date';
 import { KebabMenu, type KebabMenuItem } from '@/components/KebabMenu';
 import { MonthCalendar } from '@/components/MonthCalendar';
 import { SwipeToDelete } from '@/components/SwipeToDelete';
+import { DayLine } from '@/components/DayLine';
 import { FoodQuantitySheet, type SheetFood } from '@/components/FoodQuantitySheet';
 import { WaterCard } from '@/components/WaterCard';
 import { useMotion } from '@/lib/useMotion';
@@ -332,6 +333,7 @@ export function FoodToday() {
           ...(burned > 0 ? [{ label: 'Burned', value: Math.round(burned).toLocaleString() }] : []),
         ]}
       />
+      {goal > 0 && <DayLine key={date} value={totals.calories} goal={goal} />}
       {logs.length > 0 && <Blocks blocks={blocks} onPress={onBlock} />}
       <MacroRow items={[
         { label: 'Protein', value: totals.protein, target: targets.proteinTarget },

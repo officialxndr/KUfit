@@ -4,12 +4,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
-import { X, ScanLine, Plus, Star, Pencil, Trash2 } from 'lucide-react-native';
+import { X, ScanLine, Star, Pencil, Trash2 } from 'lucide-react-native';
 
 import { FsText, Button, IconButton, Row as ListRow, Segmented } from '@/components/ui';
 import { ModalHeader } from '@/components/ModalHeader';
 import { SearchField } from '@/components/mono';
 import { KebabMenu } from '@/components/KebabMenu';
+import { ADDED_MS, AddMark } from '@/components/anim/AddMark';
+import { EmptyState } from '@/components/anim/SleepyBlock';
 import { Skeleton } from '@/components/anim/Skeleton';
 import { FoodQuantitySheet, type SheetFood } from '@/components/FoodQuantitySheet';
 import { searchFood, barcodeLookup, ensureFoodItem, fromLocal, withServing, type FoodCandidate } from '@/lib/foodSearch';
@@ -17,6 +19,8 @@ import { foodRepo } from '@/lib/repositories/FoodRepo';
 import { colors, PAGE_PADDING, space, themedStyles, pageGlow } from '@/theme/tokens';
 import type { FoodItem, MealType, Recipe, SavedMeal } from '@/types';
 import { todayLocal } from '@/lib/date';
+import { haptic } from '@/lib/haptics';
+import { useMotion } from '@/lib/useMotion';
 
 type Tab = 'search' | 'recent' | 'favorites';
 const TABS: { key: Tab; label: string }[] = [
@@ -107,9 +111,16 @@ export default function AddFoodModal() {
   ], [savedMeals, recipes, foods]);
 
   /** Fan a saved meal out into individual logs for this day/meal, then close. */
+  const { animate } = useMotion();
+  const [addedMeal, setAddedMeal] = useState<string | null>(null);
+  const leaving = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (leaving.current) clearTimeout(leaving.current); }, []);
   const addSavedMeal = (m: SavedMeal) => {
+    if (leaving.current) return;
     foodRepo.addSavedMeal(m.id, date, meal);
-    router.back();
+    haptic.success();
+    setAddedMeal(m.id);
+    leaving.current = setTimeout(() => router.back(), animate ? ADDED_MS : 0);
   };
   const removeSavedMeal = (m: SavedMeal) =>
     Alert.alert('Delete saved meal?', `“${m.name}” will be removed. What you’ve logged stays.`, [
@@ -204,7 +215,7 @@ export default function AddFoodModal() {
     );
   }
 
-  const empty = tab === 'favorites' ? 'Tap the star on a food to keep it here.' : q.trim().length < 2 ? 'Foods you’ve logged show up here.' : 'No matches. Try fewer words, or scan the barcode.';
+  const empty = tab === 'favorites' ? 'Tap the star on a food to keep it here.' : q.trim().length < 2 ? 'Foods you’ve logged show up here.' : 'Try fewer words, or scan the barcode.';
   const wide = { width: '100%', maxWidth: 720, alignSelf: 'center' } as const;
   return (
     <View style={styles.screen}>
@@ -234,7 +245,7 @@ export default function AddFoodModal() {
         keyExtractor={(item, i) => (item.kind === 'savedMeal' ? `m${item.meal.id}` : item.kind === 'recipe' ? `r${item.recipe.id}` : `f${item.food.localId ?? item.food.barcode ?? item.food.name}`) + i}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[wide, { paddingHorizontal: PAGE_PADDING, paddingBottom: 200 }]}
-        ListEmptyComponent={loading ? null : <FsText variant="body" style={{ color: colors.muted, marginVertical: space[4] }}>{empty}</FsText>}
+        ListEmptyComponent={loading ? null : <EmptyState title={tab === 'favorites' ? 'No favorites yet' : q.trim().length < 2 ? 'Nothing here yet' : 'No matches'} text={empty} />}
         ListFooterComponent={loading ? null : (
           <View style={{ paddingTop: space[4], gap: space[2] }}>
             <View style={{ flexDirection: 'row', gap: space[2] }}>
@@ -262,7 +273,7 @@ export default function AddFoodModal() {
                     { icon: Trash2, label: 'Delete', danger: true, onPress: () => removeSavedMeal(item.meal) },
                   ]}
                 />
-                <Plus color={colors.primary} size={20} />
+                <AddMark done={addedMeal === item.meal.id} />
               </>
             }
           />
@@ -273,7 +284,7 @@ export default function AddFoodModal() {
             sub="Recipe, per serving"
             value={item.recipe.nutrition ? String(Math.round(item.recipe.nutrition.perServingCalories)) : null}
             onPress={() => pickRecipe(item.recipe)}
-            right={<Plus color={colors.primary} size={20} />}
+            right={<AddMark />}
           />
         ) : (
           <ListRow
@@ -289,7 +300,7 @@ export default function AddFoodModal() {
                     <Star color={item.food.isFavorite ? colors.primary : colors.muted} size={18} strokeWidth={1.8} fill={item.food.isFavorite ? colors.primary : 'transparent'} />
                   </Pressable>
                 )}
-                <Plus color={colors.primary} size={20} />
+                <AddMark />
               </>
             }
           />

@@ -361,6 +361,8 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
   summed). The inline selectors are the reusable `components/{Dropdown,PerArmDropdown,AttachmentDropdown,
   LoadDropdown}` — keep `Dropdown`'s visibility/position as separate state (so the menu doesn't flash to
   the corner on close; same for `KebabMenu`).
+- **Loading and empty**: use `BlockLoader` and `EmptyState` (`components/anim/`) for them, not a spinner or a gray icon.
+  In a worklet read shared values directly or through `useDerivedValue`: a helper function hides them and nothing moves.
 - **Exiting modal routes** pushed over `(tabs)` (session/workout-summary/template/new): set the section on
   `navStore` then **`router.back()`** — never `router.replace('/(tabs)')`, which stacks a second tabs
   screen → a double "wipe" transition. (Onboarding is the exception: it was *reached* via replace.)

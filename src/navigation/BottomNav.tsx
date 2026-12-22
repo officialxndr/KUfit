@@ -1,14 +1,15 @@
-import { useEffect } from 'react';
-import { View, Pressable, StyleSheet } from 'react-native';
+import { useEffect, useState } from 'react';
+import { View, Pressable, StyleSheet, type LayoutRectangle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { Plus } from 'lucide-react-native';
 
+import { SlidingHighlight } from '@/components/anim/SlidingHighlight';
 import { FsText } from '@/components/ui';
 import { haptic } from '@/lib/haptics';
 import { useMotion } from '@/lib/useMotion';
 import { SPRING } from '@/theme/motion';
-import { colors, space, radius, themedStyles } from '@/theme/tokens';
+import { colors, space, radius, themedStyles, tint } from '@/theme/tokens';
 import { MAIN_SECTIONS, type Section, type SectionKey } from './config';
 
 const FAB = 58;
@@ -35,8 +36,14 @@ export function BottomNav({
   }, [fabOpen, animate, rot]);
   const spin = useAnimatedStyle(() => ({ transform: [{ rotate: `${rot.value * 45}deg` }] }));
 
+  // Where each section's icon sits, so the mark can slide behind it.
+  const [spots, setSpots] = useState<Partial<Record<SectionKey, { from: number; size: number }>>>({});
+  const place = (key: SectionKey, l: LayoutRectangle) =>
+    setSpots((s) => ({ ...s, [key]: rail ? { from: l.y + (l.height - 41) / 2 - 4, size: 31 } : { from: l.x + l.width / 2 - 28, size: 56 } }));
+  const mark = <SlidingHighlight axis={rail ? 'y' : 'x'} at={spots[active] ?? null} style={rail ? [styles.markRail, { left: insets.left + 15 }] : styles.mark} />;
+
   const tab = (s: Section) => (
-    <NavTab key={s.key} item={s} active={s.key === active} rail={rail} onPress={() => { haptic.tap(); onSelect(s.key); }} />
+    <NavTab key={s.key} item={s} active={s.key === active} rail={rail} onLayout={(l) => place(s.key, l)} onPress={() => { haptic.tap(); onSelect(s.key); }} />
   );
   const fab = (
     <View style={rail ? styles.fabRail : styles.fabSlot}>
@@ -56,6 +63,7 @@ export function BottomNav({
   if (rail) {
     return (
       <View style={[styles.rail, { paddingTop: insets.top + space[4], paddingLeft: insets.left, width: 88 + insets.left }]}>
+        {mark}
         {fab}
         {MAIN_SECTIONS.map(tab)}
       </View>
@@ -63,6 +71,7 @@ export function BottomNav({
   }
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+      {mark}
       {MAIN_SECTIONS.slice(0, 2).map(tab)}
       {fab}
       {MAIN_SECTIONS.slice(2).map(tab)}
@@ -70,10 +79,10 @@ export function BottomNav({
   );
 }
 
-function NavTab({ item, active, rail, onPress }: { item: Section; active: boolean; rail: boolean; onPress: () => void }) {
+function NavTab({ item, active, rail, onPress, onLayout }: { item: Section; active: boolean; rail: boolean; onPress: () => void; onLayout: (l: LayoutRectangle) => void }) {
   const { animate } = useMotion();
   const Icon = item.icon;
-  const tint = active ? colors.text : colors.muted;
+  const ink = active ? colors.text : colors.muted;
   const scale = useSharedValue(1);
   useEffect(() => {
     const to = active ? 1.1 : 1;
@@ -81,9 +90,9 @@ function NavTab({ item, active, rail, onPress }: { item: Section; active: boolea
   }, [active, animate, scale]);
   const pop = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
-    <Pressable style={rail ? styles.railTab : styles.tab} onPress={onPress} hitSlop={4} accessibilityRole="tab" accessibilityLabel={item.label} accessibilityState={{ selected: active }}>
-      <Animated.View style={pop}><Icon color={tint} size={23} strokeWidth={active ? 2.1 : 1.7} /></Animated.View>
-      <FsText variant="nav" numberOfLines={1} style={{ color: tint, marginTop: 4, fontWeight: active ? '600' : '400' }}>{item.label}</FsText>
+    <Pressable style={rail ? styles.railTab : styles.tab} onPress={onPress} onLayout={(e) => onLayout(e.nativeEvent.layout)} hitSlop={4} accessibilityRole="tab" accessibilityLabel={item.label} accessibilityState={{ selected: active }}>
+      <Animated.View style={pop}><Icon color={ink} size={23} strokeWidth={active ? 2.1 : 1.7} /></Animated.View>
+      <FsText variant="nav" numberOfLines={1} style={{ color: ink, marginTop: 4, fontWeight: active ? '600' : '400' }}>{item.label}</FsText>
     </Pressable>
   );
 }
@@ -94,6 +103,8 @@ const styles = themedStyles(() => StyleSheet.create({
     borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10, paddingHorizontal: 8,
   },
   tab: { flex: 1, minHeight: 50, alignItems: 'center', justifyContent: 'center' },
+  mark: { top: 10.5, height: 31, borderRadius: 16, backgroundColor: tint(0.24) },
+  markRail: { width: 56, borderRadius: 16, backgroundColor: tint(0.24) },
   fabSlot: { width: FAB + 18, alignItems: 'center' },
   fab: { width: FAB, height: FAB, borderRadius: radius.full, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' },
   rail: { backgroundColor: colors.bg, borderRightWidth: 1, borderRightColor: colors.border, alignItems: 'center', gap: space[2] },

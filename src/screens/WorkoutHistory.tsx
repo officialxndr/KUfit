@@ -3,6 +3,7 @@ import { View, StyleSheet, Pressable } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { CalendarDays, ChevronLeft, ChevronRight, X } from 'lucide-react-native';
 
+import { EmptyState } from '@/components/anim/SleepyBlock';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Badge, FsText } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
@@ -136,7 +137,9 @@ export function WorkoutHistory() {
         </Pressable>
       )}
       {visible.length === 0
-        ? <FsText variant="caption">{selectedDate ? 'No workouts on this day.' : 'No workouts this month.'}</FsText>
+        ? selectedDate
+          ? <FsText variant="caption">No workouts on this day.</FsText>
+          : <EmptyState title={sessions.length ? 'A quiet month' : 'No workouts yet'} text={sessions.length ? 'Nothing was logged this month.' : 'Finish a workout and it shows up here.'} />
         : visible.map(renderRow)}
     </>
   );

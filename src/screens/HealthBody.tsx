@@ -1,8 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Scale, TrendingDown, TrendingUp, Minus } from 'lucide-react-native';
+import { TrendingDown, TrendingUp, Minus } from 'lucide-react-native';
 
+import { EmptyState } from '@/components/anim/SleepyBlock';
 import { Button, Card, FsText, Row, Segmented } from '@/components/ui';
 import { Blocks, Columns, Hero, StatTile, TileGrid } from '@/components/mono';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
@@ -12,7 +13,7 @@ import { composition, targetWeightForBodyFat } from '@/lib/bodyComposition';
 import { computeBodyFatView } from '@/lib/bodyFatResolve';
 import { syncBodyFatGoalWeight } from '@/lib/goalWeight';
 import { haptic } from '@/lib/haptics';
-import { colors, radius, space, themedStyles, veil } from '@/theme/tokens';
+import { colors, space, themedStyles } from '@/theme/tokens';
 import type { WeightEntry, BodyMeasurement, UnitSystem, Sex } from '@/types';
 import { todayLocal } from '@/lib/date';
 
@@ -253,14 +254,9 @@ export function HealthBody() {
 
 function Empty({ message, action }: { message: string; action?: { label: string; onPress: () => void } }) {
   return (
-    <View style={styles.empty}>
-      <View style={styles.emptyIcon}><Scale color={colors.muted} size={28} /></View>
-      <FsText variant="cardTitle" style={{ color: colors.muted }}>No composition yet</FsText>
-      <FsText variant="caption" style={{ textAlign: 'center', maxWidth: 260 }}>{message}</FsText>
-      {action && (
-        <Button title={action.label} variant="ghost" onPress={action.onPress} style={{ marginTop: space[3] }} />
-      )}
-    </View>
+    <EmptyState title="Nothing here yet" text={message}>
+      {action && <Button title={action.label} variant="soft" onPress={action.onPress} style={{ marginTop: space[5] }} />}
+    </EmptyState>
   );
 }
 
@@ -352,9 +348,4 @@ const styles = themedStyles(() => StyleSheet.create({
   marker: { position: 'absolute', top: -5, width: 6, height: 24, borderRadius: 3, marginLeft: -3, backgroundColor: colors.text, borderWidth: 1.5, borderColor: colors.bg },
   dexaGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3], rowGap: space[3] },
   mini: { width: '47%', flexGrow: 1 },
-  empty: { alignItems: 'center', paddingVertical: space[8], gap: space[2] },
-  emptyIcon: {
-    width: 56, height: 56, borderRadius: radius.full, backgroundColor: veil(),
-    alignItems: 'center', justifyContent: 'center', marginBottom: space[2],
-  },
 }));
