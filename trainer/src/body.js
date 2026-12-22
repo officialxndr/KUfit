@@ -25,7 +25,7 @@ function solveArm(k,s,S,R){
  let d=G.clone().sub(S).normalize();const l1=DIM.A1,l2=DIM.A2+DIM.palm,D=G.clone().sub(S),l=Math.min(D.length(),(l1+l2)*.9985);D.normalize();const pp=pole.clone().addScaledVector(D,-pole.dot(D)).normalize(),x=(l1*l1-l2*l2+l*l)/(2*l),h=Math.sqrt(Math.max(0,l1*l1-x*x)),E=S.clone().addScaledVector(D,x).addScaledVector(pp,h);d=S.clone().addScaledVector(D,l).sub(E).normalize();
  if(k.fl){const a=ax(d);d.applyQuaternion(new Q().setFromAxisAngle(a.addScaledVector(d,-a.dot(d)).normalize(),k.fl*s))}
  return{grip:G,dir:d,axis:ax(d),pole,curl:k.c}}
-const handP=k=>k.W?(s=>k.W instanceof V?k.W.clone().multiply(v(s,1,1)):k.W(s)):k.hw?((s,S)=>S.clone().add(v(k.hw[0]*s,k.hw[1],k.hw[2]))):((s,S,L)=>S.clone().add(L(k.h)));
+const handP=k=>k.W?((s,...a)=>k.W instanceof V?k.W.clone().multiply(v(s,1,1)):k.W(s,...a)):k.hw?((s,S)=>S.clone().add(v(k.hw[0]*s,k.hw[1],k.hw[2]))):((s,S,L)=>S.clone().add(L(k.h)));
 /* blend two arm keys at p */
 function mixArm(a,b,p){const n=(x,y,d=0)=>lerp(x??d,y??d,p),o={g:n(a.g,b.g),fl:n(a.fl,b.fl),c:n(a.c,b.c,1),cu:a.cu!==undefined||b.cu!==undefined?n(a.cu,b.cu):undefined,cf:n(a.cf,b.cf)};
  if(a.ax||b.ax)o.ax=mixA(a.ax||b.ax,b.ax||a.ax,p);if(a.axw||b.axw)o.axw=mixA(a.axw||b.axw,b.axw||a.axw,p);

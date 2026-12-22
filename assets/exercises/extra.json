@@ -1609,5 +1609,996 @@
       "Pull the handle to your upper chest, driving the elbows down and back, then return under control to a full stretch.",
       "Repeat for the desired number of repetitions."
     ]
+  },
+  {
+    "exerciseDbId": "hale-rowing-machine",
+    "name": "Rowing Machine",
+    "muscleGroup": "Cardio",
+    "equipment": "Machine",
+    "category": "CARDIO",
+    "musclesPrimary": [
+      "Cardiovascular system"
+    ],
+    "musclesSecondary": [
+      "Quads",
+      "Hamstrings",
+      "Upper back"
+    ],
+    "instructions": [
+      "Strap your feet in, grab the handle and sit tall with your shins vertical.",
+      "Push hard with your legs first, then lean back slightly and pull the handle to your lower ribs.",
+      "Straighten your arms, lean forward, then bend your knees to slide back to the start.",
+      "Keep the push strong and the return slow and relaxed."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-stair-climber",
+    "name": "Stair Climber",
+    "muscleGroup": "Cardio",
+    "equipment": "Machine",
+    "category": "CARDIO",
+    "musclesPrimary": [
+      "Cardiovascular system"
+    ],
+    "musclesSecondary": [
+      "Glutes",
+      "Quads",
+      "Calves"
+    ],
+    "instructions": [
+      "Step on, set an easy speed and stand tall with your hands resting lightly on the rails.",
+      "Step through your whole foot and let each step come down fully before the next.",
+      "Avoid leaning your weight on the rails.",
+      "Slow the machine down before stepping off."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-elliptical",
+    "name": "Elliptical",
+    "muscleGroup": "Cardio",
+    "equipment": "Machine",
+    "category": "CARDIO",
+    "musclesPrimary": [
+      "Cardiovascular system"
+    ],
+    "musclesSecondary": [
+      "Quads",
+      "Glutes",
+      "Hamstrings"
+    ],
+    "instructions": [
+      "Stand tall on the foot plates and hold the moving handles.",
+      "Push and pull the handles while your feet glide in a smooth oval.",
+      "Keep your heels down as much as is comfortable.",
+      "Raise the resistance or ramp to make it harder."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-treadmill-run",
+    "name": "Treadmill Run",
+    "muscleGroup": "Cardio",
+    "equipment": "Machine",
+    "category": "CARDIO",
+    "musclesPrimary": [
+      "Cardiovascular system"
+    ],
+    "musclesSecondary": [
+      "Quads",
+      "Hamstrings",
+      "Calves"
+    ],
+    "instructions": [
+      "Start at a walk and raise the speed until you reach an easy run.",
+      "Run tall with short, quick steps that land under your hips.",
+      "Look ahead, not down at the belt.",
+      "Slow back down to a walk before you stop."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-treadmill-walk",
+    "name": "Treadmill Walk",
+    "muscleGroup": "Cardio",
+    "equipment": "Machine",
+    "category": "CARDIO",
+    "musclesPrimary": [
+      "Cardiovascular system"
+    ],
+    "musclesSecondary": [
+      "Quads",
+      "Calves",
+      "Glutes"
+    ],
+    "instructions": [
+      "Start the belt slowly and walk near the middle of it.",
+      "Stand tall and let your arms swing.",
+      "Raise the speed or incline until your breathing picks up."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-ski-erg",
+    "name": "Ski Erg",
+    "muscleGroup": "Cardio",
+    "equipment": "Machine",
+    "category": "CARDIO",
+    "musclesPrimary": [
+      "Cardiovascular system"
+    ],
+    "musclesSecondary": [
+      "Lats",
+      "Triceps",
+      "Abs"
+    ],
+    "instructions": [
+      "Stand facing the machine with a handle in each hand above your head.",
+      "Pull down by bracing your stomach and hinging at your hips.",
+      "Finish with your hands past your thighs and your knees slightly bent.",
+      "Stand tall and let the handles rise back up."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-spin-bike",
+    "name": "Spin Bike",
+    "muscleGroup": "Cardio",
+    "equipment": "Stationary Bike",
+    "category": "CARDIO",
+    "musclesPrimary": [
+      "Cardiovascular system"
+    ],
+    "musclesSecondary": [
+      "Quads",
+      "Hamstrings",
+      "Calves"
+    ],
+    "instructions": [
+      "Set the seat so your knee stays slightly bent at the bottom of each turn.",
+      "Pedal in smooth circles with your shoulders relaxed.",
+      "Add resistance for climbs and take it off to recover."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-v-squat-machine",
+    "name": "V-Squat (Machine)",
+    "muscleGroup": "Upper legs",
+    "equipment": "Machine",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Quads"
+    ],
+    "musclesSecondary": [
+      "Glutes",
+      "Hamstrings"
+    ],
+    "instructions": [
+      "Set your shoulders under the pads with your feet shoulder-width apart on the platform.",
+      "Release the safety and lower until your thighs are about parallel to the platform.",
+      "Drive through your whole foot to stand back up."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-seated-leg-press-machine",
+    "name": "Seated Leg Press (Machine)",
+    "muscleGroup": "Upper legs",
+    "equipment": "Machine",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Quads"
+    ],
+    "musclesSecondary": [
+      "Glutes",
+      "Hamstrings"
+    ],
+    "instructions": [
+      "Sit with your back flat against the pad and your feet hip-width apart on the plate.",
+      "Push the plate away until your legs are almost straight.",
+      "Lower it slowly until your knees are bent to about 90 degrees."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-smith-machine-hip-thrust",
+    "name": "Smith Machine Hip Thrust",
+    "muscleGroup": "Upper legs",
+    "equipment": "Smith Machine",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Glutes"
+    ],
+    "musclesSecondary": [
+      "Hamstrings",
+      "Quads"
+    ],
+    "instructions": [
+      "Rest your upper back on a bench with the padded bar across your hips.",
+      "Push through your heels and lift your hips until your body is flat from knees to shoulders.",
+      "Squeeze your glutes, then lower slowly."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-smith-machine-bulgarian-split-squat",
+    "name": "Smith Machine Bulgarian Split Squat",
+    "muscleGroup": "Upper legs",
+    "equipment": "Smith Machine",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Quads"
+    ],
+    "musclesSecondary": [
+      "Glutes",
+      "Hamstrings"
+    ],
+    "instructions": [
+      "Stand under the bar and rest the top of one foot on a bench behind you.",
+      "Lower straight down until your front thigh is about parallel to the floor.",
+      "Push through your front foot to stand. Finish one side, then switch."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-smith-machine-romanian-deadlift",
+    "name": "Smith Machine Romanian Deadlift",
+    "muscleGroup": "Upper legs",
+    "equipment": "Smith Machine",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Hamstrings"
+    ],
+    "musclesSecondary": [
+      "Glutes",
+      "Spine"
+    ],
+    "instructions": [
+      "Stand with the bar at your thighs and your knees slightly bent.",
+      "Push your hips back and slide the bar down your legs until you feel a stretch.",
+      "Drive your hips forward to stand tall."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-trap-bar-romanian-deadlift",
+    "name": "Trap Bar Romanian Deadlift",
+    "muscleGroup": "Upper legs",
+    "equipment": "Trap Bar",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Hamstrings"
+    ],
+    "musclesSecondary": [
+      "Glutes",
+      "Spine"
+    ],
+    "instructions": [
+      "Stand inside the trap bar holding the handles, with your knees slightly bent.",
+      "Push your hips back and lower the bar to about mid-shin with a flat back.",
+      "Drive your hips forward to stand tall."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-trap-bar-shrug",
+    "name": "Trap Bar Shrug",
+    "muscleGroup": "Back",
+    "equipment": "Trap Bar",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Traps"
+    ],
+    "musclesSecondary": [
+      "Forearms"
+    ],
+    "instructions": [
+      "Stand tall inside the trap bar with your arms straight.",
+      "Lift your shoulders straight up towards your ears.",
+      "Pause, then lower slowly."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-trap-bar-farmers-carry",
+    "name": "Trap Bar Farmers Carry",
+    "muscleGroup": "Upper legs",
+    "equipment": "Trap Bar",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Forearms"
+    ],
+    "musclesSecondary": [
+      "Traps",
+      "Abs",
+      "Quads"
+    ],
+    "instructions": [
+      "Deadlift the trap bar and stand tall.",
+      "Walk with short, steady steps, shoulders back and stomach tight.",
+      "Set the bar down under control."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-iso-lateral-chest-press-machine",
+    "name": "Iso-Lateral Chest Press (Machine)",
+    "muscleGroup": "Chest",
+    "equipment": "Machine",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Pectorals"
+    ],
+    "musclesSecondary": [
+      "Triceps",
+      "Delts"
+    ],
+    "instructions": [
+      "Sit with the handles level with the middle of your chest.",
+      "Press both arms forward until almost straight.",
+      "Lower slowly until you feel a stretch. Each side moves by itself, so keep them even."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-iso-lateral-incline-press-machine",
+    "name": "Iso-Lateral Incline Press (Machine)",
+    "muscleGroup": "Chest",
+    "equipment": "Machine",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Pectorals"
+    ],
+    "musclesSecondary": [
+      "Delts",
+      "Triceps"
+    ],
+    "instructions": [
+      "Sit with the handles level with your upper chest.",
+      "Press up and forward until your arms are almost straight.",
+      "Lower slowly and keep both sides even."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-iso-lateral-shoulder-press-machine",
+    "name": "Iso-Lateral Shoulder Press (Machine)",
+    "muscleGroup": "Shoulders",
+    "equipment": "Machine",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Delts"
+    ],
+    "musclesSecondary": [
+      "Triceps"
+    ],
+    "instructions": [
+      "Sit with the handles at shoulder height and your back against the pad.",
+      "Press overhead until your arms are almost straight.",
+      "Lower slowly to shoulder height."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-iso-lateral-row-machine",
+    "name": "Iso-Lateral Row (Machine)",
+    "muscleGroup": "Back",
+    "equipment": "Machine",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Upper back"
+    ],
+    "musclesSecondary": [
+      "Lats",
+      "Biceps"
+    ],
+    "instructions": [
+      "Sit with your chest against the pad and hold the handles.",
+      "Pull your elbows back and squeeze your shoulder blades together.",
+      "Let your arms straighten slowly."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-iso-lateral-front-lat-pulldown-machine",
+    "name": "Iso-Lateral Front Lat Pulldown (Machine)",
+    "muscleGroup": "Back",
+    "equipment": "Machine",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Lats"
+    ],
+    "musclesSecondary": [
+      "Biceps",
+      "Upper back"
+    ],
+    "instructions": [
+      "Sit with your thighs under the pad and hold the handles overhead.",
+      "Pull your elbows down towards your ribs.",
+      "Let the handles rise slowly until your arms are straight."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-lat-pulldown-machine",
+    "name": "Lat Pulldown (Machine)",
+    "muscleGroup": "Back",
+    "equipment": "Machine",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Lats"
+    ],
+    "musclesSecondary": [
+      "Biceps",
+      "Upper back"
+    ],
+    "instructions": [
+      "Sit with your thighs under the pad and hold the handles overhead.",
+      "Pull down until the handles reach your upper chest.",
+      "Return slowly to a full stretch."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-torso-rotation-machine",
+    "name": "Torso Rotation (Machine)",
+    "muscleGroup": "Waist",
+    "equipment": "Machine",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Abs"
+    ],
+    "musclesSecondary": [
+      "Obliques"
+    ],
+    "instructions": [
+      "Sit tall and hold the handles or pads.",
+      "Turn your upper body slowly to one side while your hips stay still.",
+      "Return with control. Finish one side, then change the setting for the other."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-captains-chair-knee-raise",
+    "name": "Captain's Chair Knee Raise",
+    "muscleGroup": "Waist",
+    "equipment": "Bodyweight",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Abs"
+    ],
+    "musclesSecondary": [
+      "Hip flexors"
+    ],
+    "instructions": [
+      "Rest your forearms on the pads with your back against the backrest.",
+      "Lift your knees towards your chest without swinging.",
+      "Lower your legs slowly."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-single-arm-cable-row",
+    "name": "Single-Arm Cable Row",
+    "muscleGroup": "Back",
+    "equipment": "Cable",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Upper back"
+    ],
+    "musclesSecondary": [
+      "Lats",
+      "Biceps"
+    ],
+    "instructions": [
+      "Sit facing the pulley and hold the handle in one hand.",
+      "Pull your elbow back past your ribs without turning your body.",
+      "Straighten your arm slowly. Finish one side, then switch."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-single-arm-lat-pulldown",
+    "name": "Single-Arm Lat Pulldown",
+    "muscleGroup": "Back",
+    "equipment": "Cable",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Lats"
+    ],
+    "musclesSecondary": [
+      "Biceps",
+      "Upper back"
+    ],
+    "instructions": [
+      "Sit under the pulley and hold the handle in one hand.",
+      "Pull your elbow down to your side.",
+      "Let your arm rise to a full stretch. Finish one side, then switch."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-cable-rope-pushdown",
+    "name": "Cable Rope Pushdown",
+    "muscleGroup": "Upper arms",
+    "equipment": "Cable",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Triceps"
+    ],
+    "musclesSecondary": [
+      "Forearms"
+    ],
+    "instructions": [
+      "Hold the rope with your elbows tucked by your sides.",
+      "Push down until your arms are straight and pull the rope ends apart.",
+      "Let your forearms rise slowly without moving your elbows."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-single-arm-cable-pushdown",
+    "name": "Single-Arm Cable Pushdown",
+    "muscleGroup": "Upper arms",
+    "equipment": "Cable",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Triceps"
+    ],
+    "musclesSecondary": [
+      "Forearms"
+    ],
+    "instructions": [
+      "Hold a single handle with your elbow by your side.",
+      "Push down until your arm is straight.",
+      "Return slowly. Finish one side, then switch."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-cable-rope-hammer-curl",
+    "name": "Cable Rope Hammer Curl",
+    "muscleGroup": "Upper arms",
+    "equipment": "Cable",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Biceps"
+    ],
+    "musclesSecondary": [
+      "Forearms"
+    ],
+    "instructions": [
+      "Hold the rope at a low pulley with your palms facing each other.",
+      "Curl up with your elbows by your sides.",
+      "Lower slowly until your arms are straight."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-low-to-high-cable-fly",
+    "name": "Low-to-High Cable Fly",
+    "muscleGroup": "Chest",
+    "equipment": "Cable",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Pectorals"
+    ],
+    "musclesSecondary": [
+      "Delts"
+    ],
+    "instructions": [
+      "Set both pulleys low and stand between them with a handle in each hand.",
+      "Sweep your arms up and together to chin height with your elbows slightly bent.",
+      "Lower slowly until you feel a stretch."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-high-to-low-cable-fly",
+    "name": "High-to-Low Cable Fly",
+    "muscleGroup": "Chest",
+    "equipment": "Cable",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Pectorals"
+    ],
+    "musclesSecondary": [
+      "Delts"
+    ],
+    "instructions": [
+      "Set both pulleys high and stand between them with a handle in each hand.",
+      "Sweep your arms down and together in front of your hips.",
+      "Return slowly with your elbows slightly bent."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-cable-glute-kickback",
+    "name": "Cable Glute Kickback",
+    "muscleGroup": "Upper legs",
+    "equipment": "Cable",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Glutes"
+    ],
+    "musclesSecondary": [
+      "Hamstrings"
+    ],
+    "instructions": [
+      "Fasten the ankle strap at a low pulley and hold the frame for balance.",
+      "Push your leg straight back without arching your lower back.",
+      "Return slowly. Finish one side, then switch."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-cable-hip-abduction",
+    "name": "Cable Hip Abduction",
+    "muscleGroup": "Upper legs",
+    "equipment": "Cable",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Abductors"
+    ],
+    "musclesSecondary": [
+      "Glutes"
+    ],
+    "instructions": [
+      "Stand side-on to a low pulley with the strap on your outside ankle.",
+      "Lift that leg out to the side while standing tall.",
+      "Lower slowly. Finish one side, then switch."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-cable-y-raise",
+    "name": "Cable Y-Raise",
+    "muscleGroup": "Shoulders",
+    "equipment": "Cable",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Delts"
+    ],
+    "musclesSecondary": [
+      "Traps",
+      "Upper back"
+    ],
+    "instructions": [
+      "Hold the handles from two low pulleys, thumbs up.",
+      "Raise your arms up and out into a Y shape.",
+      "Lower slowly without shrugging."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-barbell-overhead-press",
+    "name": "Barbell Overhead Press",
+    "muscleGroup": "Shoulders",
+    "equipment": "Barbell",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Delts"
+    ],
+    "musclesSecondary": [
+      "Triceps",
+      "Upper chest",
+      "Core"
+    ],
+    "instructions": [
+      "Stand with the bar on the front of your shoulders, hands just outside them.",
+      "Brace your stomach and press the bar straight up, moving your head slightly back to clear it.",
+      "Finish with the bar above the middle of your feet, then lower to your shoulders."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-barbell-pause-bench-press",
+    "name": "Barbell Pause Bench Press",
+    "muscleGroup": "Chest",
+    "equipment": "Barbell",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Pectorals"
+    ],
+    "musclesSecondary": [
+      "Triceps",
+      "Delts"
+    ],
+    "instructions": [
+      "Lower the bar to your chest and hold it still for one to two seconds.",
+      "Stay tight and press back up without bouncing."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-barbell-pause-squat",
+    "name": "Barbell Pause Squat",
+    "muscleGroup": "Upper legs",
+    "equipment": "Barbell",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Quads"
+    ],
+    "musclesSecondary": [
+      "Glutes",
+      "Hamstrings"
+    ],
+    "instructions": [
+      "Squat down with control and hold the bottom for two to three seconds.",
+      "Stay tight and drive straight up."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-barbell-reverse-lunge",
+    "name": "Barbell Reverse Lunge",
+    "muscleGroup": "Upper legs",
+    "equipment": "Barbell",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Quads"
+    ],
+    "musclesSecondary": [
+      "Glutes",
+      "Hamstrings"
+    ],
+    "instructions": [
+      "Stand tall with the bar across your upper back.",
+      "Step one foot back and lower until both knees are bent to about 90 degrees.",
+      "Push through your front foot to stand. Swap legs each rep."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-barbell-bulgarian-split-squat",
+    "name": "Barbell Bulgarian Split Squat",
+    "muscleGroup": "Upper legs",
+    "equipment": "Barbell",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Quads"
+    ],
+    "musclesSecondary": [
+      "Glutes",
+      "Hamstrings"
+    ],
+    "instructions": [
+      "Hold the bar across your upper back and rest one foot on a bench behind you.",
+      "Lower straight down until your front thigh is about parallel to the floor.",
+      "Push through your front foot to stand. Finish one side, then switch."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-barbell-power-snatch",
+    "name": "Barbell Power Snatch",
+    "muscleGroup": "Upper legs",
+    "equipment": "Barbell",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Quads"
+    ],
+    "musclesSecondary": [
+      "Glutes",
+      "Traps",
+      "Delts"
+    ],
+    "instructions": [
+      "Take a wide grip with the bar over the middle of your feet.",
+      "Push the floor away, then extend your hips fast once the bar passes your knees.",
+      "Pull yourself under and catch the bar overhead with straight arms.",
+      "Stand tall, then lower the bar with control."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-barbell-clean-and-jerk",
+    "name": "Barbell Clean and Jerk",
+    "muscleGroup": "Upper legs",
+    "equipment": "Barbell",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Quads"
+    ],
+    "musclesSecondary": [
+      "Glutes",
+      "Traps",
+      "Delts"
+    ],
+    "instructions": [
+      "Pull the bar from the floor and catch it on the front of your shoulders.",
+      "Stand tall, dip slightly, then drive the bar overhead.",
+      "Catch it with straight arms and bring your feet together."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-landmine-squat",
+    "name": "Landmine Squat",
+    "muscleGroup": "Upper legs",
+    "equipment": "Barbell",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Quads"
+    ],
+    "musclesSecondary": [
+      "Glutes",
+      "Core"
+    ],
+    "instructions": [
+      "Hold the end of the bar at your chest with both hands.",
+      "Squat down between your knees with your chest up.",
+      "Push through your whole foot to stand."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-landmine-row",
+    "name": "Landmine Row",
+    "muscleGroup": "Back",
+    "equipment": "Barbell",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Upper back"
+    ],
+    "musclesSecondary": [
+      "Lats",
+      "Biceps"
+    ],
+    "instructions": [
+      "Stand over the bar, hinge at your hips and hold a close handle.",
+      "Pull the bar towards your stomach.",
+      "Lower until your arms are straight."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-dumbbell-bulgarian-split-squat",
+    "name": "Dumbbell Bulgarian Split Squat",
+    "muscleGroup": "Upper legs",
+    "equipment": "Dumbbell",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Quads"
+    ],
+    "musclesSecondary": [
+      "Glutes",
+      "Hamstrings"
+    ],
+    "instructions": [
+      "Hold dumbbells by your sides and rest one foot on a bench behind you.",
+      "Lower straight down until your front thigh is about parallel to the floor.",
+      "Push through your front foot to stand. Finish one side, then switch."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-dumbbell-hip-thrust",
+    "name": "Dumbbell Hip Thrust",
+    "muscleGroup": "Upper legs",
+    "equipment": "Dumbbell",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Glutes"
+    ],
+    "musclesSecondary": [
+      "Hamstrings"
+    ],
+    "instructions": [
+      "Rest your upper back on a bench and hold a dumbbell across your hips.",
+      "Lift your hips until your body is flat from knees to shoulders.",
+      "Squeeze your glutes, then lower slowly."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-dumbbell-reverse-lunge",
+    "name": "Dumbbell Reverse Lunge",
+    "muscleGroup": "Upper legs",
+    "equipment": "Dumbbell",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Quads"
+    ],
+    "musclesSecondary": [
+      "Glutes",
+      "Hamstrings"
+    ],
+    "instructions": [
+      "Stand tall with a dumbbell in each hand.",
+      "Step one foot back and lower until both knees are bent to about 90 degrees.",
+      "Push through your front foot to stand. Swap legs each rep."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-dumbbell-snatch",
+    "name": "Dumbbell Snatch",
+    "muscleGroup": "Upper legs",
+    "equipment": "Dumbbell",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Quads"
+    ],
+    "musclesSecondary": [
+      "Delts",
+      "Glutes",
+      "Traps"
+    ],
+    "instructions": [
+      "Squat down with one dumbbell between your feet.",
+      "Drive up fast and pull the dumbbell close to your body.",
+      "Turn your wrist over and catch it overhead with a straight arm."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-dumbbell-thruster",
+    "name": "Dumbbell Thruster",
+    "muscleGroup": "Upper legs",
+    "equipment": "Dumbbell",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Quads"
+    ],
+    "musclesSecondary": [
+      "Delts",
+      "Glutes",
+      "Triceps"
+    ],
+    "instructions": [
+      "Hold dumbbells at your shoulders and squat down.",
+      "Drive up and press the dumbbells overhead in one movement.",
+      "Lower them to your shoulders as you squat again."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-box-jump",
+    "name": "Box Jump",
+    "muscleGroup": "Upper legs",
+    "equipment": "Bodyweight",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Quads"
+    ],
+    "musclesSecondary": [
+      "Glutes",
+      "Calves"
+    ],
+    "instructions": [
+      "Stand a short step from a sturdy box.",
+      "Swing your arms, dip and jump onto it.",
+      "Land softly with your whole foot on the box, then stand tall.",
+      "Step back down one foot at a time."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-forearm-plank",
+    "name": "Forearm Plank",
+    "muscleGroup": "Waist",
+    "equipment": "Bodyweight",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Abs"
+    ],
+    "musclesSecondary": [
+      "Obliques",
+      "Glutes"
+    ],
+    "instructions": [
+      "Rest on your forearms and toes with your elbows under your shoulders.",
+      "Hold a straight line from head to heels.",
+      "Squeeze your stomach and glutes, and keep breathing."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-superman",
+    "name": "Superman",
+    "muscleGroup": "Back",
+    "equipment": "Bodyweight",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Spine"
+    ],
+    "musclesSecondary": [
+      "Glutes"
+    ],
+    "instructions": [
+      "Lie face down with your arms stretched out in front.",
+      "Lift your arms, chest and legs a little off the floor.",
+      "Hold briefly, then lower slowly."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-bodyweight-walking-lunge",
+    "name": "Bodyweight Walking Lunge",
+    "muscleGroup": "Upper legs",
+    "equipment": "Bodyweight",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Quads"
+    ],
+    "musclesSecondary": [
+      "Glutes",
+      "Hamstrings"
+    ],
+    "instructions": [
+      "Step forward and lower until both knees are bent to about 90 degrees.",
+      "Push through your front foot and step straight into the next lunge."
+    ]
+  },
+  {
+    "exerciseDbId": "hale-side-plank-hold",
+    "name": "Side Plank Hold",
+    "muscleGroup": "Waist",
+    "equipment": "Bodyweight",
+    "category": "STRENGTH",
+    "musclesPrimary": [
+      "Abs"
+    ],
+    "musclesSecondary": [
+      "Obliques"
+    ],
+    "instructions": [
+      "Lie on your side with your elbow under your shoulder.",
+      "Lift your hips until your body is straight.",
+      "Hold, keep breathing, then switch sides."
+    ]
   }
 ]
