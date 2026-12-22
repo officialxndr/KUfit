@@ -12,6 +12,7 @@ import { KebabMenu, type KebabMenuItem } from '@/components/KebabMenu';
 import { addDays, isoLocalDay, todayLocal } from '@/lib/date';
 import { pickUpNext, type UpNext } from '@/lib/upNext';
 import { usePullRefresh } from '@/stores/refreshStore';
+import { workoutInProgress } from '@/lib/workoutInProgress';
 import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
 import { useSessionStore } from '@/stores/sessionStore';
 import { useTemplateDraftStore } from '@/stores/templateDraftStore';
@@ -45,10 +46,12 @@ export function WorkoutLibrary() {
   const templateName = (id: string) => templates.find((t) => t.id === id)?.name ?? 'Workout';
 
   const startEmpty = () => {
+    if (workoutInProgress()) return;
     session.startEmpty();
     router.push('/session');
   };
   const startTemplate = (t: WorkoutTemplate, variant?: string | null) => {
+    if (workoutInProgress()) return;
     session.startFromTemplate(t.id, t.name, variant ?? null);
     router.push('/session');
   };
@@ -110,6 +113,7 @@ export function WorkoutLibrary() {
     ]);
 
   const startRoutine = (r: Routine) => {
+    if (workoutInProgress()) return;
     const nextId = getNextTemplateId(r);
     const t = nextId ? templates.find((x) => x.id === nextId) : null;
     if (!nextId || !t) return;

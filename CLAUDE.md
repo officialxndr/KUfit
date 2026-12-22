@@ -150,7 +150,7 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
   `modules/hale-live-activity/` (ActivityKit: `start`/`update`/`end`/`isSupported`) driven by
   `src/lib/liveActivity.ts`. `sessionStore` starts it on workout begin, updates it on set complete /
   exercise add-remove (not on weight/rep keystrokes — ActivityKit has an update budget), and ends it on
-  finish/discard; `_layout.tsx` ends any orphaned activity on launch (the session is in-memory only). It shows
+  finish/discard; `_layout.tsx` ends any orphaned activity on launch, or starts a fresh one when a workout was picked up. It shows
   the current exercise, sets done/total, a live **calorie estimate** (`caloriesBurnedFromDuration`), volume,
   and a **rest countdown** fed from the session screen's rest timer (`setLiveActivityRest(endsAt)`) — during
   rest the timer counts **down**, otherwise it counts **up** (elapsed). The SwiftUI lives in the widget
@@ -269,8 +269,9 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
   (`components/trainer/Trainer3D.tsx`, wrapped by `ExerciseDemo`; there are no clips anymore). Moves are
   written against body landmarks, so changing the figure doesn't break them. `trainer/src/classify*.js` maps
   every exercise name/equipment to a move. **After editing `trainer/` or adding exercises:**
-  `node trainer/run.mjs` (must report `missing 0`), then `node trainer/build.mjs`. The face is an invented character
-  (blended CC0 MakeHuman photo skins and hair, credited in About): keep it so.
+  `node trainer/run.mjs` (must report `missing 0`), then `node trainer/build.mjs`. The look is flat: every material goes
+  through `flat()` in `figure.js` (solid color, one hard shadow, no lights), and the face is drawn in its shader (`FACE`).
+  It is an invented character (CC0 MakeHuman body and hair, credited in About): keep it so.
 - **Body figure**: `components/BodyFigure.tsx` is the shaded anatomy body (not the 3D trainer) with tape rings;
   tapping a spot opens `app/spot/[site].tsx`, which zooms in. Mirror view: the user's left is on the left.
 - **Food units**: `lib/foodUnits.ts` decides the units of a food (always grams); `components/UnitDial.tsx` shows them.
@@ -317,6 +318,11 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
 - Native dirs (`ios/`, `android/`) are git-ignored and regenerated via `expo prebuild` / EAS.
 - **DB connection**: open with `{ useNewConnection: true }` (don't revert) — the shared connection's
   dev-tools registration tears the native handle down in dev → black-screen `prepareSync` NPEs.
+- **The workout in progress is kept on disk** by `lib/activeWorkout.ts` (`app_meta` key `activeWorkout`) and picked up at
+  launch. A new field in `sessionStore` that must survive the app closing goes in its `FIELDS`. Starting is ignored while
+  one is going; ask `workoutInProgress()` first so the user is told.
+- **Deleting is for lists, not history**: anything that totals or shows logged food must include deleted recipes
+  (`getRecipes(true)`, `getRecipeNutritionMap`). A new user-data table also goes in `TABLES` and `wipeAllData` in `backup.ts`.
 - **Supersets** must always have **≥2 adjacent members**; route membership/order changes through
   `normalizeSupersets` (in both `templateDraftStore` and `sessionStore`).
 - **Workout variations (A/B)**: a template's versions live in `workout_templates.variants` (JSON) +

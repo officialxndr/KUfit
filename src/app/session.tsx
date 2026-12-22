@@ -8,7 +8,7 @@ import { Swipeable, GestureHandlerRootView } from 'react-native-gesture-handler'
 import { useRouter } from 'expo-router';
 import { ArrowUp, Check, ChevronDown, Delete, Eye, EyeOff, Flame, Lightbulb, Link2, Link2Off, Minus, Plus, Repeat2, Scale, StickyNote, Timer, Trash2, Weight, X } from 'lucide-react-native';
 
-import { FsText, Button, Card, IconButton } from '@/components/ui';
+import { FsText, Button, IconButton } from '@/components/ui';
 import { Ticks } from '@/components/mono';
 import { ExerciseInfoSheet } from '@/components/ExerciseInfoSheet';
 import { SwapSheet } from '@/components/session/SwapSheet';
@@ -391,7 +391,7 @@ export default function SessionScreen() {
     }
     const hint = hintFor(ex);
     return (
-    <Card key={ex.localId} style={styles.openCard}>
+    <View key={ex.localId} style={styles.openCard}>
       <View style={styles.exHeader}>
         <Pressable style={{ flex: 1 }} onPress={() => setInfoEx(ex.exercise)} hitSlop={6} accessibilityHint="Shows how it’s done">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -550,7 +550,7 @@ export default function SessionScreen() {
         <Plus color={colors.muted} size={17} />
         <FsText variant="body" style={{ color: colors.muted }}>Add set</FsText>
       </Pressable>
-    </Card>
+    </View>
     );
   };
 
@@ -850,7 +850,7 @@ const styles = themedStyles(() => StyleSheet.create({
   content: { width: '100%', maxWidth: 680, alignSelf: 'center', paddingHorizontal: PAGE_PADDING, paddingTop: space[3] },
   closed: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: 12, minHeight: 64 },
   ring: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  openCard: { marginVertical: space[1], padding: 0, backgroundColor: 'transparent' },
+  openCard: { marginVertical: space[1] },
   hint: { flexDirection: 'row', alignItems: 'center', gap: space[3], marginBottom: space[3] },
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, paddingHorizontal: PAGE_PADDING - 4, paddingTop: space[2], alignItems: 'center' },
   dockInner: { width: '100%', maxWidth: 600 },

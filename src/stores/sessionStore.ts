@@ -9,8 +9,9 @@ import { pickNextVariant } from '@/stores/routineStore';
 import type { Exercise, LocalExercise, LocalSet, Side } from '@/types';
 
 /**
- * In-memory active workout session. Persisted to SQLite only on finish
- * (workoutRepo.finishSession), which also computes volume + PRs.
+ * The workout in progress. It joins the workout history only on finish (workoutRepo.finishSession, which
+ * also computes volume + PRs); until then `lib/activeWorkout.ts` keeps a copy on disk so closing the app
+ * doesn't lose it. Starting is ignored while one is going, so nothing can overwrite logged sets.
  */
 interface SessionState {
   active: boolean;
@@ -53,7 +54,7 @@ interface SessionState {
   /** Remove an exercise from its superset group. */
   ungroup: (exLocalId: string) => void;
   setName: (name: string) => void;
-  finish: (caloriesBurned?: number | null) => string | null;
+  finish: (caloriesBurned?: number | null, endedAt?: string) => string | null;
   discard: () => void;
 }
 
@@ -69,6 +70,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   pendingSuperset: null,
 
   startEmpty: () => {
+    if (get().active) return;
     const name = 'Workout';
     const sessionLocalId = workoutRepo.startSession(name);
     set({ active: true, sessionLocalId, name, startedAt: nowIso(), exercises: [], counter: 0, pendingSuperset: null });
@@ -78,6 +80,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   },
 
   startFromTemplate: (templateLocalId, name, variant) => {
+    if (get().active) return;
     // Resolve the version to start ONCE and pass the same value to both the session stamp and the
     // exercise build (so they can't disagree): use the caller's choice, else auto-alternate to the
     // least-recently-done variant when the template is a variation group.
@@ -292,7 +295,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
 
   setName: (name) => set({ name }),
 
-  finish: (caloriesBurned) => {
+  finish: (caloriesBurned, endedAt) => {
     const { sessionLocalId, exercises } = get();
     if (!sessionLocalId) return null;
 
@@ -311,7 +314,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       return { exerciseLocalId: e.exerciseId, notes: e.notes || undefined, order: e.order, supersetGroup: e.supersetGroup ?? null, attachment: e.attachment ?? null, sets };
     }).filter((e) => e.sets.length > 0);
 
-    workoutRepo.finishSession(sessionLocalId, payload, nowIso(), caloriesBurned ?? null);
+    workoutRepo.finishSession(sessionLocalId, payload, endedAt ?? nowIso(), caloriesBurned ?? null);
     const id = sessionLocalId;
     set({ active: false, sessionLocalId: null, name: '', startedAt: null, exercises: [], counter: 0, pendingSuperset: null });
     endLiveActivity();

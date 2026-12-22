@@ -39,6 +39,7 @@ import { HealthMeasure } from '@/screens/HealthMeasure';
 import { SettingsView } from '@/screens/SettingsView';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { registerMainScroll, emitMainScrollNearEnd } from '@/lib/appScroll';
+import { workoutInProgress } from '@/lib/workoutInProgress';
 import { todayLocal } from '@/lib/date';
 import { useLayout, MAX_CONTENT } from '@/lib/useLayout';
 
@@ -142,6 +143,7 @@ export function AppShell() {
         break;
       case 'start-workout':
       case 'start-empty':
+        if (workoutInProgress()) break;
         session.startEmpty();
         router.push('/session');
         break;
@@ -149,6 +151,7 @@ export function AppShell() {
         setSection('workout', 'library');
         break;
       case 'start-routine': {
+        if (workoutInProgress()) break;
         const next = nextRoutineWorkout();
         if (next) {
           useRoutineStore.getState().markDone(next.routine.id, next.template.id);

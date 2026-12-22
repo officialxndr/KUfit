@@ -13,8 +13,9 @@ import { initDb } from '@/lib/db';
 import { seedExercisesIfEmpty } from '@/lib/exerciseSeed';
 import { seedBaseFoodsIfNeeded } from '@/lib/baseFoodsSeed';
 import { recoverTourPreview } from '@/lib/tourPreview';
+import { restoreActiveWorkout } from '@/lib/activeWorkout';
 import { syncWidget } from '@/lib/widget';
-import { endLiveActivity } from '@/lib/liveActivity';
+import { endLiveActivity, startLiveActivity } from '@/lib/liveActivity';
 import { initWatchBridge, syncWatch } from '@/lib/watch';
 import { syncHealthWeights, ensureHealthWeightObserver } from '@/lib/healthSync';
 import { drainUnfinishedTips } from '@/lib/iap';
@@ -26,6 +27,7 @@ import { installPreviewHooks } from '@/lib/previewHooks';
 import { syncNow } from '@/lib/sync';
 import { configureNotifications, syncScheduledNotifications } from '@/lib/reminders';
 import { useRemindersStore } from '@/stores/remindersStore';
+import { useSessionStore } from '@/stores/sessionStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useServerStore } from '@/stores/serverStore';
 import { useThemeStore } from '@/stores/themeStore';
@@ -79,6 +81,8 @@ export default function RootLayout() {
       seedBaseFoodsIfNeeded();
       // Undo any tour preview data a force-quit mid-tour may have left behind.
       recoverTourPreview();
+      // Pick up a workout that was going when the app was closed.
+      restoreActiveWorkout();
     } catch (e) {
       console.error('startup init failed', e);
     }
@@ -96,9 +100,11 @@ export default function RootLayout() {
   // (in case the day rolled over). No-op off iOS / in Expo Go.
   useEffect(() => {
     syncWidget();
-    // The active workout lives only in memory, so on a fresh launch there's never one in
-    // progress — clear any Live Activity left ticking by a force-quit mid-workout.
-    endLiveActivity();
+    // A workout picked up from last time gets a fresh Live Activity; otherwise clear any left ticking
+    // by a force-quit.
+    const workout = useSessionStore.getState();
+    if (workout.active) startLiveActivity(workout);
+    else endLiveActivity();
     // Wire the Apple Watch bridge (watch → phone commands) and push the current state so a
     // freshly opened watch app is populated (active workout, or the start menu when idle).
     initWatchBridge();

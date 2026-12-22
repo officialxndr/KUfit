@@ -13,6 +13,9 @@ Honest status of the rebuild. **Update this when features land or plans change.*
 - [x] **New popups**: quick actions as blocks with live numbers, one shared calendar of day blocks.
 - [x] **A new man in the 3D demo**, skin and hair made from photo-based CC0 material. The old exercise clips are gone.
 - [x] **Past workouts as blocks**: tap an exercise's block in the History sheet to see its sets.
+- [x] **Flat trainer**: the 3D figure is drawn in solid colors with a drawn-on face, from any angle.
+- [x] **Lost-data fixes**: a workout survives the app closing, a second start can't overwrite it, deleted recipes keep
+      their calories in past days, saved meals are in backups, and weighing in again keeps that day's body fat.
 - [x] **Soft accent glow**: pages, cards, sheets, meal blocks and bars fade with the accent color, dark and light themes.
 - [ ] **Textures**: mockups shown, undecided for now.
 - [x] **Swap an exercise mid-workout**, **warm-up calculator with plates**, and a quiet **weight-increase hint**

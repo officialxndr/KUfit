@@ -156,7 +156,7 @@ export class FoodRepo {
     const logs = (rows as any[]).map(mapFoodLog);
     // Resolve recipe nutrition for any recipe-based logs (loaded lazily).
     if ((rows as any[]).some((r) => r.recipeLocalId)) {
-      const recipeMap = new Map(this.getRecipes().map((r) => [r.id, r]));
+      const recipeMap = new Map(this.getRecipes(true).map((r) => [r.id, r]));
       (rows as any[]).forEach((r, i) => {
         if (r.recipeLocalId) logs[i].recipe = recipeMap.get(r.recipeLocalId) ?? null;
       });
@@ -406,7 +406,7 @@ export class FoodRepo {
       [savedMealId]
     ) as any[];
     const hasRecipe = rows.some((r) => r.recipeLocalId);
-    const recipeMap = hasRecipe ? new Map(this.getRecipes().map((r) => [r.id, r])) : new Map<string, Recipe>();
+    const recipeMap = hasRecipe ? new Map(this.getRecipes(true).map((r) => [r.id, r])) : new Map<string, Recipe>();
     const recipeNutri: Map<string, DayNutrients> = hasRecipe ? this.getRecipeNutritionMap() : new Map();
     return rows.map((r) => {
       if (r.fi_name != null) return { id: r.localId, name: r.fi_name, calories: r.fi_cal ?? 0, servingQty: r.servingQty };
@@ -789,7 +789,7 @@ export class FoodRepo {
     return totals;
   }
 
-  /** Per-serving nutrition for every recipe, in one query. */
+  /** Per-serving nutrition for every recipe, in one query. Deleted ones count too: past days still use them. */
   getRecipeNutritionMap(): Map<string, DayNutrients> {
     const rows = db.getAllSync(
       `SELECT r.localId AS rid, r.servings AS servings,
@@ -804,7 +804,6 @@ export class FoodRepo {
        FROM recipes r
        LEFT JOIN recipe_ingredients ri ON ri.recipeLocalId = r.localId
        LEFT JOIN food_items fi ON ri.foodItemLocalId = fi.localId
-       WHERE r.deleted = 0
        GROUP BY r.localId`
     ) as any[];
     const map = new Map<string, DayNutrients>();
@@ -884,9 +883,10 @@ export class FoodRepo {
 
   // ── Recipes ─────────────────────────────────────────────────────────────────
 
-  getRecipes(): Recipe[] {
+  /** `withDeleted` is for anything already logged: a deleted recipe leaves the list, not your history. */
+  getRecipes(withDeleted = false): Recipe[] {
     const rows = db.getAllSync(
-      `SELECT * FROM recipes WHERE deleted = 0 ORDER BY name`
+      `SELECT * FROM recipes ${withDeleted ? '' : 'WHERE deleted = 0'} ORDER BY name`
     ) as any[];
     return rows.map((row) => {
       const ingRows = db.getAllSync(

@@ -2,6 +2,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 
 import { db } from '@/lib/db';
 import { useSettingsStore, stripEndpointKeys, type Profile } from '@/stores/settingsStore';
+import { useSessionStore } from '@/stores/sessionStore';
 import { useRoutineStore } from '@/stores/routineStore';
 import { useRemindersStore, REMINDER_KEYS } from '@/stores/remindersStore';
 import { useThemeStore } from '@/stores/themeStore';
@@ -25,6 +26,7 @@ const TABLES = [
   'food_items', 'exercises', 'recipes', 'recipe_ingredients',
   'workout_templates', 'template_exercises', 'workout_sessions', 'session_exercises', 'exercise_sets',
   'weight_entries', 'body_measurements', 'food_logs', 'water_logs', 'goal_phases',
+  'saved_meals', 'saved_meal_items',
 ] as const;
 
 interface Backup {
@@ -154,9 +156,11 @@ export async function importFromUri(uri: string, mode: 'replace' | 'merge'): Pro
 /** Permanently delete the user's data. Keeps the seeded base foods + exercise
  *  catalog so the library still works; resets the profile back to onboarding. */
 export function wipeAllData(): void {
+  useSessionStore.getState().discard(); // a workout in progress goes too
   db.withTransactionSync(() => {
     for (const t of [
       'food_logs', 'water_logs', 'recipe_ingredients', 'recipes', 'weight_entries', 'body_measurements',
+      'saved_meal_items', 'saved_meals',
       'exercise_sets', 'session_exercises', 'workout_sessions', 'template_exercises', 'workout_templates', 'goal_phases',
     ]) db.runSync(`DELETE FROM ${t}`);
     db.runSync(`DELETE FROM food_items WHERE barcode IS NULL OR barcode NOT LIKE 'base:%'`);

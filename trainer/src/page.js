@@ -6,10 +6,8 @@ function muscles(ex){const n=(ex.name||'').toLowerCase(),to=l=>[...new Set((l||[
  return[hi,lo.filter(m=>!hi.includes(m))]}
 const VIEWS={auto:null,front:0,side:PI/2,back:PI};
 function Viewer(el){
- const G=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:!!window.TEST,powerPreference:'high-performance'});G.outputEncoding=THREE.sRGBEncoding;G.shadowMap.enabled=true;G.shadowMap.type=THREE.PCFSoftShadowMap;el.appendChild(G.domElement);
- const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(26,1,1,260);S.add(new THREE.HemisphereLight(0xe8ecff,0x2c2a2c,.52));
- const key=new THREE.DirectionalLight(0xfff4ea,1.02),rim=new THREE.DirectionalLight(0xa9c2ff,.75),fill=new THREE.DirectionalLight(0xdfe6ff,.24);key.castShadow=true;key.shadow.mapSize.set(1536,1536);Object.assign(key.shadow.camera,{left:-17,right:17,top:18,bottom:-17,near:5,far:90});key.shadow.radius=3;key.shadow.bias=-.0008;key.shadow.normalBias=.06;S.add(key,key.target,rim,rim.target,fill,fill.target);
- const fl=new THREE.Mesh(new THREE.CircleGeometry(24,64),new THREE.ShadowMaterial({opacity:.42}));fl.rotation.x=-PI/2;fl.receiveShadow=true;S.add(fl);
+ const G=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:!!window.TEST,powerPreference:'high-performance'});G.outputEncoding=THREE.sRGBEncoding;el.appendChild(G.domElement);
+ const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(26,1,1,260);
  const H=new Human(S);measure(H);const D={H,G,C,S,t:0,rep:0,play:true,speed:1,th:.7,ph:.12,zoom:1,look:v(0,8,0),r:50,M:null};const gear=Gear(S,H.u);let kit=null;
  const poseAt=(p,flip,ph)=>{const F=at(D.M,p,flip,ph);H.pose(toPose(F.B,F.arm));const f=flip?-1:1,n=s=>s>0?'.L':'.R';if(kit)kit.tick({p,ph,B:F.B,hand:s=>H.grip(s*1),axis:s=>H.gripAxis(s),fore:s=>H.X['wrist'+n(s)].clone().sub(H.X['lowerarm01'+n(s)]).normalize(),palm:s=>H.H[n(s)].p.clone().applyQuaternion(H.R['wrist'+n(s)]),X:b=>H.X[b].clone(),R:b=>H.R[b].clone(),leg:s=>F.B.leg(s)})};D.poseAt=poseAt;
  const KEYB=['head','wrist.L','wrist.R','lowerarm01.L','lowerarm01.R','lowerleg01.L','lowerleg01.R','foot.L','foot.R','toe.L','toe.R','upperarm01.L','upperarm01.R','root'];
@@ -21,7 +19,7 @@ function Viewer(el){
  /* rep timing: a touch slower on the way down, short pauses at both ends */
  D.phase=t=>{const M=D.M;if(M.loop)return{p:.5-.5*cos(t/M.t*2*PI),ph:(t/M.t)%1,flip:0};const T=M.t||2.8,k=t/T,rep=Math.floor(k),x=k-rep,ps=.07,q=x<ps?0:x<.5-ps/2?(x-ps)/(.5-ps*1.5):x<.5+ps/2?1:1-(x-.5-ps/2)/(.5-ps/2);const n=M.frames.length-1;return{p:n>1?clamp(q)*(1)-sin(clamp(q)*2*PI)*.06*0:smooth(clamp(q)),ph:x,flip:M.alt?rep%2:0}};
  D.draw=()=>{if(!D.M)return;const f=D.phase(D.t);H.u.uHi.value=.86+.14*f.p;H.u.uLo.value=1;poseAt(f.p,f.flip,f.ph);D.render()};
- D.render=()=>{const c=v(cos(D.ph)*sin(D.th),sin(D.ph),cos(D.ph)*cos(D.th)),r=D.r/D.zoom;C.position.copy(D.look).addScaledVector(c,r);if(C.position.y<.6)C.position.y=.6;C.lookAt(D.look);C.updateMatrixWorld();const sd=v(0,1,0).cross(c).normalize();key.position.copy(D.look).addScaledVector(c,14).addScaledVector(sd,-13).add(v(0,26,0));key.target.position.copy(D.look);rim.position.copy(D.look).addScaledVector(c,-20).addScaledVector(sd,16).add(v(0,12,0));rim.target.position.copy(D.look);fill.position.copy(D.look).addScaledVector(c,20).addScaledVector(sd,14);fill.target.position.copy(D.look);G.render(S,C)};
+ D.render=()=>{const c=v(cos(D.ph)*sin(D.th),sin(D.ph),cos(D.ph)*cos(D.th)),r=D.r/D.zoom;C.position.copy(D.look).addScaledVector(c,r);if(C.position.y<.6)C.position.y=.6;C.lookAt(D.look);C.updateMatrixWorld();G.render(S,C)};
  D.size=(w,h,pr)=>{G.setPixelRatio(pr||Math.min(2,window.devicePixelRatio||1));G.setSize(w,h);C.aspect=w/h;C.updateProjectionMatrix();fit()};
  /* drag to turn, pinch to zoom, double tap to reset */
  const E=G.domElement,pt=new Map();let st=null,last=0;E.style.cssText+='display:block;touch-action:pan-y;outline:none';

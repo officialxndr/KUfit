@@ -204,16 +204,22 @@ export class HealthRepo {
     return true;
   }
 
-  upsertWeightEntry(date: string, weightKg: number, bodyFat?: number, source = 'MANUAL'): void {
+  /**
+   * Log a weigh-in, updating the day if it already has one. Leave `bodyFat` out to keep the reading the day
+   * already has (and its DEXA/caliper source); `null` clears it.
+   */
+  upsertWeightEntry(date: string, weightKg: number, bodyFat?: number | null, source = 'MANUAL'): void {
     const existing = db.getFirstSync(
-      `SELECT localId FROM weight_entries WHERE date = ?`, [date]
+      `SELECT localId, bodyFat, source, deleted FROM weight_entries WHERE date = ?`, [date]
     ) as any;
     if (existing) {
+      const keep = bodyFat === undefined && !existing.deleted && existing.bodyFat != null;
+      const scanned = keep && (existing.source === 'DEXA' || existing.source === 'CALIPER');
       // `deleted = 0` revives a soft-deleted day so deleting then re-logging the same date
       // isn't silently swallowed (the row is UNIQUE per date, so we can't INSERT a fresh one).
       db.runSync(
         `UPDATE weight_entries SET weightKg = ?, bodyFat = ?, source = ?, deleted = 0, syncStatus = 'pending', updatedAt = ? WHERE localId = ?`,
-        [weightKg, bodyFat ?? null, source, new Date().toISOString(), existing.localId]
+        [weightKg, keep ? existing.bodyFat : bodyFat ?? null, scanned ? existing.source : source, new Date().toISOString(), existing.localId]
       );
     } else {
       db.runSync(

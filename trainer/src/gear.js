@@ -1,8 +1,8 @@
 /* ---- equipment ----
    build(spec) returns {g, tick(ctx)}; things he holds follow his hands, so contact is never off. */
 function Gear(S,u){
- const M=(c,r=.6,m=0)=>new THREE.MeshStandardMaterial({color:lin(c),roughness:r,metalness:m}),mt={pad:M(0x2b2b32,.5),frame:M(0x565762,.42,.35),steel:M(0xc3c4cc,.3,.6),dark:M(0x1d1d22,.7),plate:M(0xd8d9de,.55),acc:M(0x5b95ff,.5),wt:M(0x4d4f59,.42,.25),wood:M(0x3a3a42,.7),wall:M(0x26262c,.95)};mt.acc.color=u.uAcc.value;
- const add=(g,m,p)=>{const o=new THREE.Mesh(g,m);o.castShadow=o.receiveShadow=true;p.add(o);return o},
+ const M=c=>flat(new THREE.MeshStandardMaterial({color:lin(c)})),mt={pad:M(0x2b2b32,.5),frame:M(0x565762,.42,.35),steel:M(0xc3c4cc,.3,.6),dark:M(0x1d1d22,.7),plate:M(0xd8d9de,.55),acc:M(0x5b95ff,.5),wt:M(0x4d4f59,.42,.25),wood:M(0x3a3a42,.7),wall:M(0x26262c,.95)};mt.acc.color=u.uAcc.value;
+ const add=(g,m,p)=>{const o=new THREE.Mesh(g,m);p.add(o);return o},
  rb=(x,y,z,m,p,r=.12)=>{r=Math.min(r,x/2-.01,z/2-.01);const s=new THREE.Shape(),a=x/2-r,b=z/2-r;s.absarc(a,b,r,0,PI/2);s.absarc(-a,b,r,PI/2,PI);s.absarc(-a,-b,r,PI,1.5*PI);s.absarc(a,-b,r,1.5*PI,2*PI);const e=Math.min(r*.5,y*.3),g=new THREE.ExtrudeGeometry(s,{depth:y-2*e,bevelSize:e,bevelThickness:e,bevelSegments:3,curveSegments:8});g.translate(0,0,-(y/2-e));g.rotateX(-PI/2);return add(g,m,p)},
  cyl=(r,l,m,p,ax='x',sg=28)=>{const o=add(new THREE.CylinderGeometry(r,r,l,sg),m,p);if(ax=='x')o.rotation.z=PI/2;if(ax=='z')o.rotation.x=PI/2;return o},at=(o,x,y,z)=>(o.position.set(x,y,z),o),
  grp=()=>new THREE.Group(),Yv=v(0,1,0),

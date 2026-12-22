@@ -1,4 +1,5 @@
 import { useSessionStore } from '@/stores/sessionStore';
+import { workoutEndedAt } from '@/lib/activeWorkout';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useActiveCaloriesStore } from '@/stores/activeCaloriesStore';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
@@ -22,13 +23,14 @@ import { summarizeHeartRate, downsample } from '@/lib/heartRate';
 export function finishActiveWorkout(): string | null {
   const { startedAt } = useSessionStore.getState();
   const start = startedAt;
-  const endIso = new Date().toISOString();
+  const ended = workoutEndedAt();
+  const endIso = ended.toISOString();
   const bodyWeightKg = healthRepo.getLatestWeightEntry()?.weightKg ?? 75;
   const durationMin = start
-    ? Math.min(360, Math.max(1, Math.round((Date.now() - new Date(start).getTime()) / 60000)))
+    ? Math.min(360, Math.max(1, Math.round((ended.getTime() - new Date(start).getTime()) / 60000)))
     : 0;
   const estimate = caloriesBurnedFromDuration(durationMin, bodyWeightKg);
-  const id = useSessionStore.getState().finish(estimate);
+  const id = useSessionStore.getState().finish(estimate, endIso);
 
   const calSource = useSettingsStore.getState().profile.activeCalorieSource;
   // Refresh the daily active-calorie eat-back now that a workout landed.
