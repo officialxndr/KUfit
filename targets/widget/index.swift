@@ -34,10 +34,26 @@ extension Color {
             blue: Double(v & 0xff) / 255
         )
     }
+
+    /// The same color moved toward white (`to` 1) or black (`to` 0).
+    static func mixed(_ hexString: String, to: Double, by amount: Double) -> Color? {
+        var s = hexString.trimmingCharacters(in: .whitespaces)
+        if s.hasPrefix("#") { s.removeFirst() }
+        guard s.count >= 6, let v = UInt64(s.prefix(6), radix: 16) else { return nil }
+        func channel(_ shift: UInt64) -> Double {
+            let c = Double((v >> shift) & 0xff) / 255
+            return c + (to - c) * amount
+        }
+        return Color(red: channel(16), green: channel(8), blue: channel(0))
+    }
 }
 
 struct WidgetTheme {
     var accent: Color
+    /// The accent's light and deep ends, for bars that fade.
+    var accentLight: Color
+    var accentDeep: Color
+    var dark: Bool
     var bg: Color
     var surfaceHigh: Color
     var text: Color
@@ -56,6 +72,9 @@ struct WidgetTheme {
 
     static let fallback = WidgetTheme(
         accent: Color(hexString: "#5b95ff")!,
+        accentLight: Color(hexString: "#86b1ff")!,
+        accentDeep: Color(hexString: "#3c62a8")!,
+        dark: true,
         bg: Color(hexString: "#0a0a0b")!,
         surfaceHigh: Color(hexString: "#242428")!,
         text: Color(hexString: "#f6f6f7")!,
@@ -79,8 +98,12 @@ struct WidgetTheme {
             if let s = o[k] as? String, let col = Color(hexString: s) { return col }
             return fb
         }
+        let accentHex = (o["accent"] as? String) ?? "#5b95ff"
         return WidgetTheme(
             accent: c("accent", f.accent),
+            accentLight: Color.mixed(accentHex, to: 1, by: 0.25) ?? f.accentLight,
+            accentDeep: Color.mixed(accentHex, to: 0, by: 0.34) ?? f.accentDeep,
+            dark: ((o["dark"] as? NSNumber)?.intValue ?? 1) == 1,
             bg: c("bg", f.bg),
             surfaceHigh: c("surfaceHigh", f.surfaceHigh),
             text: c("text", f.text),
@@ -208,12 +231,46 @@ struct Provider: TimelineProvider {
 
 // MARK: - Reusable pieces
 //
-// The app's look in WidgetKit: near-black, one giant thin number with a plain caption, solid blocks,
-// and the accent kept for data. Rounded light system type stands in for the app's Fredoka Light.
+// The app's look in WidgetKit: near-black with the accent glowing in from the top right, one giant thin
+// number with a plain caption, blocks that fade a little into the accent, and the accent kept for data.
+// Set in the app's own Fredoka: the .ttf files sit in this folder and Info.plist lists them. The names
+// are the fonts' PostScript names. The Live Activity uses these three as well.
 
-private func big(_ size: CGFloat) -> Font { .system(size: size, weight: .light, design: .rounded) }
-private func strong(_ size: CGFloat) -> Font { .system(size: size, weight: .semibold, design: .rounded) }
-private func plain(_ size: CGFloat) -> Font { .system(size: size, weight: .regular, design: .rounded) }
+func big(_ size: CGFloat) -> Font { .custom("Fredoka-Light", fixedSize: size) }
+func strong(_ size: CGFloat) -> Font { .custom("Fredoka-Medium", fixedSize: size) }
+func plain(_ size: CGFloat) -> Font { .custom("Fredoka-Regular", fixedSize: size) }
+
+/// The page color with the accent shining in from the top right corner, like every page in the app.
+struct Glow: View {
+    var t: WidgetTheme
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                t.bg
+                RadialGradient(
+                    stops: [
+                        .init(color: t.accent.opacity(t.dark ? 0.42 : 0.2), location: 0),
+                        .init(color: t.accent.opacity(t.dark ? 0.14 : 0.07), location: 0.48),
+                        .init(color: t.accent.opacity(0), location: 1),
+                    ],
+                    center: UnitPoint(x: 0.82, y: 0),
+                    startRadius: 0,
+                    endRadius: max(geo.size.width, geo.size.height) * 0.8
+                )
+            }
+        }
+    }
+}
+
+/// A wash of the accent across a shape, left to right.
+private func wash(_ t: WidgetTheme, _ from: Double, _ to: Double) -> LinearGradient {
+    LinearGradient(colors: [t.accent.opacity(from), t.accent.opacity(to)], startPoint: .leading, endPoint: .trailing)
+}
+
+/// Solid accent, deep to light, for progress lines and bars.
+func accentFade(_ t: WidgetTheme, _ start: UnitPoint, _ end: UnitPoint) -> LinearGradient {
+    LinearGradient(colors: [t.accentDeep, t.accentLight], startPoint: start, endPoint: end)
+}
 
 private func plural(_ n: Int, _ one: String) -> String { n == 1 ? "1 \(one)" : "\(n) \(one)s" }
 
@@ -294,6 +351,16 @@ private struct MealBlocks: View {
         }
     }
 
+    /// Rounder at the two ends of the row than between blocks.
+    private func blockShape(first: Bool, last: Bool) -> UnevenRoundedRectangle {
+        let outer: CGFloat = labels ? 13 : 9, inner: CGFloat = 5
+        return UnevenRoundedRectangle(
+            topLeadingRadius: first ? outer : inner, bottomLeadingRadius: first ? outer : inner,
+            bottomTrailingRadius: last ? outer : inner, topTrailingRadius: last ? outer : inner,
+            style: .continuous
+        )
+    }
+
     var body: some View {
         GeometryReader { geo in
             let list = items
@@ -306,8 +373,9 @@ private struct MealBlocks: View {
                     let pair = shade(index)
                     let width = minW + flexible * CGFloat(item.value / total)
                     ZStack(alignment: .leading) {
-                        RoundedRectangle(cornerRadius: labels ? 8 : 5, style: .continuous)
-                            .fill(item.open ? s.theme.accent.opacity(0.24) : pair.0)
+                        let shape = blockShape(first: index == 0, last: index == list.count - 1)
+                        shape.fill(item.open ? s.theme.accent.opacity(0.2) : pair.0)
+                        shape.fill(item.open ? wash(s.theme, 0.16, 0) : wash(s.theme, 0, 0.2))
                         if labels {
                             VStack(alignment: .leading, spacing: 0) {
                                 Text(grouped(Int(item.value))).font(strong(13))
@@ -331,7 +399,8 @@ private struct MacroColumn: View {
     var label: String
     var value: Int
     var target: Int
-    var color: Color
+    /// Nil draws it in the accent, fading.
+    var color: Color?
     var t: WidgetTheme
     var body: some View {
         let frac: CGFloat = target > 0 ? min(1, CGFloat(value) / CGFloat(target)) : 0
@@ -344,7 +413,11 @@ private struct MacroColumn: View {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(t.track)
-                    if value > 0 { Capsule().fill(color).frame(width: max(4, geo.size.width * frac)) }
+                    if value > 0 {
+                        Capsule()
+                            .fill(color.map { AnyShapeStyle($0) } ?? AnyShapeStyle(accentFade(t, .leading, .trailing)))
+                            .frame(width: max(4, geo.size.width * frac))
+                    }
                 }
             }
             .frame(height: 4)
@@ -358,7 +431,7 @@ private struct MacroColumns: View {
     var body: some View {
         let t = s.theme
         return HStack(spacing: 10) {
-            MacroColumn(label: "Protein", value: s.proteinConsumed, target: s.proteinTarget, color: t.protein, t: t)
+            MacroColumn(label: "Protein", value: s.proteinConsumed, target: s.proteinTarget, color: nil, t: t)
             MacroColumn(label: "Carbs", value: s.carbsConsumed, target: s.carbsTarget, color: t.carbs, t: t)
             MacroColumn(label: "Fat", value: s.fatConsumed, target: s.fatTarget, color: t.fat, t: t)
         }
@@ -369,13 +442,17 @@ private struct MacroColumns: View {
 private struct WeekColumns: View {
     var values: [Double]
     var t: WidgetTheme
+    private func columnFill(_ v: Double, today: Bool) -> AnyShapeStyle {
+        if v <= 0 { return AnyShapeStyle(t.track) }
+        return today ? AnyShapeStyle(accentFade(t, .bottom, .top)) : AnyShapeStyle(t.block2)
+    }
     var body: some View {
         GeometryReader { geo in
             let maxV = max(values.max() ?? 1, 0.0001)
             HStack(alignment: .bottom, spacing: 4) {
                 ForEach(Array(values.enumerated()), id: \.offset) { i, v in
                     RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(v <= 0 ? t.track : (i == values.count - 1 ? t.accent : t.block2))
+                        .fill(columnFill(v, today: i == values.count - 1))
                         .frame(height: v > 0 ? max(6, geo.size.height * CGFloat(v / maxV)) : 4)
                         .frame(maxWidth: .infinity)
                 }
@@ -407,7 +484,7 @@ private struct Hairline: View {
 
 private func homeBackground(_ family: WidgetFamily, _ t: WidgetTheme) -> some View {
     Group {
-        if family == .systemSmall || family == .systemMedium { t.bg } else { Color.clear }
+        if family == .systemSmall || family == .systemMedium { Glow(t: t) } else { Color.clear }
     }
 }
 
@@ -458,7 +535,7 @@ private struct FoodCircular: View {
         Gauge(value: caloriesFraction(s), in: 0...1) {
             Text("cal")
         } currentValueLabel: {
-            Text(caloriesNumber(s)).font(.system(.body, design: .rounded)).minimumScaleFactor(0.5)
+            Text(caloriesNumber(s)).font(plain(17)).minimumScaleFactor(0.5)
         }
         .gaugeStyle(.accessoryCircularCapacity)
         .widgetAccentable()
@@ -470,7 +547,7 @@ private struct FoodRectangular: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(caloriesNumber(s)).font(.system(size: 24, weight: .regular, design: .rounded)).widgetAccentable()
+                Text(caloriesNumber(s)).font(plain(24)).widgetAccentable()
                 Text(caloriesCaption(s)).font(plain(12)).foregroundStyle(.secondary)
             }
             .lineLimit(1).minimumScaleFactor(0.7)
@@ -574,7 +651,7 @@ private struct WorkoutCircular: View {
         Gauge(value: Double(min(s.workoutsThisWeek, 7)), in: 0...7) {
             Image(systemName: "dumbbell.fill")
         } currentValueLabel: {
-            Text("\(s.workoutsThisWeek)").font(.system(.title3, design: .rounded))
+            Text("\(s.workoutsThisWeek)").font(plain(21))
         }
         .gaugeStyle(.accessoryCircularCapacity)
         .widgetAccentable()
@@ -585,7 +662,7 @@ private struct WorkoutRectangular: View {
     let s: HaleSnapshot
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(trainTitle(s)).font(.system(size: 18, weight: .regular, design: .rounded))
+            Text(trainTitle(s)).font(plain(18))
                 .widgetAccentable().lineLimit(1).minimumScaleFactor(0.7)
             Text(trainCaption(s)).font(plain(12)).lineLimit(1).minimumScaleFactor(0.7)
             Text("\(plural(s.workoutsThisWeek, "workout")) this week")
@@ -643,12 +720,15 @@ private struct BodySplit: View {
         let fat = CGFloat(min(80, max(5, s.bodyFatPct)) / 100)
         return GeometryReader { geo in
             HStack(spacing: 3) {
-                RoundedRectangle(cornerRadius: 8, style: .continuous).fill(t.block1)
+                UnevenRoundedRectangle(topLeadingRadius: 13, bottomLeadingRadius: 13, bottomTrailingRadius: 5, topTrailingRadius: 5, style: .continuous)
+                    .fill(t.block1)
+                    .overlay(wash(t, 0, 0.2).clipShape(UnevenRoundedRectangle(topLeadingRadius: 13, bottomLeadingRadius: 13, bottomTrailingRadius: 5, topTrailingRadius: 5, style: .continuous)))
                     .overlay(alignment: .leading) {
                         Text(s.leanMassDisplay).font(strong(12)).foregroundStyle(t.onBlock1)
                             .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 8)
                     }
-                RoundedRectangle(cornerRadius: 8, style: .continuous).fill(t.accent.opacity(0.24))
+                UnevenRoundedRectangle(topLeadingRadius: 5, bottomLeadingRadius: 5, bottomTrailingRadius: 13, topTrailingRadius: 13, style: .continuous)
+                    .fill(t.accent.opacity(0.26))
                     .overlay(alignment: .leading) {
                         Text(s.fatMassDisplay).font(strong(12)).foregroundStyle(t.accent)
                             .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 6)
@@ -710,7 +790,7 @@ private struct HealthCircular: View {
             AccessoryWidgetBackground()
             VStack(spacing: 0) {
                 Text(s.weightDisplay.isEmpty ? "–" : w.number)
-                    .font(.system(size: 18, weight: .regular, design: .rounded))
+                    .font(plain(18))
                     .minimumScaleFactor(0.5).lineLimit(1).widgetAccentable()
                 Text(w.unit).font(plain(10))
             }
@@ -724,7 +804,7 @@ private struct HealthRectangular: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(s.weightDisplay.isEmpty ? "No weight yet" : s.weightDisplay)
-                .font(.system(size: 20, weight: .regular, design: .rounded)).widgetAccentable()
+                .font(plain(20)).widgetAccentable()
             if !s.weightTrend.isEmpty { Text(s.weightTrend).font(plain(12)) }
             if !s.bodyFatDisplay.isEmpty {
                 Text(s.bodyFatDisplay).font(plain(12)).foregroundStyle(.secondary)
@@ -834,7 +914,7 @@ struct OverviewWidgetView: View {
         Group {
             if family == .systemMedium { MediumOverview(s: s) } else { LargeOverview(s: s) }
         }
-        .containerBackground(for: .widget) { s.theme.bg }
+        .containerBackground(for: .widget) { Glow(t: s.theme) }
     }
 }
 

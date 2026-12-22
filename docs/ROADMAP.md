@@ -16,6 +16,8 @@ Honest status of the rebuild. **Update this when features land or plans change.*
 - [x] **Flat trainer**: the 3D figure is drawn in solid colors with a drawn-on face, from any angle.
 - [x] **Lost-data fixes**: a workout survives the app closing, a second start can't overwrite it, deleted recipes keep
       their calories in past days, saved meals are in backups, and weighing in again keeps that day's body fat.
+- [x] **Barbell H app icon**, one per accent color; a custom color gets the closest one.
+- [x] **Widgets match the app**: Fredoka, the accent glow, and fading blocks and bars.
 - [x] **Pick any accent color**: a color square, a rainbow slider and a typed code, with a live preview.
 - [x] **Soft accent glow**: pages, cards, sheets, meal blocks and bars fade with the accent color, dark and light themes.
 - [x] **Weigh a recipe** (`recipe/log`): as written, ingredient by ingredient in any order with a ring that closes on
@@ -143,7 +145,7 @@ Honest status of the rebuild. **Update this when features land or plans change.*
       `exerciseDbId`, preserving localIds (so templates/history survive) and user overrides
       (perSide/unilateral/leadSide). `scripts/lib-debake.mjs` is shared by the seed script.
 - [x] **Per-accent app icon** — the iOS app icon background follows the Settings → Appearance accent. Preset
-      accents get pre-generated alternate icons (`scripts/gen-accent-icons.mjs` → `assets/icons/`, via
+      accents get pre-generated alternate icons (`scripts/generate-icon.mjs` → `assets/icons/`, via
       `expo-alternate-app-icons`); indigo/custom keep the brand icon. `lib/appIcon.ts` switches it on accent
       change (only when it actually differs, to avoid iOS's "icon changed" alert).
 - [x] **Workout Live Activity** (Lock Screen + Dynamic Island) — an in-progress-workout activity showing the

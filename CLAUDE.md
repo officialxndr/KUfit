@@ -143,13 +143,14 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
   **Medium + Large**, the Large adding a 7-day volume sparkline). Food/Workout/Health support Small + Medium
   home + Circular/Rectangular/Inline lock-screen. Built via
   **`@bacons/apple-targets`** (`targets/widget/index.swift` is the source of truth; `expo prebuild` generates
-  the Xcode target, so `ios/` stays disposable and the generated `Info.plist`/`Assets.xcassets`/
+  the Xcode target, so `ios/` stays disposable and the generated `Assets.xcassets`/
   `generated.entitlements` are git-ignored). The widget can't read SQLite, so `syncWidget()` writes a JSON
   snapshot — including the **live app theme** (accent + surface colors, so home widgets match the in-app
   appearance) — to the **App Group** `group.com.zanderhalverson.hale` (`ExtensionStorage`) and reloads. It's
   called on AppState background/active (`_layout.tsx`) and on theme/accent change (`themeStore`). The Swift
   `HaleSnapshot`/`WidgetTheme` structs mirror the JS snapshot keys — keep them in sync. Lock-screen families
-  stay monochrome (system tint), so theme colors only style the home widgets. Needs a dev/prod build (no
+  stay monochrome (system tint), so theme colors only style the home widgets. Widgets are set in the app's Fredoka: the `.ttf` files
+  sit in `targets/widget/` and its hand-written, tracked `Info.plist` lists them. Use `big`/`plain`/`strong`, `Glow` and `accentFade`. Needs a dev/prod build (no
   Expo Go); `ios.appleTeamId` must stay set in `app.json` for the target to sign.
 - **Workout Live Activity** (Lock Screen + Dynamic Island): a **local Expo native module**
   `modules/hale-live-activity/` (ActivityKit: `start`/`update`/`end`/`isSupported`) driven by
@@ -213,16 +214,15 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
   past it; the snapshot carries `currentSet.done` so re-confirming an already-logged set saves edits without
   re-firing rest. The watch's live HR-based
   calories also show in the **phone** session header (`watchLiveCalories()`).
-- **Per-accent app icon** (`lib/appIcon.ts` + `expo-alternate-app-icons` config plugin): the iOS app icon
-  background follows the chosen accent. Preset accents (blue/violet/sky/emerald/amber/rose) have pre-generated icons
-  (white logo on the accent — `scripts/gen-accent-icons.mjs`, output `assets/icons/accent-*.png`, registered as
-  alternate icons via the plugin in `app.json`); **indigo + any custom hex keep the polished brand
-  `icon.png`**. The icon is **opt-in, not automatic** — changing accents does NOT swap the icon (that would
+- **App icon** (`scripts/generate-icon.mjs` draws all of them): a barbell that is an H, on near-black with the accent
+  glowing in. Every preset accent has its own (`assets/icons/accent-*.png`, alternate icons via `expo-alternate-app-icons`
+  in `app.json`); blue is the default `icon.png`, and a custom color gets the closest preset (`iconPreset` in `lib/appIcon.ts`).
+  The icon is **opt-in, not automatic** — changing accents does NOT swap the icon (that would
   fire iOS's alert on every experiment); the user taps **"Match app icon to accent"** in Settings → Appearance,
   which calls `applyAccentIcon` → our native `HaleLiveActivity.setAppIcon`. That **suppresses iOS's "you changed
   the icon" alert** by swizzling `UIViewController.present` to drop the alert in the brief window after
   `setAlternateIconName` (public APIs only — App-Store-safe; the private `_setAlternateIconName:` trick does
-  *not* reliably suppress on iOS 18). Re-run the gen script if the logo/accents change.
+  *not* reliably suppress on iOS 18). Re-run the script if the logo or accents change.
 - **Stats / date windows**: Dashboard → Reports and each section's far-right **Stats** tab
   (`FoodTrends` / `WorkoutStats` / `HealthTrends`) share `src/lib/useDateRange.ts` +
   `components/DateRangeBar.tsx` (segmented Week/Month/3 Mo/Year + ‹ › paging + custom range + Today) and

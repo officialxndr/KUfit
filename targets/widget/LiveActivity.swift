@@ -4,10 +4,6 @@ import SwiftUI
 
 // MARK: - Pieces
 
-private func big(_ size: CGFloat) -> Font { .system(size: size, weight: .light, design: .rounded) }
-private func strong(_ size: CGFloat) -> Font { .system(size: size, weight: .semibold, design: .rounded) }
-private func plain(_ size: CGFloat) -> Font { .system(size: size, weight: .regular, design: .rounded) }
-
 /// One tick per set, filled as sets are logged. Long workouts fall back to one smooth bar.
 private struct SetTicks: View {
     let done: Int

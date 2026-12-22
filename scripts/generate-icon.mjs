@@ -1,80 +1,68 @@
 /**
- * Hale app-icon generator. Designs the icon in SVG (an "H" whose crossbar is a
- * heartbeat/ECG pulse, white on an indigo gradient) and rasterizes every asset Expo
- * needs. Re-run after tweaking the constants below:  `node scripts/generate-icon.mjs`
+ * Hale app-icon generator: an H that is also a loaded barbell. White uprights, plates and bar in the
+ * accent color, on the app's near-black page with the accent glowing in from the top right.
  *
- * Outputs (paths referenced by app.json):
- *   assets/images/icon.png                    1024  full icon (gradient bg + glyph)
- *   assets/images/android-icon-foreground.png 1024  glyph only, padded for adaptive safe zone
- *   assets/images/android-icon-background.png 1024  solid indigo gradient
- *   assets/images/android-icon-monochrome.png 1024  glyph silhouette (themed icons)
- *   assets/images/splash-icon.png              512  glyph only, transparent (shown on #0a0a0a)
- *   assets/images/favicon.png                  196  full icon (web)
+ *   node scripts/generate-icon.mjs
+ *
+ * assets/images/icon.png            1024  the icon (blue, the default accent)
+ * assets/images/android-icon-*.png  1024  adaptive icon layers: mark, background, one-color mark
+ * assets/images/splash-icon.png      512  mark only, transparent (shown on #0a0a0b)
+ * assets/images/favicon.png          196  the icon (web)
+ * assets/icons/accent-<key>.png     1024  the icon per accent, for "Match the app icon"
  */
 import sharp from 'sharp';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = join(ROOT, 'assets', 'images');
+const ASSETS = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets');
 
-const INDIGO_TOP = '#6366f1';
-const INDIGO_BOTTOM = '#4f46e5';
-const GLYPH = '#ffffff';
-
-// Glyph geometry on a 1024 canvas (centered on 512,512).
-const BAR_W = 96, BAR_RX = 48;
-const LEFT_X = 282, RIGHT_X = 646;     // bar left edges
-const BAR_TOP = 268, BAR_H = 488;      // bars span y 268..756
-const PULSE_W = 56;                    // crossbar stroke
-// ECG crossbar across the gap between the bars, baseline y=512.
-const PULSE = 'M372,512 L430,512 L462,548 L502,420 L542,596 L574,512 L652,512';
-
-/** The H + heartbeat glyph, optionally scaled about the canvas center. */
-function glyph(color, scale = 1) {
-  const inner = `
-    <rect x="${LEFT_X}" y="${BAR_TOP}" width="${BAR_W}" height="${BAR_H}" rx="${BAR_RX}" fill="${color}"/>
-    <rect x="${RIGHT_X}" y="${BAR_TOP}" width="${BAR_W}" height="${BAR_H}" rx="${BAR_RX}" fill="${color}"/>
-    <path d="${PULSE}" fill="none" stroke="${color}" stroke-width="${PULSE_W}"
-          stroke-linecap="round" stroke-linejoin="round"/>`;
-  if (scale === 1) return inner;
-  return `<g transform="translate(512,512) scale(${scale}) translate(-512,-512)">${inner}</g>`;
-}
-
-const gradientDef = `
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="${INDIGO_TOP}"/>
-      <stop offset="1" stop-color="${INDIGO_BOTTOM}"/>
-    </linearGradient>
-  </defs>`;
-
-const bgRect = `<rect width="1024" height="1024" fill="url(#bg)"/>`;
-
-const svgs = {
-  // Full icon: gradient bg + glyph.
-  full: `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">${gradientDef}${bgRect}${glyph(GLYPH)}</svg>`,
-  // Android adaptive foreground: glyph only, scaled in for the safe zone.
-  foreground: `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">${glyph(GLYPH, 0.78)}</svg>`,
-  // Android adaptive background: gradient fill.
-  background: `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">${gradientDef}${bgRect}</svg>`,
-  // Android monochrome (themed icons): glyph silhouette, system tints it.
-  monochrome: `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">${glyph(GLYPH, 0.78)}</svg>`,
-  // Splash: glyph only on transparent (sits on the #0a0a0a splash bg).
-  splash: `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">${glyph(GLYPH)}</svg>`,
+// Mirrors ACCENT_PRESETS in src/theme/tokens.ts. A new one also needs an entry in app.json
+// (expo-alternate-app-icons) and in src/lib/appIcon.ts.
+const ACCENTS = {
+  blue: '#5b95ff', indigo: '#6366f1', violet: '#8b5cf6', sky: '#0ea5e9', emerald: '#10b981', amber: '#f59e0b', rose: '#f43f5e',
 };
 
-const jobs = [
-  ['full', 'icon.png', 1024],
-  ['foreground', 'android-icon-foreground.png', 1024],
-  ['background', 'android-icon-background.png', 1024],
-  ['monochrome', 'android-icon-monochrome.png', 1024],
-  ['splash', 'splash-icon.png', 512],
-  ['full', 'favicon.png', 196],
-];
+const mix = (hex, to, amount) => '#' + [1, 3, 5].map((i) => {
+  const c = parseInt(hex.slice(i, i + 2), 16);
+  return Math.round(c + (to - c) * amount).toString(16).padStart(2, '0');
+}).join('');
 
-for (const [key, file, size] of jobs) {
-  await sharp(Buffer.from(svgs[key])).resize(size, size).png().toFile(join(OUT, file));
-  console.log(`✓ ${file} (${size}px)`);
+const defs = (accent) => `<defs>
+  <radialGradient id="glow" cx=".78" cy="0" r="1.05">
+    <stop offset="0" stop-color="${accent}" stop-opacity=".5"/><stop offset=".5" stop-color="${accent}" stop-opacity=".13"/><stop offset="1" stop-color="${accent}" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(accent, 255, 0.28)}"/><stop offset="1" stop-color="${mix(accent, 0, 0.12)}"/></linearGradient>
+  <linearGradient id="upright" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9deea"/></linearGradient>
+</defs>`;
+const back = '<rect width="1024" height="1024" fill="#0a0a0b"/><rect width="1024" height="1024" fill="url(#glow)"/>';
+
+/** The mark on a 1024 canvas, centered on 512,512. `one` draws it in a single color. */
+function mark(scale = 1, one) {
+  const upright = one ?? 'url(#upright)', plate = one ?? 'url(#plate)';
+  const rect = (x, y, w, h, r, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`;
+  return `<g transform="translate(512,512) scale(${scale}) translate(-512,-512)">
+    ${rect(418, 460, 188, 104, 0, plate)}
+    ${rect(274, 220, 158, 584, 79, upright)}${rect(592, 220, 158, 584, 79, upright)}
+    ${rect(158, 344, 88, 336, 44, plate)}${rect(778, 344, 88, 336, 44, plate)}
+  </g>`;
 }
-console.log('Done.');
+
+const svg = (accent, body) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">${defs(accent)}${body}</svg>`);
+const { blue } = ACCENTS;
+const icon = (accent) => svg(accent, back + mark());
+
+const jobs = [
+  [icon(blue), 'images/icon.png', 1024, true],
+  [svg(blue, mark(0.76)), 'images/android-icon-foreground.png', 1024],
+  [svg(blue, back), 'images/android-icon-background.png', 1024, true],
+  [svg(blue, mark(0.76, '#ffffff')), 'images/android-icon-monochrome.png', 1024],
+  [svg(blue, mark()), 'images/splash-icon.png', 512],
+  [icon(blue), 'images/favicon.png', 196, true],
+  ...Object.entries(ACCENTS).map(([key, accent]) => [icon(accent), `icons/accent-${key}.png`, 1024, true]),
+];
+await Promise.all(jobs.map(async ([source, file, size, opaque]) => {
+  const image = sharp(source).resize(size, size);
+  // Apple refuses icons with transparency.
+  await (opaque ? image.removeAlpha() : image).png().toFile(join(ASSETS, file));
+  console.log(`${file} (${size}px)`);
+}));
