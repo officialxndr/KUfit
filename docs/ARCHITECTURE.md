@@ -667,9 +667,10 @@ in `AppHeader` on the tab that fits the section.
   ref guards the inactive-redirect so the summary shows when enabled); both return to the shell via `navStore`.
 - `workout-summary` — full-screen post-workout summary (accent panel when there are records). The stats body
   (duration/calories/volume/sets/exercises grid + PR callout + heart-rate panel) lives in the shared
-  `components/WorkoutSummaryBody.tsx`, reused by the History detail sheet (`WorkoutSummarySheet`) so the
-  two stay in sync — add a stat once and it shows in both. The full screen adds the weekly-goal nudge;
-  the sheet adds a per-exercise breakdown.
+  `components/WorkoutSummaryBody.tsx`, plus the weekly-goal nudge.
+- `components/WorkoutSummarySheet.tsx` — a past workout from History: weight lifted, one block per exercise
+  (`ExerciseBlocks`, rows of up to four via `lib/blockRows.ts`), and the sets of the tapped block, with Edit.
+  Its totals are counted from the sets, so edits show right away.
 - `onboarding` — first-run wizard (gestureless).
 - `exercise/[id]` — exercise detail with the 3D demo.
 Routes and their presentation are declared in `src/app/_layout.tsx`.

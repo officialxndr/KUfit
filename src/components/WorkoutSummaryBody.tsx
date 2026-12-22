@@ -12,8 +12,8 @@ export const sessionMinutes = (s: WorkoutSession) => (s.finishedAt
   : null);
 
 /**
- * The numbers for one workout, plus heart rate. Shared by the recap after finishing
- * (`app/workout-summary.tsx`) and the History sheet (`WorkoutSummarySheet`).
+ * The numbers for one workout, plus heart rate. Shown in the recap after finishing
+ * (`app/workout-summary.tsx`); a past workout has its own look in `WorkoutSummarySheet`.
  */
 export function WorkoutSummaryBody({ session }: { session: WorkoutSession }) {
   const profile = useSettingsStore((s) => s.profile);

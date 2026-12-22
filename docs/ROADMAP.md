@@ -12,7 +12,8 @@ Honest status of the rebuild. **Update this when features land or plans change.*
       pieces (egg, slice, can, package) next to grams, ounces and volume.
 - [x] **New popups**: quick actions as blocks with live numbers, one shared calendar of day blocks.
 - [x] **A new man in the 3D demo**, skin and hair made from photo-based CC0 material. The old exercise clips are gone.
-- [ ] **Past-workout sheet redesign** and **textures**: mockups shown, waiting on a pick.
+- [x] **Past workouts as blocks**: tap an exercise's block in the History sheet to see its sets.
+- [ ] **Textures**: mockups shown, undecided for now.
 - [x] **Swap an exercise mid-workout**, **warm-up calculator with plates**, and a quiet **weight-increase hint**
       (Settings → Workouts turns it off).
 - [x] **Weight-trend line (scale vs. trend) + more ranges** — the Health → Weight chart now draws a smoothed
