@@ -1,13 +1,13 @@
 import { useCallback, useState } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, Alert } from 'react-native';
-import { TextInput } from '@/components/ui/Text';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, Alert } from 'react-native';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
-import { X, Minus, Plus, Trash2 } from 'lucide-react-native';
 
-import { FsText, Button } from '@/components/ui';
+import { StepperField } from '@/components/StepperField';
+import { SwipeToDelete } from '@/components/SwipeToDelete';
+import { FsText, Button, Row } from '@/components/ui';
+import { FormPage, NameInput } from '@/components/ui/form';
 import { foodRepo } from '@/lib/repositories/FoodRepo';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, space } from '@/theme/tokens';
 import type { SavedMealItem } from '@/types';
 
 /** Edit a saved meal (A5): rename, adjust each item's servings, or remove items. */
@@ -36,7 +36,7 @@ export default function SavedMealEditor() {
   };
 
   const setQty = (itemId: string, qty: number) => {
-    const q = Math.max(1, Math.round(qty * 100) / 100);
+    const q = Math.max(0.25, Math.round(qty * 100) / 100);
     foodRepo.updateSavedMealItem(itemId, q);
     setItems((prev) => prev.map((it) => (it.id === itemId ? { ...it, servingQty: q } : it)));
   };
@@ -47,7 +47,7 @@ export default function SavedMealEditor() {
     setItems(next);
     if (next.length === 0 && id) {
       // An empty saved meal is useless — offer to delete the whole thing.
-      Alert.alert('Empty meal', 'This saved meal has no items left. Delete it?', [
+      Alert.alert('Nothing left in it', 'Delete this saved meal too?', [
         { text: 'Keep', style: 'cancel' },
         { text: 'Delete', style: 'destructive', onPress: () => { foodRepo.deleteSavedMeal(id); router.back(); } },
       ]);
@@ -55,83 +55,31 @@ export default function SavedMealEditor() {
   };
 
   if (missing) {
-    return (
-      <SafeAreaView style={styles.screen} edges={['top']}>
-        <View style={styles.header}>
-          <FsText variant="h2">Saved meal</FsText>
-          <Pressable onPress={() => router.back()} hitSlop={10}><X color={colors.text} size={24} /></Pressable>
-        </View>
-        <FsText variant="caption" style={{ paddingHorizontal: space[4] }}>This saved meal no longer exists.</FsText>
-      </SafeAreaView>
-    );
+    return <FormPage title="Saved meal" onClose={() => router.back()}><FsText variant="body">This meal was deleted.</FsText></FormPage>;
   }
 
+  const close = () => { commitName(); router.back(); };
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <View style={styles.header}>
-        <FsText variant="h2">Edit meal</FsText>
-        <Pressable onPress={() => { commitName(); router.back(); }} hitSlop={10}><X color={colors.text} size={24} /></Pressable>
-      </View>
-
-      <ScrollView contentContainerStyle={{ paddingHorizontal: space[4], paddingBottom: space[8] }} keyboardShouldPersistTaps="handled">
-        <FsText variant="caption" style={{ marginBottom: 6 }}>Name</FsText>
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          onBlur={commitName}
-          placeholder="My usual breakfast"
-          placeholderTextColor={colors.muted}
-          style={styles.nameInput}
-          returnKeyType="done"
-          onSubmitEditing={commitName}
-        />
-
-        <View style={styles.totalRow}>
-          <FsText variant="overline">{items.length} item{items.length === 1 ? '' : 's'}</FsText>
-          <FsText variant="bodyMedium">{Math.round(total)} kcal</FsText>
-        </View>
-
-        {items.map((it) => (
-          <View key={it.id} style={styles.itemRow}>
-            <View style={{ flex: 1 }}>
-              <FsText variant="bodyMedium" numberOfLines={1}>{it.name}</FsText>
-              <FsText variant="caption">{Math.round(it.calories * it.servingQty)} kcal</FsText>
-            </View>
-            <View style={styles.stepper}>
-              <Pressable hitSlop={6} onPress={() => setQty(it.id, it.servingQty - 1)} style={styles.stepBtn}>
-                <Minus color={colors.text} size={16} />
-              </Pressable>
-              <FsText variant="bodyMedium" style={styles.qty}>{it.servingQty % 1 === 0 ? it.servingQty : it.servingQty.toFixed(2)}</FsText>
-              <Pressable hitSlop={6} onPress={() => setQty(it.id, it.servingQty + 1)} style={styles.stepBtn}>
-                <Plus color={colors.text} size={16} />
-              </Pressable>
-            </View>
-            <Pressable hitSlop={8} onPress={() => removeItem(it)} style={{ padding: 4 }}>
-              <Trash2 color={colors.danger} size={18} />
-            </Pressable>
+    <FormPage title="Edit meal" onClose={close} footer={<Button title="Done" onPress={close} />}>
+      <NameInput value={name} onChangeText={setName} onBlur={commitName} onSubmitEditing={commitName} placeholder="Name it" returnKeyType="done" />
+      <FsText variant="body" style={{ color: colors.muted, marginBottom: space[3] }}>
+        {Math.round(total)} calories from {items.length} {items.length === 1 ? 'food' : 'foods'}
+      </FsText>
+      {items.map((it, i) => (
+        <SwipeToDelete key={it.id} marginBottom={0} onDelete={() => removeItem(it)} confirmTitle="Remove it from this meal?" confirmMessage={`“${it.name}” will be taken out.`}>
+          <View style={{ backgroundColor: colors.bg }}>
+            <Row
+              first={i === 0}
+              title={it.name}
+              sub={`${Math.round(it.calories * it.servingQty)} calories`}
+              right={<StepperField value={it.servingQty} decimals={2} step={1} min={0.25} max={99} onCommit={(q) => setQty(it.id, q)} />}
+            />
           </View>
-        ))}
-
-        <FsText variant="caption" style={{ marginTop: space[3] }}>
-          Add items by logging them, then "Save as meal" again — or add this meal to a day and tweak the logs.
-        </FsText>
-      </ScrollView>
-
-      <View style={styles.footer}>
-        <Button title="Done" onPress={() => { commitName(); router.back(); }} />
-      </View>
-    </SafeAreaView>
+        </SwipeToDelete>
+      ))}
+      <FsText variant="caption" style={{ marginTop: space[3] }}>
+        Swipe a food left to remove it. To add one, log the whole meal and save it again.
+      </FsText>
+    </FormPage>
   );
 }
-
-const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space[4], paddingVertical: space[3] },
-  nameInput: { backgroundColor: colors.surfaceHigh, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, color: colors.text, fontSize: 15 },
-  totalRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space[4], marginBottom: space[2] },
-  itemRow: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingVertical: space[2], borderTopWidth: 1, borderTopColor: colors.border },
-  stepper: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surfaceHigh, borderRadius: radius.full },
-  stepBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
-  qty: { minWidth: 30, textAlign: 'center', fontVariant: ['tabular-nums'] },
-  footer: { paddingHorizontal: space[4], paddingTop: space[2], paddingBottom: space[4] },
-}));

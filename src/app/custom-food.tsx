@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, Alert, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, Pressable, Alert, ActivityIndicator } from 'react-native';
 import { TextInput } from '@/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { X, ScanText, Circle, Scale as ScaleIcon } from 'lucide-react-native';
+import { X, ScanText, Circle, ChevronRight, Scale as ScaleIcon } from 'lucide-react-native';
 
-import { FsText, Card, Button, SectionHeader } from '@/components/ui';
+import { FsText, Button, IconButton, SectionHeader, Segmented } from '@/components/ui';
+import { FormPage, NameInput, NumberRow, NumberTile, TextField } from '@/components/ui/form';
 import { ScaleWeighBar } from '@/components/ScaleWeighBar';
 import { useScale } from '@/lib/scales/useScale';
 import { foodRepo } from '@/lib/repositories/FoodRepo';
@@ -14,7 +15,7 @@ import { type ParsedNutrition } from '@/lib/nutritionOcr';
 import { scanLabel } from '@/lib/nutritionVision';
 import { isVisionConfigured, resolveAiConfig } from '@/lib/llm/visionProviders';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, PAGE_PADDING, radius, space, themedStyles } from '@/theme/tokens';
 import type { MealType } from '@/types';
 import { todayLocal } from '@/lib/date';
 
@@ -75,7 +76,8 @@ export default function CustomFood() {
   }, [processing]);
 
   // Empty optional fields stay null (unknown) rather than collapsing to 0.
-  const optional = (v: string) => (v.trim() === '' ? null : Number(v) || 0);
+  const num = (v: string) => Number(v.trim().replace(',', '.')) || 0;
+  const optional = (v: string) => (v.trim() === '' ? null : num(v));
 
   /** Fill the form from a scanned label — only fields the OCR actually found. */
   const applyParsed = (p: ParsedNutrition) => {
@@ -97,7 +99,7 @@ export default function CustomFood() {
   const openScanner = async () => {
     if (!permission?.granted) {
       const res = await requestPermission();
-      if (!res.granted) { Alert.alert('Camera needed', 'Enable camera access to scan a label.'); return; }
+      if (!res.granted) { Alert.alert('Camera needed', 'Allow the camera in your phone’s settings to scan a label.'); return; }
     }
     setScanning(true);
   };
@@ -108,26 +110,26 @@ export default function CustomFood() {
     try {
       const shot = await cameraRef.current?.takePictureAsync({ quality: 1, skipProcessing: true });
       setScanning(false);
-      if (!shot?.uri) { Alert.alert('Scan failed', 'Could not capture the photo. Try again.'); return; }
+      if (!shot?.uri) { Alert.alert('Scan failed', 'The photo didn’t come through. Try again.'); return; }
       setProcessing(true);
       const res = await scanLabel(shot.uri, aiCfg);
       const found = applyParsed(res.parsed);
       if (res.usedAi) {
-        setScanNote({ ok: true, text: isRemoteAi ? '✓ Read by your AI endpoint.' : '✓ Read by on-device AI — the photo stayed on your phone.' });
+        setScanNote({ ok: true, text: isRemoteAi ? 'Read by your AI service. Give the numbers a quick look.' : 'Read by AI on your phone. Give the numbers a quick look.' });
       } else if (visionReady && res.aiError) {
         // We expected AI (model downloaded + enabled) but it fell back — show why,
         // and surface the full reason in an alert so it's easy to read/screenshot.
-        setScanNote({ ok: false, text: `AI scan unavailable — used the basic scanner instead.\n${res.aiError}` });
-        Alert.alert('AI scan failed', `Used the basic scanner instead.\n\nReason:\n${res.aiError}`);
+        setScanNote({ ok: false, text: `The AI couldn’t read it, so the basic scanner did. ${res.aiError}` });
+        Alert.alert('The AI couldn’t read it', `The basic scanner was used instead.\n\n${res.aiError}`);
       } else {
         setScanNote(null);
       }
       if (!found) {
-        Alert.alert('Nothing found', "Couldn't read nutrition info from that photo. Fill the fields in manually, or try again with the label flat and well lit.");
+        Alert.alert('Nothing found', 'Try again with the label flat and well lit, or type the numbers in.');
       }
     } catch {
       setScanning(false);
-      Alert.alert('Scan failed', 'Label scanning needs a dev build with the camera + text-recognition module. Enter values manually for now.');
+      Alert.alert('Scan failed', 'This version of the app can’t scan labels. Type the numbers in instead.');
     } finally {
       setReading(false);
       setProcessing(false);
@@ -136,20 +138,20 @@ export default function CustomFood() {
 
   const create = (thenLog: boolean) => {
     if (!name.trim() || !calories) {
-      Alert.alert('Missing info', 'A name and calories are required.');
+      Alert.alert('Almost there', 'It needs a name and calories.');
       return;
     }
     const localId = foodRepo.createCustomFoodItem({
       name: name.trim(),
       brand: brand.trim() || null,
       barcode: null,
-      servingSize: Number(servingSize) || 100,
+      servingSize: num(servingSize) || 100,
       servingUnit: servingUnit || 'g',
       servingText: servingText.trim() || null,
-      calories: Number(calories),
-      protein: Number(protein) || 0,
-      carbs: Number(carbs) || 0,
-      fat: Number(fat) || 0,
+      calories: num(calories),
+      protein: num(protein) || 0,
+      carbs: num(carbs) || 0,
+      fat: num(fat) || 0,
       fiber: optional(fiber),
       sugar: optional(sugar),
       sodium: optional(sodium),
@@ -173,16 +175,12 @@ export default function CustomFood() {
       <View style={{ flex: 1, backgroundColor: '#000' }}>
         <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing="back" />
         <SafeAreaView style={styles.scanOverlay} edges={['top', 'bottom']}>
-          <Pressable onPress={() => setScanning(false)} style={{ alignSelf: 'flex-start' }} hitSlop={10}>
-            <X color="#fff" size={26} />
-          </Pressable>
+          <IconButton icon={X} label="Close the camera" onPress={() => setScanning(false)} style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(0,0,0,0.55)' }} />
           <View style={{ flex: 1 }} />
-          <FsText variant="bodyMedium" style={{ color: '#fff', textAlign: 'center', marginBottom: space[4] }}>
-            {reading
-              ? (visionReady ? 'Reading the label with AI — this can take a few seconds…' : 'Reading the label…')
-              : 'Fill the frame with the Nutrition Facts panel, hold steady, then tap to capture.'}
+          <FsText variant="h1" style={{ color: '#fff', textAlign: 'center', marginBottom: space[4] }}>
+            {reading ? 'Reading the label' : 'Fill the screen with the nutrition label, then tap'}
           </FsText>
-          <Pressable onPress={captureLabel} disabled={reading} style={styles.shutter} hitSlop={10}>
+          <Pressable onPress={captureLabel} disabled={reading} style={styles.shutter} hitSlop={10} accessibilityRole="button" accessibilityLabel="Take the photo">
             {reading ? <ActivityIndicator color="#000" /> : <Circle color="#000" size={34} fill="#000" />}
           </Pressable>
         </SafeAreaView>
@@ -190,152 +188,82 @@ export default function CustomFood() {
     );
   }
 
+  const scanHint = visionReady
+    ? (isRemoteAi ? 'The photo goes to your AI service' : 'Read by AI on your phone')
+    : 'Fills in the numbers from a photo';
   return (
-    <SafeAreaView style={styles.screen} edges={[]}>
-      <View style={styles.header}>
-        <FsText variant="h2">Custom Food</FsText>
-        <Pressable onPress={() => router.back()} hitSlop={10}><X color={colors.text} size={24} /></Pressable>
-      </View>
+    <View style={{ flex: 1 }}>
+      <FormPage
+        title="New food"
+        onClose={() => router.back()}
+        footer={
+          <View style={{ flexDirection: 'row', gap: space[2] }}>
+            <Button title="Save" variant={params.meal ? 'soft' : 'primary'} onPress={() => create(false)} style={{ flex: 1 }} />
+            {!!params.meal && <Button title="Save and add" onPress={() => create(true)} style={{ flex: 1.6 }} />}
+          </View>
+        }
+      >
+        <NameInput value={name} onChangeText={setName} placeholder="Name it" />
+        <TextInput value={brand} onChangeText={setBrand} placeholder="Brand, if it has one" placeholderTextColor={colors.muted} accessibilityLabel="Brand" style={styles.brand} />
 
-      <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: 120 }}>
-        <Pressable onPress={openScanner} style={styles.scanLabelBtn}>
-          <ScanText color={colors.primary} size={20} />
+        <Pressable onPress={openScanner} style={styles.scan} accessibilityRole="button">
+          <ScanText color={colors.primary} size={28} strokeWidth={1.6} />
           <View style={{ flex: 1 }}>
-            <FsText variant="bodyMedium" style={{ color: colors.primary }}>Scan nutrition label</FsText>
-            <FsText variant="caption">
-              {visionReady
-                ? (isRemoteAi ? 'Read by your AI endpoint — the photo is sent to it.' : 'Read by on-device AI — the photo never leaves your phone.')
-                : 'Auto-fill the nutrition fields from a photo.'}
-            </FsText>
+            <FsText variant="cardTitle">Scan the label</FsText>
+            <FsText variant="caption">{scanHint}</FsText>
           </View>
+          <ChevronRight color={colors.muted} size={18} />
         </Pressable>
+        {scanNote && <FsText variant="caption" style={{ marginTop: space[2] }}>{scanNote.text}</FsText>}
 
-        {scanNote && (
-          <FsText
-            variant="caption"
-            style={{ color: scanNote.ok ? colors.success : colors.warning, marginTop: -space[2], marginBottom: space[3] }}
-          >
-            {scanNote.text}
-          </FsText>
-        )}
-
-        <Card style={{ marginBottom: space[3] }}>
-          <SectionHeader title="Details" />
-          <Field label="Name" value={name} onChangeText={setName} placeholder="e.g. Mom's Granola" />
-          <Field label="Brand (optional)" value={brand} onChangeText={setBrand} />
-          <View style={{ flexDirection: 'row', gap: space[2] }}>
-            <View style={{ flex: 2 }}>
-              <Field label="Serving size" value={servingSize} onChangeText={setServingSize} keyboardType="decimal-pad" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Field label="Unit" value={servingUnit} onChangeText={setServingUnit} />
-            </View>
-          </View>
-          <Field label="Serving description (optional)" value={servingText} onChangeText={setServingText} placeholder={'e.g. "2 cookies"'} />
-          <Pressable style={styles.weighToggle} onPress={() => setWeighing((w) => !w)}>
-            <ScaleIcon color={colors.primary} size={16} />
-            <FsText variant="caption" style={{ color: colors.primary }}>{weighing ? 'Hide scale' : 'Weigh on scale'}</FsText>
-          </Pressable>
-          {weighing && (
-            <View style={{ marginTop: space[2] }}>
-              <ScaleWeighBar scale={scale} onSimulate={() => setSim(true)} onClose={() => { setWeighing(false); setSim(false); }} />
-            </View>
-          )}
-        </Card>
-
-        <Card style={{ marginBottom: space[3] }}>
-          <SectionHeader title="Nutrition (per serving)" />
-          <Field label="Calories" value={calories} onChangeText={setCalories} keyboardType="decimal-pad" />
-          <View style={{ flexDirection: 'row', gap: space[2] }}>
-            <View style={{ flex: 1 }}><Field label="Protein (g)" value={protein} onChangeText={setProtein} keyboardType="decimal-pad" /></View>
-            <View style={{ flex: 1 }}><Field label="Carbs (g)" value={carbs} onChangeText={setCarbs} keyboardType="decimal-pad" /></View>
-            <View style={{ flex: 1 }}><Field label="Fat (g)" value={fat} onChangeText={setFat} keyboardType="decimal-pad" /></View>
-          </View>
-        </Card>
-
-        <Card style={{ marginBottom: space[3] }}>
-          <SectionHeader title="More nutrients (optional)" />
-          <View style={{ flexDirection: 'row', gap: space[2] }}>
-            <View style={{ flex: 1 }}><Field label="Fiber (g)" value={fiber} onChangeText={setFiber} keyboardType="decimal-pad" /></View>
-            <View style={{ flex: 1 }}><Field label="Sugar (g)" value={sugar} onChangeText={setSugar} keyboardType="decimal-pad" /></View>
-          </View>
-          <View style={{ flexDirection: 'row', gap: space[2] }}>
-            <View style={{ flex: 1 }}><Field label="Sat. fat (g)" value={saturatedFat} onChangeText={setSaturatedFat} keyboardType="decimal-pad" /></View>
-            <View style={{ flex: 1 }}><Field label="Sodium (mg)" value={sodium} onChangeText={setSodium} keyboardType="decimal-pad" /></View>
-          </View>
-        </Card>
-
-        <View style={{ flexDirection: 'row', gap: space[2] }}>
-          <View style={{ flex: 1 }}><Button title="Save" variant="ghost" onPress={() => create(false)} /></View>
-          {params.meal ? (
-            <View style={{ flex: 2 }}><Button title="Save & Log" onPress={() => create(true)} /></View>
-          ) : null}
+        <NumberTile label="Calories in one serving" value={calories} onChangeText={setCalories} size={64} style={{ flex: undefined, marginTop: space[3] }} />
+        <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[2] }}>
+          <NumberTile label="Protein" value={protein} onChangeText={setProtein} unit="g" size={28} style={styles.tight} />
+          <NumberTile label="Carbs" value={carbs} onChangeText={setCarbs} unit="g" size={28} style={styles.tight} />
+          <NumberTile label="Fat" value={fat} onChangeText={setFat} unit="g" size={28} style={styles.tight} />
         </View>
-      </ScrollView>
+
+        <View style={{ marginTop: space[6] }}>
+          <SectionHeader title="One serving" action={<Button small variant="ghost" icon={ScaleIcon} title={weighing ? 'Stop' : 'Weigh it'} onPress={() => { setWeighing((w) => !w); setSim(false); }} />} />
+          {weighing && <View style={{ marginTop: -space[3], marginBottom: space[2] }}><ScaleWeighBar scale={scale} onSimulate={() => setSim(true)} onClose={() => { setWeighing(false); setSim(false); }} /></View>}
+          <NumberRow first label="Size" value={servingSize} onChangeText={setServingSize} />
+          <Segmented value={servingUnit.toLowerCase()} onChange={setServingUnit} options={[...new Set(['g', 'ml', 'oz', 'piece', servingUnit.toLowerCase()])].filter(Boolean).map((u) => ({ key: u, label: u }))} />
+          <View style={{ height: space[3] }} />
+          <TextField value={servingText} onChangeText={setServingText} placeholder="In words, like 2 cookies (optional)" accessibilityLabel="Serving in words" />
+        </View>
+
+        <View style={{ marginTop: space[6] }}>
+          <SectionHeader title="More, if you want" />
+          <NumberRow first label="Fiber" value={fiber} onChangeText={setFiber} unit="g" />
+          <NumberRow label="Sugar" value={sugar} onChangeText={setSugar} unit="g" />
+          <NumberRow label="Saturated fat" value={saturatedFat} onChangeText={setSaturatedFat} unit="g" />
+          <NumberRow label="Sodium" value={sodium} onChangeText={setSodium} unit="mg" />
+        </View>
+      </FormPage>
 
       {processing && (
-        <View style={styles.processingOverlay}>
+        <View style={styles.processing}>
           <ActivityIndicator size="large" color={colors.primary} />
-          <FsText variant="h2" style={{ color: '#fff', marginTop: space[3] }}>Reading label…</FsText>
-          <FsText variant="bodyMedium" style={{ color: '#fff', textAlign: 'center', marginTop: space[2] }}>
-            {visionReady
-              ? (isRemoteAi ? 'Your AI endpoint is reading the label…' : 'On-device AI is reading the label — nothing leaves your phone.')
-              : 'Scanning the label…'}
-          </FsText>
+          <FsText variant="display" style={{ textAlign: 'center', marginTop: space[4] }}>Reading the label</FsText>
           {visionReady && (
-            <FsText variant="caption" style={{ color: colors.muted, marginTop: space[2] }}>{elapsed}s</FsText>
+            <FsText variant="body" style={{ color: colors.muted, textAlign: 'center', marginTop: space[2] }}>
+              {isRemoteAi ? 'Your AI service is on it.' : 'It happens on your phone, so it can take half a minute.'} {elapsed > 2 ? `${elapsed} s` : ''}
+            </FsText>
           )}
         </View>
       )}
-    </SafeAreaView>
-  );
-}
-
-function Field({
-  label, value, onChangeText, placeholder, keyboardType = 'default',
-}: {
-  label: string; value: string; onChangeText: (t: string) => void;
-  placeholder?: string; keyboardType?: 'default' | 'decimal-pad';
-}) {
-  return (
-    <View style={{ marginBottom: space[3] }}>
-      <FsText variant="caption" style={{ marginBottom: 4 }}>{label}</FsText>
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={colors.muted}
-        keyboardType={keyboardType}
-        style={styles.input}
-      />
     </View>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: space[4], paddingVertical: space[3],
-  },
-  input: {
-    backgroundColor: colors.surfaceHigh, borderRadius: radius.md,
-    paddingHorizontal: 14, paddingVertical: 12, color: colors.text, fontSize: 14,
-  },
-  scanLabelBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: space[3],
-    backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.primary,
-    padding: space[3], marginBottom: space[3],
-  },
-  weighToggle: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: space[2] },
-  scanOverlay: { flex: 1, padding: space[4], alignItems: 'center' },
-  processingOverlay: {
-    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-    backgroundColor: 'rgba(0,0,0,0.82)',
-    alignItems: 'center', justifyContent: 'center', padding: space[6],
-  },
+  brand: { color: colors.text, fontSize: 18, paddingVertical: 6, paddingHorizontal: 0 },
+  scan: { flexDirection: 'row', alignItems: 'center', gap: space[4], backgroundColor: colors.surface, borderRadius: radius.lg, paddingHorizontal: 18, minHeight: 72, marginTop: space[3] },
+  tight: { paddingHorizontal: 14 },
+  scanOverlay: { flex: 1, padding: PAGE_PADDING, alignItems: 'center' },
+  processing: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: space[6] },
   shutter: {
-    width: 72, height: 72, borderRadius: 36, backgroundColor: '#fff',
+    width: 76, height: 76, borderRadius: 38, backgroundColor: '#fff',
     alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: 'rgba(255,255,255,0.4)',
   },
 }));

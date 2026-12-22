@@ -138,7 +138,7 @@ export function useScale(opts?: { simulate?: boolean }): UseScale {
       if (!managerRef.current) managerRef.current = new BleManager();
     } catch {
       // No native BLE module (e.g. Expo Go) — offer the simulator instead.
-      setError('Bluetooth needs a dev build. Tap Simulate to preview.'); setStatus('error'); return;
+      setError('This version can’t use Bluetooth. Try the demo instead.'); setStatus('error'); return;
     }
     const manager = managerRef.current;
     stateSubRef.current?.remove();

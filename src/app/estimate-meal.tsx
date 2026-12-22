@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, ActivityIndicator, Image, Alert, KeyboardAvoidingView, Platform } from 'react-native';
-import { TextInput } from '@/components/ui/Text';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, StyleSheet, ActivityIndicator, Image, Alert } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import { X, Sparkles } from 'lucide-react-native';
+import { Camera } from 'lucide-react-native';
 
-import { FsText, Button, Card } from '@/components/ui';
+import { FsText, Button, Segmented } from '@/components/ui';
+import { FormPage, NameInput, NumberTile } from '@/components/ui/form';
 import { foodRepo } from '@/lib/repositories/FoodRepo';
 import { estimateMeal } from '@/lib/mealVision';
 import { isVisionConfigured, resolveAiConfig } from '@/lib/llm/visionProviders';
@@ -21,7 +20,7 @@ import { todayLocal } from '@/lib/date';
 const today = todayLocal;
 const MEALS: { key: MealType; label: string }[] = [
   { key: 'BREAKFAST', label: 'Breakfast' }, { key: 'LUNCH', label: 'Lunch' },
-  { key: 'DINNER', label: 'Dinner' }, { key: 'SNACK', label: 'Snack' },
+  { key: 'DINNER', label: 'Dinner' }, { key: 'SNACK', label: 'Snacks' },
 ];
 
 /**
@@ -42,7 +41,6 @@ export default function EstimateMeal() {
   const [phase, setPhase] = useState<'capture' | 'review'>('capture');
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [processing, setProcessing] = useState(false);
-  const [rawNote, setRawNote] = useState<string | null>(null);
 
   const [name, setName] = useState('');
   const [calories, setCalories] = useState('');
@@ -50,16 +48,15 @@ export default function EstimateMeal() {
   const [carbs, setCarbs] = useState('');
   const [fat, setFat] = useState('');
 
-  const num = (v: string) => (v.trim() === '' ? 0 : Number(v) || 0);
+  const num = (v: string) => (v.trim() === '' ? 0 : Number(v.replace(',', '.')) || 0);
 
   const run = async (uri: string) => {
     setPhotoUri(uri);
     setProcessing(true);
-    setRawNote(null);
     const { estimate, raw, error } = await estimateMeal(uri, cfg);
     setProcessing(false);
     if (error || !estimate) {
-      Alert.alert('Could not estimate', error ?? `The model didn't return usable numbers.\n\n${raw.slice(0, 200) || '(empty)'}`);
+      Alert.alert('That didn’t work', error ?? `The model’s answer had no usable numbers. Try another photo.${raw ? `\n\n${raw.slice(0, 200)}` : ''}`);
       return;
     }
     setName(estimate.name);
@@ -67,7 +64,6 @@ export default function EstimateMeal() {
     setProtein(String(estimate.protein));
     setCarbs(String(estimate.carbs));
     setFat(String(estimate.fat));
-    setRawNote('✓ Estimated on-device — the photo stayed on your phone. Review and adjust before logging.');
     setPhase('review');
   };
 
@@ -75,7 +71,7 @@ export default function EstimateMeal() {
     try {
       if (source === 'camera') {
         const perm = await ImagePicker.requestCameraPermissionsAsync();
-        if (!perm.granted) { Alert.alert('Camera needed', 'Enable camera access to take a photo.'); return; }
+        if (!perm.granted) { Alert.alert('Camera needed', 'Allow the camera in your phone’s settings to take a photo.'); return; }
       }
       const res = source === 'camera'
         ? await ImagePicker.launchCameraAsync({ quality: 0.8 })
@@ -88,7 +84,7 @@ export default function EstimateMeal() {
   };
 
   const save = () => {
-    if (num(calories) <= 0) { Alert.alert('Add calories', 'Enter a calorie estimate before logging.'); return; }
+    if (num(calories) <= 0) { Alert.alert('Add calories', 'Type a number to add this meal.'); return; }
     foodRepo.addLog({
       date, meal, servingQty: 1,
       custom: { name: name.trim() || 'Estimated meal', calories: num(calories), protein: num(protein), carbs: num(carbs), fat: num(fat) },
@@ -97,87 +93,61 @@ export default function EstimateMeal() {
     router.back();
   };
 
+  const reviewing = phase === 'review' && !processing;
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <View style={styles.header}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-          <Sparkles color={colors.primary} size={20} />
-          <FsText variant="h2">Estimate a meal</FsText>
-        </View>
-        <Pressable onPress={() => router.back()} hitSlop={10}><X color={colors.text} size={24} /></Pressable>
-      </View>
-
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: space[8], gap: space[3] }} keyboardShouldPersistTaps="handled">
-          {!aiReady && (
-            <Card style={{ gap: space[2] }}>
-              <FsText variant="bodyMedium">No AI set up yet</FsText>
-              <FsText variant="caption">Download an on-device model, or add an API endpoint (Ollama / LM Studio / OpenAI / Google), in Settings → AI.</FsText>
-              <Button title="Open AI settings" variant="ghost" onPress={() => { useNavStore.getState().setSection('settings'); router.back(); }} />
-            </Card>
-          )}
-
-          {photoUri && <Image source={{ uri: photoUri }} style={styles.photo} resizeMode="cover" />}
-
-          {processing ? (
-            <View style={{ alignItems: 'center', paddingVertical: space[6], gap: space[2] }}>
-              <ActivityIndicator color={colors.primary} />
-              <FsText variant="caption">Estimating nutrition…{isThinking ? ' (thinking — slower)' : ''}</FsText>
-            </View>
-          ) : phase === 'capture' ? (
-            <View style={{ gap: space[3] }}>
-              <FsText variant="caption">Snap or choose a photo of your plate — the on-device AI will estimate the calories and macros. Approximate; you can edit before logging.</FsText>
-              <Button title="Take a photo" onPress={() => pick('camera')} disabled={!aiReady} />
-              <Button title="Choose from library" variant="ghost" onPress={() => pick('library')} disabled={!aiReady} />
-            </View>
+    <FormPage
+      title="Estimate a meal"
+      onClose={() => router.back()}
+      footer={reviewing ? <Button title="Add" onPress={save} /> : processing ? undefined : (
+        <View style={{ gap: space[2] }}>
+          {aiReady ? (
+            <>
+              <Button title="Take a photo" icon={Camera} onPress={() => pick('camera')} />
+              <Button title="Pick a photo" variant="soft" onPress={() => pick('library')} />
+            </>
           ) : (
-            <View style={{ gap: space[3] }}>
-              {rawNote && <FsText variant="caption" style={{ color: colors.success }}>{rawNote}</FsText>}
-              <Field label="Meal name" value={name} onChangeText={setName} />
-              <Field label="Calories" value={calories} onChangeText={setCalories} keyboardType="decimal-pad" />
-              <View style={{ flexDirection: 'row', gap: space[2] }}>
-                <View style={{ flex: 1 }}><Field label="Protein (g)" value={protein} onChangeText={setProtein} keyboardType="decimal-pad" /></View>
-                <View style={{ flex: 1 }}><Field label="Carbs (g)" value={carbs} onChangeText={setCarbs} keyboardType="decimal-pad" /></View>
-                <View style={{ flex: 1 }}><Field label="Fat (g)" value={fat} onChangeText={setFat} keyboardType="decimal-pad" /></View>
-              </View>
-
-              <FsText variant="overline" style={{ marginTop: space[1] }}>Log to</FsText>
-              <View style={styles.mealRow}>
-                {MEALS.map((m) => {
-                  const active = m.key === meal;
-                  return (
-                    <Pressable key={m.key} onPress={() => setMeal(m.key)} style={[styles.mealChip, active && styles.mealChipOn]}>
-                      <FsText variant="caption" style={{ color: active ? colors.onPrimary : colors.muted, fontWeight: '600' }}>{m.label}</FsText>
-                    </Pressable>
-                  );
-                })}
-              </View>
-
-              <Button title="Add to log" onPress={save} />
-              <Button title="Retake" variant="ghost" onPress={() => { setPhase('capture'); setPhotoUri(null); setRawNote(null); }} />
-            </View>
+            <Button title="Set up AI" onPress={() => { useNavStore.getState().setSection('settings'); router.back(); }} />
           )}
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
-  );
-}
-
-function Field({ label, ...props }: { label: string } & React.ComponentProps<typeof TextInput>) {
-  return (
-    <View style={{ gap: 6 }}>
-      <FsText variant="caption">{label}</FsText>
-      <TextInput placeholderTextColor={colors.muted} style={styles.input} {...props} />
-    </View>
+        </View>
+      )}
+    >
+      {photoUri && <Image source={{ uri: photoUri }} style={styles.photo} resizeMode="cover" />}
+      {processing ? (
+        <View style={{ paddingVertical: space[5], gap: space[3], alignItems: 'flex-start' }}>
+          <ActivityIndicator color={colors.primary} />
+          <FsText variant="display">Working out what’s on your plate</FsText>
+          {isThinking && <FsText variant="body" style={{ color: colors.muted }}>This model thinks first, so it takes a bit longer.</FsText>}
+        </View>
+      ) : reviewing ? (
+        <View style={{ marginTop: space[3] }}>
+          <NameInput value={name} onChangeText={setName} placeholder="Name it" />
+          <NumberTile label="Calories" value={calories} onChangeText={setCalories} size={64} style={{ flex: undefined, marginTop: space[2] }} />
+          <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[2], marginBottom: space[3] }}>
+            <NumberTile label="Protein" value={protein} onChangeText={setProtein} unit="g" size={28} style={styles.tight} />
+            <NumberTile label="Carbs" value={carbs} onChangeText={setCarbs} unit="g" size={28} style={styles.tight} />
+            <NumberTile label="Fat" value={fat} onChangeText={setFat} unit="g" size={28} style={styles.tight} />
+          </View>
+          <Segmented options={MEALS} value={meal} onChange={setMeal} />
+          <FsText variant="caption" style={{ marginTop: space[3] }}>
+            It’s a guess from one photo, so change whatever looks off.{profile.aiProvider === 'device' ? ' The photo stayed on your phone.' : ''}
+          </FsText>
+          <Button title="Use another photo" variant="ghost" onPress={() => { setPhase('capture'); setPhotoUri(null); }} style={{ marginTop: space[2] }} />
+        </View>
+      ) : (
+        <View style={{ marginTop: space[4] }}>
+          <FsText variant="display">{aiReady ? 'Show it your plate' : 'This needs an AI model'}</FsText>
+          <FsText variant="body" style={{ color: colors.muted, marginTop: space[2] }}>
+            {aiReady
+              ? 'One photo from above works best. You get a guess at the calories and macros, and can change it before it’s added.'
+              : 'Download one to your phone, or connect your own service, in Settings under AI.'}
+          </FsText>
+        </View>
+      )}
+    </FormPage>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space[4], paddingVertical: space[3] },
-  photo: { width: '100%', height: 200, borderRadius: radius.md, backgroundColor: colors.surfaceHigh },
-  input: { backgroundColor: colors.surfaceHigh, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, color: colors.text, fontSize: 14 },
-  mealRow: { flexDirection: 'row', gap: space[2] },
-  mealChip: { flex: 1, paddingVertical: 8, borderRadius: radius.sm, alignItems: 'center', backgroundColor: colors.surfaceHigh },
-  mealChipOn: { backgroundColor: colors.primary },
+  photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.xl, backgroundColor: colors.surface },
+  tight: { paddingHorizontal: 14 },
 }));

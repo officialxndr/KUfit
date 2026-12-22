@@ -31,7 +31,7 @@ export function FoodBadgeRow({ details }: { details?: FoodDetails | null }) {
   return (
     <View style={styles.badgeRow}>
       {details.nutriScore && (
-        <ScorePill label={`Nutri ${details.nutriScore.toUpperCase()}`} color={GRADE_COLOR[details.nutriScore]} />
+        <ScorePill label={`Nutri-Score ${details.nutriScore.toUpperCase()}`} color={GRADE_COLOR[details.nutriScore]} />
       )}
       {details.novaGroup != null && (
         <ScorePill label={`NOVA ${details.novaGroup}`} color={NOVA_COLOR[details.novaGroup - 1] ?? colors.muted} />
@@ -81,7 +81,7 @@ export function FoodDetailSections({ core, details, qty }: { core?: CoreExtras; 
   const visibleMicros = showAll ? rows : rows.slice(0, COMPACT_COUNT);
 
   return (
-    <View style={{ gap: space[3] }}>
+    <View style={{ gap: space[4] }}>
       {levels && (
         <View style={styles.levelRow}>
           {Object.entries(levels).map(([k, v]) => (
@@ -92,7 +92,7 @@ export function FoodDetailSections({ core, details, qty }: { core?: CoreExtras; 
 
       {hasNutrients && (
         <View>
-          <FsText variant="overline" style={{ marginBottom: space[2] }}>Nutrients per amount</FsText>
+          <FsText variant="h2" style={{ marginBottom: space[1] }}>What’s in it</FsText>
           {coreRows.map((r, i) => <NutrientRow key={'core' + i} label={r.label} text={r.text} />)}
           {showAll ? (
             // Extended micros, grouped.
@@ -111,11 +111,11 @@ export function FoodDetailSections({ core, details, qty }: { core?: CoreExtras; 
           )}
           {rows.length > COMPACT_COUNT && (
             <Pressable style={styles.expandBtn} onPress={() => setShowAll((s) => !s)} hitSlop={6}>
-              <FsText variant="bodyMedium" style={{ color: colors.primary }}>
+              <FsText variant="bodyMedium" >
                 {showAll ? 'Show less' : `Show all ${rows.length} nutrients`}
               </FsText>
               <View style={{ transform: [{ rotate: showAll ? '180deg' : '0deg' }] }}>
-                <ChevronDown color={colors.primary} size={16} />
+                <ChevronDown color={colors.muted} size={18} />
               </View>
             </Pressable>
           )}
@@ -124,15 +124,15 @@ export function FoodDetailSections({ core, details, qty }: { core?: CoreExtras; 
 
       {ingredients && (
         <View>
-          <FsText variant="overline" style={{ marginBottom: space[1] }}>Ingredients</FsText>
+          <FsText variant="h2" style={{ marginBottom: space[1] }}>Ingredients</FsText>
           <FsText variant="caption" style={{ lineHeight: 18 }}>{ingredients}</FsText>
         </View>
       )}
 
       {additives.length > 0 && (
         <View>
-          <FsText variant="overline" style={{ marginBottom: space[1] }}>Additives</FsText>
-          <FsText variant="caption">{additives.join(' · ')}</FsText>
+          <FsText variant="h2" style={{ marginBottom: space[1] }}>Additives</FsText>
+          <FsText variant="caption">{additives.join(', ')}</FsText>
         </View>
       )}
     </View>
@@ -142,16 +142,17 @@ export function FoodDetailSections({ core, details, qty }: { core?: CoreExtras; 
 function NutrientRow({ label, text }: { label: string; text: string }) {
   return (
     <View style={styles.nutrientRow}>
-      <FsText variant="caption" style={{ color: colors.text }}>{label}</FsText>
-      <FsText variant="caption" style={{ fontVariant: ['tabular-nums'] }}>{text}</FsText>
+      <FsText variant="body" style={{ color: colors.muted }}>{label}</FsText>
+      <FsText variant="body">{text}</FsText>
     </View>
   );
 }
 
 function ScorePill({ label, color }: { label: string; color: string }) {
   return (
-    <View style={[styles.scorePill, { backgroundColor: color }]}>
-      <FsText variant="caption" style={{ color: colors.onPrimary, fontWeight: '700' }}>{label}</FsText>
+    <View style={styles.scorePill}>
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
+      <FsText variant="caption" style={{ color: colors.text }}>{label}</FsText>
     </View>
   );
 }
@@ -162,11 +163,11 @@ const prettyLevelKey = (k: string) =>
 const styles = themedStyles(() => StyleSheet.create({
   badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginBottom: space[3] },
   levelRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  scorePill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.full },
+  scorePill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.full, backgroundColor: colors.surfaceHigh },
   groupHead: { color: colors.muted, marginBottom: 4, marginTop: 2 },
   nutrientRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingVertical: 5, borderBottomWidth: 1, borderBottomColor: colors.border,
+    paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border,
   },
   expandBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: space[2], marginTop: 2 },
 }));

@@ -13,7 +13,7 @@ export interface KebabMenuItem {
 }
 
 const MENU_WIDTH = 210;
-const ROW_H = 46;
+const ROW_H = 50;
 
 /**
  * A 3-dots (kebab) button that opens a small dropdown of labelled actions,
@@ -39,7 +39,7 @@ export function KebabMenu({ items, color = colors.muted, size = 20 }: { items: K
 
   return (
     <>
-      <Pressable onPress={open} hitSlop={8} style={styles.trigger}>
+      <Pressable onPress={open} hitSlop={8} style={styles.trigger} accessibilityRole="button" accessibilityLabel="More options">
         <MoreVertical color={color} size={size} />
       </Pressable>
       <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
@@ -52,11 +52,11 @@ export function KebabMenu({ items, color = colors.muted, size = 20 }: { items: K
                 style={({ pressed }) => [
                   styles.row,
                   i > 0 && styles.rowDivider,
-                  pressed && { backgroundColor: colors.surfaceHigh },
+                  pressed && { opacity: 0.6 },
                 ]}
               >
                 <item.icon color={item.danger ? colors.danger : colors.text} size={18} />
-                <FsText variant="bodyMedium" style={{ color: item.danger ? colors.danger : colors.text }}>
+                <FsText variant="body" style={{ color: item.danger ? colors.danger : colors.text }}>
                   {item.label}
                 </FsText>
               </Pressable>
@@ -70,18 +70,16 @@ export function KebabMenu({ items, color = colors.muted, size = 20 }: { items: K
 
 const styles = themedStyles(() => StyleSheet.create({
   trigger: { padding: 4 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.3)' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' },
   menu: {
     position: 'absolute',
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: colors.surfaceHigh,
+    borderRadius: radius.lg,
     paddingVertical: 4,
     overflow: 'hidden',
     shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: 6 },
     elevation: 8,
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[3], height: ROW_H },
-  rowDivider: { borderTopWidth: 1, borderTopColor: colors.border },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: 18, height: ROW_H },
+  rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
 }));

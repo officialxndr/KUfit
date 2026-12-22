@@ -1,19 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, Pressable, FlatList, Alert, Keyboard } from 'react-native';
-import { TextInput } from '@/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
-import { X, ScanLine, Search, Plus, Star, Utensils, BookmarkPlus, Pencil, Trash2 } from 'lucide-react-native';
+import { X, ScanLine, Plus, Star, Pencil, Trash2 } from 'lucide-react-native';
 
-import { FsText, Button } from '@/components/ui';
+import { FsText, Button, IconButton, Row as ListRow, Segmented } from '@/components/ui';
+import { ModalHeader } from '@/components/ModalHeader';
+import { SearchField } from '@/components/mono';
 import { KebabMenu } from '@/components/KebabMenu';
 import { Skeleton } from '@/components/anim/Skeleton';
 import { FoodQuantitySheet, type SheetFood } from '@/components/FoodQuantitySheet';
 import { searchFood, barcodeLookup, ensureFoodItem, type FoodCandidate } from '@/lib/foodSearch';
 import { foodRepo } from '@/lib/repositories/FoodRepo';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, PAGE_PADDING, space, themedStyles } from '@/theme/tokens';
 import type { FoodItem, MealType, Recipe, SavedMeal } from '@/types';
 import { todayLocal } from '@/lib/date';
 
@@ -43,7 +44,7 @@ function recipeToSheetFood(r: Recipe): SheetFood | null {
   const n = r.nutrition;
   return {
     name: r.name,
-    brand: `${r.servings} serving${r.servings > 1 ? 's' : ''} · recipe`,
+    brand: `Recipe for ${r.servings}`,
     servingSize: r.servingWeightG ?? 1, servingUnit: r.servingWeightG ? 'g' : 'serving',
     calories: n.perServingCalories, protein: n.perServingProtein, carbs: n.perServingCarbs, fat: n.perServingFat,
     fiber: b?.core.fiber ?? null, sugar: b?.core.sugar ?? null, sodium: b?.core.sodium ?? null,
@@ -126,7 +127,7 @@ export default function AddFoodModal() {
     router.back();
   };
   const removeSavedMeal = (m: SavedMeal) =>
-    Alert.alert('Delete saved meal?', `Remove "${m.name}"? Your logged food won't be affected.`, [
+    Alert.alert('Delete saved meal?', `“${m.name}” will be removed. What you’ve logged stays.`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: () => { foodRepo.deleteSavedMeal(m.id); load(); } },
     ]);
@@ -182,7 +183,7 @@ export default function AddFoodModal() {
   const openScanner = async () => {
     if (!permission?.granted) {
       const res = await requestPermission();
-      if (!res.granted) { Alert.alert('Camera needed', 'Enable camera access to scan barcodes.'); return; }
+      if (!res.granted) { Alert.alert('Camera needed', 'Allow the camera in your phone’s settings to scan barcodes.'); return; }
     }
     setScanning(true);
   };
@@ -199,7 +200,7 @@ export default function AddFoodModal() {
     const found = await barcodeLookup(r.data);
     setLoading(false);
     if (found) pickFood(found);
-    else Alert.alert('Not found', `No product found for barcode ${r.data}. Try searching by name.`);
+    else Alert.alert('Not found', 'That product isn’t in the database yet. Try its name, or add it as a new food.');
   };
 
   if (scanning) {
@@ -212,55 +213,29 @@ export default function AddFoodModal() {
           onBarcodeScanned={onScanned}
         />
         <SafeAreaView style={styles.scanOverlay} edges={['top']}>
-          <Pressable onPress={() => setScanning(false)} style={styles.iconBtn} hitSlop={10}>
-            <X color="#fff" size={26} />
-          </Pressable>
-          <FsText variant="bodyMedium" style={{ color: '#fff', textAlign: 'center' }}>Point at a barcode</FsText>
+          <IconButton icon={X} label="Close the camera" onPress={() => setScanning(false)} style={{ backgroundColor: 'rgba(0,0,0,0.55)' }} />
+          <FsText variant="display" style={{ color: '#fff', marginTop: space[4] }}>Point it at a barcode</FsText>
         </SafeAreaView>
       </View>
     );
   }
 
+  const empty = tab === 'favorites' ? 'Tap the star on a food to keep it here.' : q.trim().length < 2 ? 'Foods you’ve logged show up here.' : 'No matches. Try fewer words, or scan the barcode.';
+  const wide = { width: '100%', maxWidth: 720, alignSelf: 'center' } as const;
   return (
-    <SafeAreaView style={styles.screen} edges={[]}>
-      <View style={styles.header}>
-        <FsText variant="h2">Add to {meal[0] + meal.slice(1).toLowerCase()}</FsText>
-        <Pressable onPress={() => router.back()} hitSlop={10}>
-          <X color={colors.text} size={24} />
-        </Pressable>
-      </View>
-
-      <View style={styles.searchRow}>
-        <View style={styles.searchField}>
-          <Search color={colors.muted} size={18} />
-          <TextInput
-            value={q}
-            onChangeText={(t) => { setQ(t); if (tab !== 'search' && t.trim().length >= 2) setTab('search'); }}
-            placeholder="Search foods & recipes…"
-            placeholderTextColor={colors.muted}
-            style={styles.input}
-            autoFocus
-            autoCorrect={false}
-          />
-        </View>
-        <Pressable onPress={openScanner} style={styles.scanBtn}>
-          <ScanLine color={colors.white} size={20} />
-        </Pressable>
-      </View>
-
-      <View style={styles.tabs}>
-        {TABS.map((t) => {
-          const active = t.key === tab;
-          return (
-            <Pressable key={t.key} style={[styles.tab, active && styles.tabOn]} onPress={() => setTab(t.key)}>
-              <FsText variant="caption" style={{ color: active ? colors.white : colors.muted, fontWeight: '600' }}>{t.label}</FsText>
-            </Pressable>
-          );
-        })}
+    <View style={styles.screen}>
+      <ModalHeader
+        title={`Add to ${meal === 'SNACK' ? 'snacks' : meal.toLowerCase()}`}
+        onClose={() => router.back()}
+        right={<IconButton icon={ScanLine} label="Scan a barcode" tone="ink" size={44} onPress={openScanner} />}
+      />
+      <View style={[wide, { paddingHorizontal: PAGE_PADDING, gap: space[2], paddingTop: space[1], paddingBottom: space[2] }]}>
+        <SearchField value={q} onChangeText={(t) => { setQ(t); if (tab !== 'search' && t.trim().length >= 2) setTab('search'); }} placeholder="Search foods and recipes" autoFocus />
+        <Segmented options={TABS} value={tab} onChange={setTab} />
       </View>
 
       {loading && (
-        <View style={{ paddingHorizontal: space[4], paddingTop: space[3], gap: space[3] }}>
+        <View style={[wide, { paddingHorizontal: PAGE_PADDING, paddingTop: space[3], gap: space[4] }]}>
           {[0, 1, 2, 3, 4].map((i) => (
             <View key={i} style={{ gap: 6 }}>
               <Skeleton width="62%" height={15} />
@@ -274,79 +249,66 @@ export default function AddFoodModal() {
         data={rows}
         keyExtractor={(item, i) => (item.kind === 'savedMeal' ? `m${item.meal.id}` : item.kind === 'recipe' ? `r${item.recipe.id}` : `f${item.food.localId ?? item.food.barcode ?? item.food.name}`) + i}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: space[4], paddingBottom: 200 }}
-        ListEmptyComponent={
-          !loading ? (
-            <View style={{ marginTop: space[4], gap: space[2] }}>
-              <FsText variant="caption">
-                {tab === 'favorites' ? 'Star foods to keep them here.' : q.length < 2 ? 'Recent foods & recipes appear here.' : 'No matches.'}
-              </FsText>
-              <Button title="Quick add calories" variant="ghost" onPress={() => router.push({ pathname: '/quick-add', params: { meal, date } })} />
-              <Button title="Create custom food" variant="ghost" onPress={() => router.push({ pathname: '/custom-food', params: { meal, date } })} />
+        contentContainerStyle={[wide, { paddingHorizontal: PAGE_PADDING, paddingBottom: 200 }]}
+        ListEmptyComponent={loading ? null : <FsText variant="body" style={{ color: colors.muted, marginVertical: space[4] }}>{empty}</FsText>}
+        ListFooterComponent={loading ? null : (
+          <View style={{ paddingTop: space[4], gap: space[2] }}>
+            <View style={{ flexDirection: 'row', gap: space[2] }}>
+              <Button title="Quick add" variant="soft" small style={{ flex: 1 }} onPress={() => router.push({ pathname: '/quick-add', params: { meal, date } })} />
+              <Button title="New food" variant="soft" small style={{ flex: 1 }} onPress={() => router.push({ pathname: '/custom-food', params: { meal, date } })} />
             </View>
-          ) : null
-        }
-        ListFooterComponent={
-          rows.length > 0 ? (
-            <View style={{ paddingTop: space[3], gap: space[2] }}>
-              <Button title="Quick add calories" variant="ghost" onPress={() => router.push({ pathname: '/quick-add', params: { meal, date } })} />
-              <Pressable
-                onPress={() => WebBrowser.openBrowserAsync('https://world.openfoodfacts.org').catch(() => {})}
-                style={styles.creditFooter}
-                hitSlop={6}
-              >
-                <FsText variant="caption" style={{ color: colors.muted, textAlign: 'center' }}>
-                  Food data from Open Food Facts (ODbL)
-                </FsText>
-              </Pressable>
-            </View>
-          ) : null
-        }
-        renderItem={({ item }) => item.kind === 'savedMeal' ? (
-          <Pressable style={styles.resultRow} onPress={() => addSavedMeal(item.meal)}>
-            <BookmarkPlus color={colors.primary} size={16} />
-            <View style={{ flex: 1 }}>
-              <FsText variant="bodyMedium" numberOfLines={1}>{item.meal.name}</FsText>
-              <FsText variant="caption" numberOfLines={1}>
-                {item.meal.itemCount} item{item.meal.itemCount === 1 ? '' : 's'} · {Math.round(item.meal.calories)} kcal · saved meal
-              </FsText>
-            </View>
-            <KebabMenu
-              size={18}
-              items={[
-                { icon: Pencil, label: 'Edit meal', onPress: () => router.push({ pathname: '/saved-meal', params: { id: item.meal.id } }) },
-                { icon: Trash2, label: 'Delete', danger: true, onPress: () => removeSavedMeal(item.meal) },
-              ]}
-            />
-            <Plus color={colors.primary} size={20} strokeWidth={2.4} />
-          </Pressable>
+            <Pressable onPress={() => WebBrowser.openBrowserAsync('https://world.openfoodfacts.org').catch(() => {})} hitSlop={6} style={{ paddingVertical: space[3], alignItems: 'center' }}>
+              <FsText variant="caption">Food data from Open Food Facts (ODbL)</FsText>
+            </Pressable>
+          </View>
+        )}
+        renderItem={({ item, index }) => item.kind === 'savedMeal' ? (
+          <ListRow
+            first={index === 0}
+            title={item.meal.name}
+            sub={`Saved meal, ${item.meal.itemCount} ${item.meal.itemCount === 1 ? 'food' : 'foods'}`}
+            value={String(Math.round(item.meal.calories))}
+            onPress={() => addSavedMeal(item.meal)}
+            right={
+              <>
+                <KebabMenu
+                  size={18}
+                  items={[
+                    { icon: Pencil, label: 'Edit meal', onPress: () => router.push({ pathname: '/saved-meal', params: { id: item.meal.id } }) },
+                    { icon: Trash2, label: 'Delete', danger: true, onPress: () => removeSavedMeal(item.meal) },
+                  ]}
+                />
+                <Plus color={colors.primary} size={20} />
+              </>
+            }
+          />
         ) : item.kind === 'recipe' ? (
-          <Pressable style={styles.resultRow} onPress={() => pickRecipe(item.recipe)}>
-            <Utensils color={colors.primary} size={16} />
-            <View style={{ flex: 1 }}>
-              <FsText variant="bodyMedium" numberOfLines={1}>{item.recipe.name}</FsText>
-              <FsText variant="caption" numberOfLines={1}>
-                {item.recipe.nutrition ? `${Math.round(item.recipe.nutrition.perServingCalories)} kcal / serving` : ''} · recipe
-              </FsText>
-            </View>
-            <Plus color={colors.primary} size={20} strokeWidth={2.4} />
-          </Pressable>
+          <ListRow
+            first={index === 0}
+            title={item.recipe.name}
+            sub="Recipe, per serving"
+            value={item.recipe.nutrition ? String(Math.round(item.recipe.nutrition.perServingCalories)) : null}
+            onPress={() => pickRecipe(item.recipe)}
+            right={<Plus color={colors.primary} size={20} />}
+          />
         ) : (
-          <Pressable style={styles.resultRow} onPress={() => pickFood(item.food)}>
-            <View style={{ flex: 1 }}>
-              <FsText variant="bodyMedium" numberOfLines={1}>{item.food.name}</FsText>
-              <FsText variant="caption" numberOfLines={1}>
-                {item.food.brand ? `${item.food.brand} · ` : ''}{Math.round(item.food.calories)} kcal / {item.food.servingSize}{item.food.servingUnit}
-                {item.food.isCustom ? ' · custom' : ''}
-              </FsText>
-            </View>
-            {item.food.localId && (
-              <Pressable onPress={() => toggleFav(item.food)} hitSlop={10} style={{ padding: 4 }}>
-                <Star color={item.food.isFavorite ? colors.warning : colors.muted} size={18} fill={item.food.isFavorite ? colors.warning : 'transparent'} />
-              </Pressable>
-            )}
-            <Plus color={colors.primary} size={20} strokeWidth={2.4} />
-          </Pressable>
+          <ListRow
+            first={index === 0}
+            title={item.food.name}
+            sub={[item.food.brand, `${item.food.servingSize} ${item.food.servingUnit}`, item.food.isCustom && 'yours'].filter(Boolean).join(', ')}
+            value={String(Math.round(item.food.calories))}
+            onPress={() => pickFood(item.food)}
+            right={
+              <>
+                {item.food.localId && (
+                  <Pressable onPress={() => toggleFav(item.food)} hitSlop={10} accessibilityRole="button" accessibilityLabel={item.food.isFavorite ? 'Remove from favorites' : 'Add to favorites'}>
+                    <Star color={item.food.isFavorite ? colors.primary : colors.muted} size={18} strokeWidth={1.8} fill={item.food.isFavorite ? colors.primary : 'transparent'} />
+                  </Pressable>
+                )}
+                <Plus color={colors.primary} size={20} />
+              </>
+            }
+          />
         )}
       />
 
@@ -358,34 +320,11 @@ export default function AddFoodModal() {
         onSubmit={(qty, entry) => selected?.log(qty, entry)}
         onClose={() => setSelected(null)}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: space[4], paddingVertical: space[3],
-  },
-  searchRow: { flexDirection: 'row', gap: space[2], paddingHorizontal: space[4], marginBottom: space[3] },
-  searchField: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: colors.surfaceHigh, borderRadius: radius.md, paddingHorizontal: 14,
-  },
-  scanBtn: {
-    width: 48, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.primary, borderRadius: radius.md,
-  },
-  input: { flex: 1, color: colors.text, paddingVertical: 12, fontSize: 14 },
-  tabs: { flexDirection: 'row', gap: space[1], paddingHorizontal: space[4], marginBottom: space[2] },
-  tab: { flex: 1, paddingVertical: 7, borderRadius: radius.sm, alignItems: 'center', backgroundColor: colors.surfaceHigh },
-  tabOn: { backgroundColor: colors.primary },
-  resultRow: {
-    flexDirection: 'row', alignItems: 'center', gap: space[3],
-    paddingVertical: space[3], borderBottomWidth: 1, borderBottomColor: colors.border,
-  },
-  creditFooter: { paddingTop: space[6], paddingBottom: space[2], alignItems: 'center' },
-  scanOverlay: { padding: space[4], gap: space[4] },
-  iconBtn: { alignSelf: 'flex-start' },
+  scanOverlay: { flex: 1, padding: PAGE_PADDING },
 }));

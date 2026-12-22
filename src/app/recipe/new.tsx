@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, FlatList, ActivityIndicator, Alert, Keyboard, BackHandler } from 'react-native';
-import { TextInput } from '@/components/ui/Text';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, StyleSheet, FlatList, ActivityIndicator, Alert, Keyboard, BackHandler } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { X, Search, Plus, Minus, Trash2 } from 'lucide-react-native';
+import { Check, Plus } from 'lucide-react-native';
 
-import { FsText, Button, Card } from '@/components/ui';
+import { ModalHeader } from '@/components/ModalHeader';
+import { Hero, MacroRow, SearchField } from '@/components/mono';
+import { StepperField } from '@/components/StepperField';
+import { SwipeToDelete } from '@/components/SwipeToDelete';
+import { FsText, Button, Row, SectionHeader } from '@/components/ui';
+import { FormPage, NameInput, NumberRow } from '@/components/ui/form';
 import { FoodQuantitySheet, type SheetFood } from '@/components/FoodQuantitySheet';
 import { foodRepo } from '@/lib/repositories/FoodRepo';
 import { searchFood, ensureFoodItem, type FoodCandidate } from '@/lib/foodSearch';
 import { todayLocal } from '@/lib/date';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, PAGE_PADDING, space, themedStyles } from '@/theme/tokens';
 import type { FoodItem } from '@/types';
 
 interface Ingredient {
@@ -145,8 +148,8 @@ export default function NewRecipe() {
   const s = servings || 1;
 
   const save = () => {
-    if (!name.trim()) return Alert.alert('Name your recipe', 'Give the recipe a name first.');
-    if (ingredients.length === 0) return Alert.alert('Add ingredients', 'Add at least one ingredient.');
+    if (!name.trim()) return Alert.alert('Name it first', 'Then you can save it.');
+    if (ingredients.length === 0) return Alert.alert('Nothing in it yet', 'Add at least one ingredient.');
     const weightG = Number(servingWeight);
     const payload = {
       name: name.trim(),
@@ -159,174 +162,73 @@ export default function NewRecipe() {
     router.back();
   };
 
+  const weightG = Number(servingWeight);
   return (
-    <SafeAreaView style={styles.screen} edges={[]}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={10}>
-          <X color={colors.text} size={24} />
-        </Pressable>
-        <FsText variant="cardTitle">{editing ? 'Edit Recipe' : 'New Recipe'}</FsText>
-        <Pressable onPress={save} hitSlop={10}>
-          <FsText variant="bodyMedium" style={{ color: colors.success }}>Save</FsText>
-        </Pressable>
-      </View>
-
-      <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: 120 }} keyboardShouldPersistTaps="handled">
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          placeholder="Recipe name…"
-          placeholderTextColor={colors.muted}
-          style={styles.input}
-        />
-
-        <View style={styles.servingsRow}>
-          <FsText variant="bodyMedium">Servings</FsText>
-          <View style={styles.stepper}>
-            <Pressable style={styles.stepBtn} onPress={() => setServings((v) => Math.max(1, v - 1))} hitSlop={4}>
-              <Minus color={colors.text} size={16} />
-            </Pressable>
-            <FsText variant="cardTitle" style={{ minWidth: 28, textAlign: 'center' }}>{servings}</FsText>
-            <Pressable style={styles.stepBtn} onPress={() => setServings((v) => v + 1)} hitSlop={4}>
-              <Plus color={colors.text} size={16} />
-            </Pressable>
+    <View style={styles.screen}>
+      {searchOpen ? (
+        <>
+          {/* The search box stays pinned above the list, so the keyboard never covers it. */}
+          <ModalHeader title="Add ingredients" back onClose={closeSearch} right={<Button small title="Done" onPress={closeSearch} />} />
+          <View style={[styles.wide, { paddingBottom: space[2] }]}>
+            <SearchField value={query} onChangeText={setQuery} placeholder="Search foods" autoFocus />
           </View>
-        </View>
-
-        <View style={styles.servingsRow}>
-          <View style={{ flex: 1 }}>
-            <FsText variant="bodyMedium">Grams per serving</FsText>
-            <FsText variant="caption" style={{ marginTop: 2 }}>Optional — lets you log this recipe by weight</FsText>
-          </View>
-          <View style={styles.weightField}>
-            <TextInput
-              value={servingWeight}
-              onChangeText={(t) => setServingWeight(t.replace(/[^0-9.]/g, ''))}
-              keyboardType="decimal-pad"
-              placeholder="—"
-              placeholderTextColor={colors.muted}
-              style={{ color: colors.text, fontSize: 16, textAlign: 'right', minWidth: 48, paddingVertical: 8 }}
-            />
-            <FsText variant="caption">g</FsText>
-          </View>
-        </View>
-
-        {/* Nutrition preview */}
-        {ingredients.length > 0 && (() => {
-          const weightG = Number(servingWeight);
-          const hasWeight = servingWeight.trim() !== '' && weightG > 0;
-          return (
-            <Card style={{ marginTop: space[3] }}>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-                <FsText variant="overline">Per serving</FsText>
-                {hasWeight && <FsText variant="caption">{Math.round(weightG)} g / serving</FsText>}
-              </View>
-              <FsText variant="stat" style={{ marginTop: 4 }}>{Math.round(total.cal / s)} kcal</FsText>
-              <FsText variant="caption" style={{ marginTop: 2 }}>
-                P {Math.round(total.p / s)}g · C {Math.round(total.c / s)}g · F {Math.round(total.f / s)}g
-                {'   ·   '}makes {s} serving{s > 1 ? 's' : ''}
-                {hasWeight ? ` (${Math.round(weightG * s)} g total)` : ` (${Math.round(total.cal)} kcal total)`}
-              </FsText>
-            </Card>
-          );
-        })()}
-
-        {/* Ingredients */}
-        <FsText variant="overline" style={{ marginTop: space[4], marginBottom: space[2] }}>Ingredients</FsText>
-        {ingredients.length === 0 ? (
-          <FsText variant="caption">Tap “Add ingredient” to build your recipe from your food items.</FsText>
-        ) : (
-          ingredients.map((i) => (
-            <Card key={i.foodItem.id} style={styles.ingRow}>
-              <Pressable style={{ flex: 1 }} onPress={() => setSheet(toCandidate(i.foodItem))}>
-                <FsText variant="bodyMedium" numberOfLines={1}>{i.foodItem.name}</FsText>
-                <FsText variant="caption">
-                  {fmtAmount(i)} · {Math.round(i.foodItem.calories * i.quantity)} kcal · tap to edit
-                </FsText>
-              </Pressable>
-              <Pressable onPress={() => remove(i.foodItem.id)} hitSlop={6} style={{ marginLeft: space[2] }}>
-                <Trash2 color={colors.muted} size={18} />
-              </Pressable>
-            </Card>
-          ))
-        )}
-
-        {/* Add via the full food-search overlay (pinned input + scrolling results), so the keyboard
-            never covers the search box — the same flow as logging a food. */}
-        <Pressable style={styles.addRow} onPress={() => setSearchOpen(true)}>
-          <Plus color={colors.primary} size={18} />
-          <FsText variant="bodyMedium" style={{ color: colors.primary }}>Add ingredient</FsText>
-        </Pressable>
-
-        <Button title={editing ? 'Save Changes' : 'Save Recipe'} onPress={save} style={{ marginTop: space[6] }} />
-      </ScrollView>
-
-      {/* Full-screen ingredient search: the input is PINNED at the top with a scrolling list below, so
-          the keyboard can never cover it (a plain View overlay, not a Modal, so the quantity sheet's
-          Modal still layers on top). Stays open while you add several, then Done returns to the recipe. */}
-      {searchOpen && (
-        <View style={styles.searchOverlay}>
-          <SafeAreaView style={{ flex: 1 }} edges={['top']}>
-            <View style={styles.overlayHeader}>
-              <View style={styles.searchField}>
-                <Search color={colors.muted} size={18} />
-                <TextInput
-                  value={query}
-                  onChangeText={setQuery}
-                  placeholder="Search foods (yours + Open Food Facts)…"
-                  placeholderTextColor={colors.muted}
-                  style={{ flex: 1, color: colors.text, paddingVertical: 10, fontSize: 15 }}
-                  autoFocus
-                  autoCorrect={false}
+          <FlatList
+            data={results}
+            keyExtractor={(c, idx) => (c.localId ?? c.barcode ?? c.name) + idx}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={[styles.wide, { paddingBottom: 200 }]}
+            renderItem={({ item: c, index }) => {
+              const inRecipe = !!matchIngredient(c);
+              return (
+                <Row
+                  first={index === 0}
+                  title={c.name}
+                  sub={[c.brand, `${c.servingSize} ${c.servingUnit}`, inRecipe && 'already in'].filter(Boolean).join(', ')}
+                  value={String(Math.round(c.calories))}
+                  onPress={() => openSheet(c)}
+                  right={inRecipe ? <Check color={colors.primary} size={20} /> : <Plus color={colors.primary} size={20} />}
                 />
-              </View>
-              <Pressable onPress={closeSearch} hitSlop={10}>
-                <FsText variant="bodyMedium" style={{ color: colors.primary }}>Done</FsText>
-              </Pressable>
-            </View>
-            <FlatList
-              data={results}
-              keyExtractor={(c, idx) => (c.localId ?? c.barcode ?? c.name) + idx}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={{ padding: space[4], paddingBottom: 200 }}
-              renderItem={({ item: c }) => {
-                const inRecipe = !!matchIngredient(c);
-                return (
-                  <Pressable onPress={() => openSheet(c)}>
-                    <Card style={styles.resultRow}>
-                      <View style={{ flex: 1 }}>
-                        <FsText variant="body" numberOfLines={1}>{c.name}</FsText>
-                        <FsText variant="caption" numberOfLines={1}>
-                          {c.brand ? `${c.brand} · ` : ''}{Math.round(c.calories)} kcal · {c.servingSize}{c.servingUnit}{inRecipe ? ' · in recipe' : ''}
-                        </FsText>
-                      </View>
-                      <Plus color={inRecipe ? colors.muted : colors.primary} size={18} />
-                    </Card>
-                  </Pressable>
-                );
-              }}
-              ListHeaderComponent={
-                loading ? (
-                  <View style={{ paddingBottom: space[3], alignItems: 'center' }}><ActivityIndicator color={colors.primary} /></View>
-                ) : null
-              }
-              ListEmptyComponent={
-                loading ? null : (
-                  <FsText variant="caption">
-                    {query.trim().length >= 2 ? 'No matches. Try another search, or create a custom food from Food → +.' : 'Search your foods and Open Food Facts to add ingredients.'}
-                  </FsText>
-                )
-              }
-              ListFooterComponent={
-                results.length > 0 ? (
-                  <FsText variant="caption" style={{ textAlign: 'center', marginTop: space[3], color: colors.muted }}>
-                    Food data · Open Food Facts (ODbL)
-                  </FsText>
-                ) : null
-              }
-            />
-          </SafeAreaView>
-        </View>
+              );
+            }}
+            ListHeaderComponent={loading ? <ActivityIndicator color={colors.primary} style={{ marginVertical: space[3] }} /> : null}
+            ListEmptyComponent={loading ? null : (
+              <FsText variant="body" style={{ color: colors.muted, marginTop: space[3] }}>
+                {query.trim().length >= 2 ? 'No matches. Try fewer words.' : 'Search for anything. Foods you’ve logged show up here.'}
+              </FsText>
+            )}
+            ListFooterComponent={results.length > 0 ? <FsText variant="caption" style={{ textAlign: 'center', marginTop: space[4] }}>Food data from Open Food Facts (ODbL)</FsText> : null}
+          />
+        </>
+      ) : (
+        <FormPage title={editing ? 'Edit recipe' : 'New recipe'} onClose={() => router.back()} right={<Button small title="Save" onPress={save} />}>
+          <NameInput value={name} onChangeText={setName} placeholder="Name it" />
+          {ingredients.length > 0 && (
+            <>
+              <Hero value={total.cal / s} caption="calories a serving" />
+              <MacroRow items={[{ label: 'Protein', value: total.p / s }, { label: 'Carbs', value: total.c / s }, { label: 'Fat', value: total.f / s }]} />
+            </>
+          )}
+          <Row first title="Servings it makes" right={<StepperField value={servings} min={1} max={100} onCommit={setServings} />} />
+          <NumberRow
+            label="Weight of one serving"
+            note={weightG > 0 ? `${Math.round(weightG * s)} g in total` : 'Optional, to log it by weight'}
+            value={servingWeight}
+            onChangeText={(t) => setServingWeight(t.replace(',', '.').replace(/[^0-9.]/g, ''))}
+            unit="g"
+          />
+          <View style={{ marginTop: space[6] }}>
+            <SectionHeader title="Ingredients" action={ingredients.length > 0 ? <Button small variant="soft" icon={Plus} title="Add" onPress={() => setSearchOpen(true)} /> : undefined} />
+            {ingredients.length === 0 && <Button title="Add ingredients" icon={Plus} variant="soft" onPress={() => setSearchOpen(true)} />}
+            {ingredients.map((i, idx) => (
+              <SwipeToDelete key={i.foodItem.id} marginBottom={0} onDelete={() => remove(i.foodItem.id)} confirmTitle="Take it out?" confirmMessage={`“${i.foodItem.name}” will be removed from this recipe.`}>
+                <View style={{ backgroundColor: colors.bg }}>
+                  <Row first={idx === 0} title={i.foodItem.name} sub={fmtAmount(i)} value={String(Math.round(i.foodItem.calories * i.quantity))} onPress={() => setSheet(toCandidate(i.foodItem))} />
+                </View>
+              </SwipeToDelete>
+            ))}
+            {ingredients.length > 0 && <FsText variant="caption" style={{ marginTop: space[2] }}>Tap one to change the amount, swipe left to remove it.</FsText>}
+          </View>
+        </FormPage>
       )}
 
       {/* Same quantity sheet as food logging (grams / oz / servings / portions / scale), for recipes. */}
@@ -335,61 +237,16 @@ export default function NewRecipe() {
         date={todayLocal()}
         hideDayContext
         initialServings={sheetQty != null ? Math.round(sheetQty * 100) / 100 : 1}
-        submitLabel={sheetExisting ? 'Save' : 'Add to Recipe'}
+        submitLabel={sheetExisting ? 'Save' : 'Add to recipe'}
         onSubmit={(servings) => applyQty(servings)}
         onClose={() => setSheet(null)}
         onDelete={sheetExisting ? () => { const m = matchIngredient(sheet!); if (m) remove(m.foodItem.id); setSheet(null); } : undefined}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: space[4],
-    paddingVertical: space[3],
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  input: {
-    backgroundColor: colors.surfaceHigh,
-    borderRadius: radius.md,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    color: colors.text,
-    fontSize: 16,
-  },
-  servingsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: space[3],
-  },
-  weightField: {
-    flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: colors.surfaceHigh, borderRadius: radius.sm, paddingHorizontal: 12,
-  },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  stepBtn: { width: 36, height: 36, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
-  ingRow: { flexDirection: 'row', alignItems: 'center', gap: space[2], marginBottom: space[2] },
-  addRow: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2],
-    backgroundColor: colors.surfaceHigh, borderRadius: radius.md, paddingVertical: 14, marginTop: space[3],
-  },
-  resultRow: { flexDirection: 'row', alignItems: 'center', gap: space[2], marginBottom: space[2] },
-  // Full-screen ingredient-search overlay (pinned input + scrolling list).
-  searchOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, zIndex: 10 },
-  overlayHeader: {
-    flexDirection: 'row', alignItems: 'center', gap: space[3],
-    paddingHorizontal: space[4], paddingTop: space[2], paddingBottom: space[3],
-    borderBottomWidth: 1, borderBottomColor: colors.border,
-  },
-  searchField: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[2],
-    backgroundColor: colors.surfaceHigh, borderRadius: radius.md, paddingHorizontal: 14,
-  },
+  wide: { paddingHorizontal: PAGE_PADDING, width: '100%', maxWidth: 720, alignSelf: 'center' },
 }));
