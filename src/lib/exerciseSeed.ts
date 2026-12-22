@@ -1,5 +1,5 @@
 import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
-import { getMeta, setMeta } from '@/lib/db';
+import { db, getMeta, setMeta } from '@/lib/db';
 import catalog from '@/assets/exercises/catalog.json';
 // Hand-curated exercises that aren't in ExerciseDB (machines + a few popular staples). Kept in
 // a separate file with stable `hale-*` ids so they're never clobbered when `scripts/seed-
@@ -54,6 +54,12 @@ export function seedExercisesIfEmpty() {
   const versionChanged = getMeta('exerciseSeedVersion') !== SEED_VERSION;
   if (total > 0 && !polluted && !stale && !versionChanged) return;
 
+  // One transaction: ~1,400 separate commits made the first launch crawl.
+  db.withTransactionSync(() => reseed(entries, polluted));
+  setMeta('exerciseSeedVersion', SEED_VERSION);
+}
+
+function reseed(entries: CatalogEntry[], polluted: boolean) {
   if (polluted) workoutRepo.deleteSeededExercises();
 
   for (const e of entries) {
@@ -79,5 +85,4 @@ export function seedExercisesIfEmpty() {
 
   // Drop any seeded rows the catalog no longer ships (skip after a full wipe — nothing to prune).
   if (!polluted) workoutRepo.pruneSeededExercisesNotIn(entries.map((e) => e.exerciseDbId));
-  setMeta('exerciseSeedVersion', SEED_VERSION);
 }

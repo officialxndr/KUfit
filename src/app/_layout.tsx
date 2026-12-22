@@ -17,6 +17,7 @@ import { drainUnfinishedTips } from '@/lib/iap';
 import { recomputeAdaptiveMaintenance } from '@/lib/adaptiveMaintenance';
 import { repairOffFoodItems } from '@/lib/offRepair';
 import { lockPortrait } from '@/lib/orientation';
+import { installPreviewHooks } from '@/lib/previewHooks';
 import { syncNow } from '@/lib/sync';
 import { configureNotifications, syncScheduledNotifications } from '@/lib/reminders';
 import { useRemindersStore } from '@/stores/remindersStore';
@@ -26,6 +27,7 @@ import { useThemeStore } from '@/stores/themeStore';
 import { colors, SURFACE_PRESETS } from '@/theme/tokens';
 
 configureNotifications();
+installPreviewHooks();
 
 // Any render error below the root shows a recoverable crash screen instead of a blank app.
 export { CrashScreen as ErrorBoundary } from '@/components/CrashScreen';

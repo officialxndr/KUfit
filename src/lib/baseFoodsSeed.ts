@@ -1,5 +1,5 @@
 import { foodRepo } from '@/lib/repositories/FoodRepo';
-import { getMeta, setMeta } from '@/lib/db';
+import { db, getMeta, setMeta } from '@/lib/db';
 import { NUTRIENT_DEFS } from '@/lib/offNutrients';
 import baseFoods from '@/assets/foods/base-ingredients.json';
 import type { FoodDetails, NutrimentEntry } from '@/types';
@@ -114,6 +114,7 @@ export function seedBaseFoodsIfNeeded() {
   if (foods.length === 0) return;
   if (getMeta('baseFoodsVersion') === BASE_FOODS_VERSION) return;
 
+  db.withTransactionSync(() => {
   for (const f of foods) {
     foodRepo.upsertBaseFood({
       name: f.name,
@@ -131,5 +132,6 @@ export function seedBaseFoodsIfNeeded() {
       details: buildDetails(f),
     });
   }
+  });
   setMeta('baseFoodsVersion', BASE_FOODS_VERSION);
 }

@@ -42,6 +42,10 @@ module.exports = ({ config }) => {
     }
   }
 
+  // Desktop preview (`npm run web:preview`): a plain single-page build. The default `static`
+  // output pre-renders in Node, where SQLite can't open a database.
+  if (process.env.WEB_PREVIEW === '1') config.web = { ...(config.web || {}), output: 'single' };
+
   // App variant — keep the production build byte-for-byte the same identity as TestFlight,
   // but give local dev / preview builds a distinct name + bundle id so they install
   // *alongside* the App Store app and are obvious to tell apart on the home screen. The

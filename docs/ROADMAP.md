@@ -735,6 +735,15 @@ Honest status of the rebuild. **Update this when features land or plans change.*
       nothing until you later tapped the Settings Health button.
 
 ## Not built yet (planned)
+- [ ] **Swap an exercise mid-workout** — replace an exercise in the active session (rack taken, machine busy)
+      with a similar one, keeping its place, set rows and superset position. Spec: [IDEAS.md](IDEAS.md) → B3.
+- [ ] **Warm-up calculator** — a warm-up ramp for the working weight, plus which plates to load per side.
+      Spec: [IDEAS.md](IDEAS.md) → A2.
+- [ ] **Weight-increase suggestions (maybe)** — suggest going up after the same weight has been completed in
+      consecutive sessions. Open concern: it could get annoying, so it has to stay quiet. Proposed guardrails:
+      only after every target rep is hit two sessions in a row; one small line beside "last time", never a
+      pop-up or notification; never changes the entered weight by itself; dismissing it silences that exercise
+      for a while; a Settings toggle turns it off. Spec: [IDEAS.md](IDEAS.md) → B1.
 - [ ] **Renpho tape on-device test** — built and the protocol is implemented, but the BLE connection is
       **untested against the physical tape** (emulator/simulator have no Bluetooth). Verify on a real device
       (live reading, the `S`/`P` confirm flag, and metric/imperial `x[18]` handling).
