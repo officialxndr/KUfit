@@ -296,6 +296,8 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
   accent) and never a solid `colors.bg` behind a row or header, which shows as a dark box. Copy: sentence case, plain words, no "·", em
   dashes or emoji, "–" for empty, no red/green judging.
 - **Responsive**: `lib/useLayout.ts` (`wide` ≥ 600, `tiny` < 350). Never read `Dimensions` at module level.
+- **Health numbers need a source**: a new health formula gets a line in `lib/healthSources.ts` (Settings > Where the numbers
+  come from) and a `SourcesLink` near it; Apple asks for both. Anything new that uses the network goes in `docs/PRIVACY.md`, which the app links on `main`.
 - **Color picker**: `components/ColorPickerSheet.tsx` (math in `lib/color.ts`), opened by the rainbow circle in Settings > Look and feel.
   A drag area inside a sheet takes `SheetDragContext` and calls `blocksExternalGesture(sheet.pan)`, or pulling down on it closes the sheet.
 - **Design tokens**: `src/theme/tokens.ts` + `src/theme/text.ts` (ported from `../FitSelf Design System/colors_and_type.css`).

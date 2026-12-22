@@ -47,8 +47,9 @@ you, and the donation setup. See also **[PRIVACY.md](./PRIVACY.md)**.
 - **HealthKit** gets extra scrutiny — needs the usage strings (present) + a hosted
   **privacy policy URL** (use `PRIVACY.md`). Be ready to say "read-only, on-device, never
   transmitted."
-- **App Privacy questionnaire**: answer **"Data Not Collected"** — true and a selling
-  point. (Open Food Facts calls send only the query/barcode, no PII.)
+- **App Privacy questionnaire**: "Data Not Collected" is **not safe yet**. We collect nothing, but Google ML Kit (the
+  label reader) sends Google technical details and an installation number, and Expo's update check sends an installation
+  number. Declare those (diagnostics and identifiers, not linked to the user, no tracking), or remove both first.
 - Camera / Bluetooth / Notifications usage strings are present.
 
 ---

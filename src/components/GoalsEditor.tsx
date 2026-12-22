@@ -10,6 +10,7 @@ import { BottomSheet, SheetScroll } from '@/components/BottomSheet';
 import { StepperField } from '@/components/StepperField';
 import { DateField } from '@/components/DateField';
 import { GoalWarning } from '@/components/GoalWarning';
+import { SourcesLink } from '@/components/SourcesLink';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { resolveTargets, goalSafetyWarning, ageFromBirthDate, isAdaptiveUsable, deficitAdjustedTarget } from '@/lib/targets';
 import { safeRateWarning, calcTDEE, calcBMR, ACTIVITY_DESCRIPTIONS } from '@/lib/tdee';
@@ -330,6 +331,7 @@ function Burn({ profile, currentKg }: { profile: Profile; currentKg: number | nu
           After two to four weeks of logging food and weight, this uses what your body really does. Until then it goes by the formula, {thousands(result.tdee)} a day.
         </FsText>
       )}
+      <SourcesLink style={{ marginTop: space[3] }} />
     </View>
   );
 }

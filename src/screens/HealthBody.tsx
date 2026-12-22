@@ -4,6 +4,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { TrendingDown, TrendingUp, Minus } from 'lucide-react-native';
 
 import { EmptyState } from '@/components/anim/SleepyBlock';
+import { SourcesLink } from '@/components/SourcesLink';
 import { Button, Card, FsText, Row, Segmented } from '@/components/ui';
 import { Blocks, Columns, Hero, StatTile, TileGrid } from '@/components/mono';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
@@ -246,6 +247,7 @@ export function HealthBody() {
       {dexa && <DexaCard dexa={dexa} unit={unit} waistTrend={waistTrend} />}
       <Row first title={dexa ? 'Log a new DEXA scan' : 'Log a DEXA scan'} sub="Body fat, bone and visceral fat from a scan" chevron onPress={openDexa} />
       <Row title="Log skinfold calipers" sub="3 or 7 site" chevron onPress={openSkinfold} />
+      <SourcesLink style={{ marginTop: space[3] }} />
     </>
   );
 

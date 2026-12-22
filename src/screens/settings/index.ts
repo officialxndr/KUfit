@@ -10,6 +10,7 @@ import { DevPage } from './DevPage';
 import { HealthPage } from './HealthPage';
 import { LookPage } from './LookPage';
 import { ServerPage } from './ServerPage';
+import { SourcesPage } from './SourcesPage';
 import { WaterPage } from './WaterPage';
 import { WorkoutsPage } from './WorkoutsPage';
 import { YouPage } from './YouPage';
@@ -25,6 +26,7 @@ export const SETTINGS_PAGES: Record<string, { title: string; Page: ComponentType
   ...(AI_ENABLED ? { ai: { title: 'AI', Page: AiPage } } : {}),
   data: { title: 'Your data', Page: DataPage },
   server: { title: 'Home server', Page: ServerPage },
+  sources: { title: 'About these numbers', Page: SourcesPage },
   about: { title: 'About and credits', Page: AboutPage },
   ...(__DEV__ ? { dev: { title: 'Developer', Page: DevPage } } : {}),
 };

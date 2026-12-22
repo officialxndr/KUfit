@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 
+import { SourcesLink } from '@/components/SourcesLink';
 import { SwitchRow } from '@/components/ui/form';
 import { syncBodyFatGoalWeight } from '@/lib/goalWeight';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -23,6 +24,7 @@ export function BodyFatPage() {
         value={profile.bodyFatEstimateBasis === 'dexaOnly'}
         onValueChange={(v) => { setProfile({ bodyFatEstimateBasis: v ? 'dexaOnly' : 'anyMeasured' }); syncBodyFatGoalWeight(); }}
       />
+      <SourcesLink style={{ marginTop: 12 }} />
     </View>
   );
 }

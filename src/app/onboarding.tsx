@@ -25,6 +25,7 @@ import { toKg, UNIT_LABELS } from '@/lib/units';
 import { haptic } from '@/lib/haptics';
 import { pickAvatar, resolveAvatarUri } from '@/lib/avatar';
 import { openSupportFlow } from '@/lib/iap';
+import { openLink, PRIVACY_URL } from '@/lib/links';
 import { useDonationStore } from '@/stores/donationStore';
 import { colors, PAGE_PADDING, radius, space, themedStyles, pageGlow } from '@/theme/tokens';
 import type { ActiveCalorieSource, ActivityLevel, GoalType, Sex, UnitSystem } from '@/types';
@@ -168,7 +169,10 @@ export default function Onboarding() {
           <>
             {page('What you log stays with you')}
             {PRIVACY_POINTS.map(([t, d], i) => <Row key={t} first={i === 0} title={t} sub={d} />)}
-            <FsText variant="caption" style={{ marginTop: space[4] }}>The numbers here are estimates to guide you, not medical advice.</FsText>
+            <FsText variant="caption" style={{ marginTop: space[4] }}>The numbers here are estimates to guide you, not medical advice. Check with a doctor before big changes.</FsText>
+            <Pressable onPress={() => openLink(PRIVACY_URL)} accessibilityRole="link" hitSlop={8} style={{ alignSelf: 'flex-start', paddingVertical: space[2] }}>
+              <FsText variant="caption" style={{ color: colors.primary }}>Read the privacy policy</FsText>
+            </Pressable>
           </>
         )}
 

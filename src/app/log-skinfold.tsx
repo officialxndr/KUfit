@@ -5,6 +5,7 @@ import { FsText, Button, Segmented } from '@/components/ui';
 import { Hero } from '@/components/mono';
 import { FormPage, NumberRow } from '@/components/ui/form';
 import { DateField } from '@/components/DateField';
+import { SourcesLink } from '@/components/SourcesLink';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { syncBodyFatGoalWeight } from '@/lib/goalWeight';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -136,6 +137,7 @@ export default function LogSkinfold() {
       <FsText variant="caption" style={{ marginTop: space[3] }}>
         Uses the Jackson–Pollock formula{profileAge != null ? ` and your age, ${profileAge}` : ''}. Pinch the same way each time so your numbers compare.
       </FsText>
+      <SourcesLink />
     </FormPage>
   );
 }

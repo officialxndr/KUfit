@@ -1,8 +1,8 @@
 import { View } from 'react-native';
-import * as WebBrowser from 'expo-web-browser';
 import { ExternalLink } from 'lucide-react-native';
 
 import { FsText, Row } from '@/components/ui';
+import { openLink, PRIVACY_URL } from '@/lib/links';
 import { colors, space } from '@/theme/tokens';
 
 // Attribution is required by these licenses. Keep every line.
@@ -22,8 +22,9 @@ export function AboutPage() {
         Hale has no account and no tracking. Its numbers are estimates to guide you, not medical advice. It stands on the work of these projects.
       </FsText>
       {CREDITS.map((c, i) => (
-        <Row key={c.url} first={i === 0} title={c.name} sub={c.what} right={<ExternalLink color={colors.muted} size={17} />} onPress={() => { WebBrowser.openBrowserAsync(c.url).catch(() => {}); }} />
+        <Row key={c.url} first={i === 0} title={c.name} sub={c.what} right={<ExternalLink color={colors.muted} size={17} />} onPress={() => openLink(c.url)} />
       ))}
+      <Row title="Privacy policy" sub="What stays on your phone, and what can leave it" right={<ExternalLink color={colors.muted} size={17} />} onPress={() => openLink(PRIVACY_URL)} />
     </View>
   );
 }

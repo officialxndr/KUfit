@@ -11,6 +11,7 @@ import { appleAiStatus } from '@/lib/llm/appleAi';
 import { resolveAvatarUri } from '@/lib/avatar';
 import { health, healthPlatformLabel } from '@/lib/health';
 import { openSupportFlow } from '@/lib/iap';
+import { openLink, PRIVACY_URL } from '@/lib/links';
 import { ageFromBirthDate } from '@/lib/targets';
 import { cmToFeetInches } from '@/lib/units';
 import { useDevStore } from '@/stores/devStore';
@@ -76,12 +77,14 @@ export function SettingsView() {
       items: [
         { key: 'data', title: 'Back up, restore, erase', words: 'data backup export import restore merge replace wipe delete erase reset', open: go('data') },
         { key: 'server', title: 'Home server', value: serverUrl ? 'Connected' : 'Off', words: 'server backup sync self hosted url token connection home assistant hub mcp', open: go('server') },
+        { key: 'privacy', title: 'Privacy policy', words: 'privacy policy legal terms tracking data collect', open: () => openLink(PRIVACY_URL) },
       ],
     },
     {
       title: 'Help',
       items: [
         { key: 'guide', title: 'How it works', words: 'help guide documentation reference manual how to explain features', open: () => router.push('/guide') },
+        { key: 'sources', title: 'Where the numbers come from', words: 'sources science studies research formula medical doctor advice calories bmr tdee bmi ffmi body fat navy calipers heart rate zones citations', open: go('sources') },
         { key: 'tour', title: 'Take the tour', words: 'help tour walkthrough tutorial intro onboarding', open: () => useTourStore.getState().openMenu() },
         { key: 'feedback', title: 'Send feedback', words: 'feedback bug report issue problem crash feature request idea suggestion contact', open: () => router.push('/feedback') },
         { key: 'tip', title: 'Buy the dev a coffee', words: 'support coffee tip contribute', open: openSupportFlow },
