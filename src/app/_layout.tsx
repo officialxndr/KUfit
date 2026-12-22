@@ -148,6 +148,7 @@ export default function RootLayout() {
           <Stack.Screen name="exercise-reports" options={{ presentation: 'modal' }} />
           <Stack.Screen name="exercise-progress" options={{ presentation: 'modal' }} />
           <Stack.Screen name="measurements" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="spot/[site]" options={{ animation: 'fade' }} />
           <Stack.Screen name="log-weight" options={{ presentation: 'modal' }} />
           <Stack.Screen name="photo-compare" options={{ presentation: 'fullScreenModal' }} />
           <Stack.Screen name="log-dexa" options={{ presentation: 'modal' }} />

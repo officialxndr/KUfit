@@ -3,42 +3,18 @@ import { View, StyleSheet, ScrollView } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Pencil, Plus } from 'lucide-react-native';
 
-import { BodyFigure } from '@/components/BodyFigure';
+import { BodyFigure, type RingTone } from '@/components/BodyFigure';
 import { BottomSheet } from '@/components/BottomSheet';
-import { AreaChart, Columns } from '@/components/mono';
-import { StepperField } from '@/components/StepperField';
+import { Columns } from '@/components/mono';
 import { SwipeToDelete } from '@/components/SwipeToDelete';
 import { Button, FsText, IconButton, Row, SectionHeader, Segmented } from '@/components/ui';
-import { Text, TextInput } from '@/components/ui/Text';
-import { longDate, parseLocalDay, shortDate, isoLocalDay } from '@/lib/date';
-import { siteLabel, siteReadings, SITES, type SiteKey } from '@/lib/measureSites';
-import { idealProportions } from '@/lib/proportions';
+import { TextInput } from '@/components/ui/Text';
+import { longDate, shortDate } from '@/lib/date';
+import { siteReadings, SITES, type SiteKey } from '@/lib/measureSites';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
-import { UNIT_LABELS, inchesToCm } from '@/lib/units';
-import { useSettingsStore } from '@/stores/settingsStore';
-import { type } from '@/theme/text';
+import { signed, useLength, type Length } from '@/lib/useLength';
 import { colors, radius, space, themedStyles } from '@/theme/tokens';
 import type { BodyMeasurement } from '@/types';
-
-type Period = '1' | '3' | '6' | '12' | 'all';
-const PERIODS: { key: Period; label: string }[] = [
-  { key: '1', label: '1 mo' }, { key: '3', label: '3 mo' }, { key: '6', label: '6 mo' }, { key: '12', label: '1 yr' }, { key: 'all', label: 'All' },
-];
-const signed = (d: number) => (Math.abs(d) < 0.05 ? '0' : `${d > 0 ? '+' : '–'}${Math.abs(d).toFixed(1)}`);
-
-/** Display units for body lengths. */
-function useLength() {
-  const unit = useSettingsStore((s) => s.profile.unitSystem);
-  const imperial = unit === 'IMPERIAL';
-  return {
-    imperial,
-    label: UNIT_LABELS[unit].smallLength,
-    name: imperial ? 'inches' : 'centimeters',
-    to: (cm: number) => (imperial ? cm / 2.54 : cm),
-    from: (v: number) => (imperial ? inchesToCm(v) : v),
-  };
-}
-type Length = ReturnType<typeof useLength>;
 
 /**
  * Body → Measure. Each spot shows its own latest reading, so logging only your waist
@@ -50,16 +26,15 @@ export function HealthMeasure() {
   const [entries, setEntries] = useState<BodyMeasurement[]>([]);
   const [view, setView] = useState<'size' | 'change' | 'list'>('size');
   const [entry, setEntry] = useState<BodyMeasurement | null>(null);
-  const [site, setSite] = useState<SiteKey | null>(null);
 
   const refresh = useCallback(() => setEntries(healthRepo.getMeasurements()), []);
   useFocusEffect(refresh);
 
-  // Kept while a sheet slides out, so it doesn't empty on the way.
+  // Kept while the sheet slides out, so it doesn't empty on the way.
   const lastEntry = useRef<BodyMeasurement | null>(null);
   if (entry) lastEntry.current = entry;
-  const lastSite = useRef<SiteKey | null>(null);
-  if (site) lastSite.current = site;
+
+  const open = (key: SiteKey) => router.push(`/spot/${key}`);
 
   const rows = SITES.map((s) => {
     const r = siteReadings(entries, s.key);
@@ -68,8 +43,11 @@ export function HealthMeasure() {
   const size = Object.fromEntries(rows.map((r) => [r.key, r.now ? len.to(r.now.cm).toFixed(1) : null]));
   const change = Object.fromEntries(rows.map((r) => [r.key, r.now && r.first ? signed(len.to(r.now.cm) - len.to(r.first.cm)) : null]));
   const since = entries.length > 1 ? entries[entries.length - 1].date : null;
+  // The ring turns accent where you shrank and light where you grew. Neither is good or bad.
+  const moved = (key: SiteKey) => { const r = rows.find((x) => x.key === key); return r?.now && r.first ? len.to(r.now.cm) - len.to(r.first.cm) : 0; };
+  const tone = (key: SiteKey): RingTone => (moved(key) <= -0.05 ? 'accent' : moved(key) >= 0.05 ? 'plain' : 'quiet');
   const caption = !entries.length
-    ? 'Tap a spot to see how it changes over time.'
+    ? 'Tap a spot to zoom in on it.'
     : view === 'change'
       ? since ? `Change in ${len.name} since ${longDate(since)}` : 'Measure a second time to see what changed.'
       : `In ${len.name}, last measured ${shortDate(entries[0].date)}`;
@@ -90,7 +68,7 @@ export function HealthMeasure() {
                     first={i === 0}
                     title={r.label}
                     sub={r.now ? shortDate(r.now.date) : 'Not measured yet'}
-                    onPress={() => setSite(r.key)}
+                    onPress={() => open(r.key)}
                     right={
                       <View style={{ alignItems: 'flex-end' }}>
                         <FsText variant="cardTitle">{size[r.key] ?? '–'}</FsText>
@@ -101,7 +79,19 @@ export function HealthMeasure() {
                 ))}
               </View>
             ) : (
-              <BodyFigure values={view === 'size' ? size : change} onPress={setSite} />
+              <View style={{ marginTop: space[3] }}>
+                <BodyFigure values={view === 'size' ? size : change} tone={view === 'change' ? tone : undefined} onPress={open} />
+                {view === 'change' && !!since && (
+                  <View style={styles.legend}>
+                    {([['Smaller', colors.primary], ['Bigger', colors.text], ['Same', colors.muted]] as const).map(([label, color]) => (
+                      <View key={label} style={styles.legendItem}>
+                        <View style={[styles.legendLine, { backgroundColor: color }]} />
+                        <FsText variant="caption">{label}</FsText>
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </View>
             )}
             <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[3], marginBottom: space[5] }}>
               <Button title="Measure" icon={Plus} onPress={() => router.push('/measurements')} style={{ flex: 1 }} />
@@ -143,120 +133,7 @@ export function HealthMeasure() {
           onSaved={() => { setEntry(null); refresh(); }}
         />
       )}
-      {lastSite.current && (
-        <SiteSheet
-          visible={!!site}
-          site={lastSite.current}
-          entries={entries}
-          len={len}
-          onConfigure={() => { setSite(null); router.push('/proportions'); }}
-          onMeasure={() => { setSite(null); router.push('/measurements'); }}
-          onClose={() => setSite(null)}
-        />
-      )}
     </>
-  );
-}
-
-/** One spot: its size now, the trend, a goal, and the ideal size for your frame. */
-function SiteSheet({ visible, site, entries, len, onConfigure, onMeasure, onClose }: {
-  visible: boolean; site: SiteKey; entries: BodyMeasurement[]; len: Length; onConfigure: () => void; onMeasure: () => void; onClose: () => void;
-}) {
-  const goals = useSettingsStore((s) => s.profile.measurementGoals) ?? {};
-  const wristCm = useSettingsStore((s) => s.profile.wristCm);
-  const ankleCm = useSettingsStore((s) => s.profile.ankleCm);
-  const setProfile = useSettingsStore((s) => s.setProfile);
-  const [period, setPeriod] = useState<Period>('3');
-  const [sel, setSel] = useState<number | null>(null);
-
-  const goalCm = goals[site] ?? null;
-  const idealCm = (idealProportions(wristCm, ankleCm) as Record<string, number> | null)?.[site] ?? null;
-  const setGoal = (cm: number) => setProfile({ measurementGoals: { ...goals, [site]: cm } });
-  const clearGoal = () => { const { [site]: _, ...rest } = goals; setProfile({ measurementGoals: rest }); };
-
-  const readings = siteReadings(entries, site);
-  const now = readings[0];
-  const cutoff = new Date();
-  if (period !== 'all') cutoff.setMonth(cutoff.getMonth() - Number(period));
-  const cutoffIso = isoLocalDay(cutoff);
-  const shown = [...(period === 'all' ? readings : readings.filter((r) => r.date >= cutoffIso))].reverse();
-  // Compare with the reading just before the window, else the oldest one inside it.
-  const base = period === 'all' ? readings[readings.length - 1] : readings.find((r) => r.date <= cutoffIso) ?? shown[0];
-  const change = now && base && base.date !== now.date ? len.to(now.cm) - len.to(base.cm) : null;
-  const at = sel != null ? shown[sel] : now;
-  const toGo = goalCm != null && now ? len.to(goalCm) - len.to(now.cm) : null;
-
-  return (
-    <BottomSheet visible={visible} onClose={onClose}>
-      <ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-          <View style={{ flex: 1 }}>
-            <FsText variant="caption">{siteLabel(site)}{at && `, ${shortDate(at.date)}`}</FsText>
-            <Text style={type.display}>{at ? len.to(at.cm).toFixed(1) : '–'}<Text style={[type.h2, { color: colors.muted }]}> {len.label}</Text></Text>
-          </View>
-          {change != null && (
-            <View style={{ alignItems: 'flex-end', paddingBottom: 8 }}>
-              <FsText variant="caption">{period === 'all' ? 'Since start' : 'Change'}</FsText>
-              <FsText variant="h2">{signed(change)} {len.label}</FsText>
-            </View>
-          )}
-        </View>
-
-        {!now ? (
-          <>
-            <FsText variant="body" style={{ marginVertical: space[3] }}>You haven’t measured this spot yet.</FsText>
-            <Button title="Measure now" onPress={onMeasure} />
-          </>
-        ) : (
-          <>
-            <View style={{ marginTop: space[3] }}>
-              {shown.length > 1 ? (
-                <AreaChart
-                  points={shown.map((r) => ({ x: parseLocalDay(r.date).getTime() / 864e5, y: len.to(r.cm) }))}
-                  goal={goalCm != null ? len.to(goalCm) : null}
-                  goalLabel="Goal"
-                  height={130}
-                  scale
-                  format={(n) => n.toFixed(1)}
-                  inspect={setSel}
-                />
-              ) : (
-                <FsText variant="caption" style={{ paddingVertical: space[6], textAlign: 'center' }}>Two measurements in this period draw a line here.</FsText>
-              )}
-            </View>
-            <Segmented options={PERIODS} value={period} onChange={(p) => { setPeriod(p); setSel(null); }} style={{ marginTop: space[3], backgroundColor: colors.bg }} />
-          </>
-        )}
-
-        <View style={{ marginTop: space[4] }}>
-          <Row
-            first
-            title="Goal"
-            sub={toGo != null ? (Math.abs(toGo) < 0.05 ? 'You’re there' : `${Math.abs(toGo).toFixed(1)} ${len.label} to ${toGo > 0 ? 'gain' : 'lose'}`) : 'None set'}
-            right={
-              <StepperField
-                value={goalCm != null ? Math.round(len.to(goalCm) * 10) / 10 : now ? Math.round(len.to(now.cm) * 10) / 10 : 0}
-                decimals={1}
-                onCommit={(n) => (n > 0 ? setGoal(len.from(n)) : clearGoal())}
-                step={len.imperial ? 0.5 : 1}
-                max={len.imperial ? 100 : 250}
-                unit={len.label}
-              />
-            }
-          />
-          {goalCm != null && <Button title="Remove goal" variant="ghost" small onPress={clearGoal} style={{ alignSelf: 'flex-end' }} />}
-          {idealCm != null ? (
-            <Row
-              title={`Ideal for your frame: ${len.to(idealCm).toFixed(1)} ${len.label}`}
-              sub={site === 'waist' ? 'From your wrist size. A guideline, and the one spot to stay at or under.' : 'From your wrist size. A guideline, not a rule.'}
-              right={<Button title="Use" small variant="soft" onPress={() => setGoal(idealCm)} />}
-            />
-          ) : (
-            <Row title="Ideal for your frame" sub="Add your wrist size to see a target for this spot" onPress={onConfigure} chevron />
-          )}
-        </View>
-      </ScrollView>
-    </BottomSheet>
   );
 }
 
@@ -321,5 +198,8 @@ function EntrySheet({ visible, entry, entries, len, onClose, onSaved }: {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
+  legend: { flexDirection: 'row', justifyContent: 'center', gap: space[4], marginTop: space[2] },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  legendLine: { width: 14, height: 4, borderRadius: 2 },
   edit: { width: 92, textAlign: 'right', color: colors.text, backgroundColor: colors.surfaceHigh, borderRadius: radius.sm, paddingHorizontal: 12, paddingVertical: 8, fontSize: 18 },
 }));

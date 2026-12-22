@@ -513,7 +513,10 @@ and is guarded by an acknowledge `Switch` **plus** a `SwipeToConfirm` drag bar s
 - `components/ui/form.tsx` — `FormPage`, `NumberTile`, `NumberRow`, `NameInput`, `TextField`, `SwitchRow`, `ChoiceRow`.
 - `components/trainer/Trainer3D.tsx` + `components/ExerciseDemo.tsx` — the 3D exercise demo (WebView page
   built from `trainer/`), with the GIF as fallback and a 3D/Clip switch.
-- `components/BodyFigure.tsx` — the still figure with the measured spots around it (Body → Measure).
+- `components/BodyFigure.tsx` — the shaded anatomy body (paths in `lib/anatomy.ts`) with a tape ring at every
+  measured spot, mirror view (your left on the left). `BodyFigure` is the whole body (Body → Measure, Ideal
+  sizes, tape view); `BodyZoom` glides in to one spot and adds a dotted ring for an earlier size.
+- `app/spot/[site].tsx` — one spot, opened by tapping it: size, `BodyZoom`, change per period, trend, goal, ideal.
 - `components/session/*` — `SwapSheet` (ranked by `lib/alternatives.ts`), `WarmupSheet` + `PlateBar` (`lib/plates.ts`).
 - `components/ActivitySuggestions.tsx` — MET-based "how to hit it" options (`lib/activities.ts`).
 - `components/SwipeToDelete.tsx` — standard swipe-left → red Delete + confirm for user logs
@@ -574,24 +577,12 @@ and is guarded by an acknowledge `Switch` **plus** a `SwipeToConfirm` drag bar s
 - `components/TapeMeasureView.tsx` — the **Renpho tape** measuring UI (swapped in from `measurements.tsx`
   via a mode toggle). Back button, a live **connection indicator** (dot/label from `useRenphoTape().status`),
   a big bold **live reading** (2 decimals) in the user's unit, body-part selector chips (selected = indigo;
-  measured = green ✓), the `BodyDiagram` guide, a **Save** button (persists via
+  measured = green ✓), the `BodyFigure` guide, a **Save** button (persists via
   `HealthRepo.upsertMeasurementSite` into one daily snapshot, then auto-advances to the next unmeasured
   site), and a "This session" list with green dots for measured parts. Connection UX matches the
   **continuous-scan** hook: while not connected it shows a *"turn your tape on and pull it out — it'll
   connect automatically"* prompt (no manual connect button); the only error path is **Bluetooth off**,
   which shows the message + a **Try again** button and auto-recovers when BT returns.
-- `components/BodyDiagram.tsx` — front-facing **body guide** for the tape flow: a smooth, **flat-shaded
-  silhouette** (no muscle detail) with a crisp indigo **front arc** marking exactly where the tape wraps for
-  the selected `site`, so waist (navel) vs. hips (widest point) — and which limb — are unambiguous. The
-  silhouette is the male front **outline path borrowed from `react-native-body-highlighter`** (the same
-  figure the Stats `MuscleMap` uses) filled flat in `surfaceHigh`. It does **not** mount the `<Body>`
-  component (that renders per-muscle striations — too "muscular" for a measurement guide); just the outline,
-  flat head and all. Only the **front (downward) half** of each measuring ring is drawn (`frontArc`), so the
-  part that would wrap *behind* the body isn't shown — it reads like a real tape going around; limb rings
-  carry an optional `rot` because the figure's arms hang slightly **out**, so the arc tilts to sit square on
-  the arm. Ring coords are tuned to the outline's native 724×1448 space; the viewBox is cropped to the
-  figure's bounds (`19 138 687 1243`) so it isn't floating in empty headroom. Ring `left`/`right` are
-  **mirror-view** (subject's left limb on the viewer's left).
 - `components/ReminderBanner.tsx` — the dismissible **Dashboard reminder nudge**: per-reminder icon +
   title + CTA, tap routes to the action (Measure / Log weight / Log food / Start workout), the X dismisses
   it for the day. The Dashboard (`DashboardOverview`) computes the single `topDueReminder(...)` in its

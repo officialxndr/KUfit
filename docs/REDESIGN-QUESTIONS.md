@@ -43,7 +43,7 @@ Part 1 needs an answer from you. Part 2 is what was decided along the way, so an
 - Some names from the free exercise database are still odd. They were left alone so logged history keeps matching.
 
 ### Body
-- Measurements sit around the 3D figure. "Change" compares with your first ever reading.
+- Measurements sit around the anatomy body, not the 3D trainer. Tapping a spot zooms in on it. "Change" compares with your first ever reading.
 - Measurements saved on the same day join into one entry.
 - The 2-week weight range is gone (1 week, 1, 3, 6 months and 1 year remain).
 - The estimated goal date is hidden when your weight is moving away from the goal.

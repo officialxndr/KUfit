@@ -71,7 +71,7 @@ export const TOUR_PAGES: TourPage[] = [
     key: 'health', label: 'Body',
     steps: [
       { section: 'health', subTab: 'weight', title: 'Weigh in', body: 'The thick line is your real trend, without the daily ups and downs. The dotted part is where you’re heading.' },
-      { section: 'health', subTab: 'measure', title: 'Get the tape out', body: 'Tap a ring on the figure to log that spot. A Renpho Bluetooth tape fills it in for you.' },
+      { section: 'health', subTab: 'measure', title: 'Get the tape out', body: 'Tap a spot on the body to zoom in on it. A Renpho Bluetooth tape fills it in for you.' },
       { section: 'health', subTab: 'body', title: 'What you’re made of', body: 'Body fat, muscle and more, from a DEXA scan, calipers or just a tape measure.', advanced: true },
       { section: 'health', subTab: 'trends', title: 'Slow changes', body: 'Weight, body fat and every measurement over months.', advanced: true },
     ],

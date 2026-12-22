@@ -1,97 +1,148 @@
-import { useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import { memo, useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { Text } from '@/components/ui/Text';
-import { SITES, type SiteKey } from '@/lib/measureSites';
+import { BODY_OUTLINE, BODY_PARTS } from '@/lib/anatomy';
+import { SITES, siteLabel, type SiteKey } from '@/lib/measureSites';
+import { useMotion } from '@/lib/useMotion';
 import { type } from '@/theme/text';
-import { colors, themedStyles } from '@/theme/tokens';
-
-/** Width / height of assets/figure/front.png (made by trainer/figure.mjs, which also prints these spots). */
-const RATIO = 600 / 1400;
-/** Where the tape sits, as fractions of the picture. His left side is on the right of the picture. */
-const TAPE: Record<SiteKey, { y: number; x: [number, number]; side: 'l' | 'r' }> = {
-  neck: { y: 0.176, x: [0.43, 0.57], side: 'r' },
-  shoulders: { y: 0.2452, x: [0.172, 0.828], side: 'l' },
-  chest: { y: 0.298, x: [0.275, 0.725], side: 'r' },
-  leftArm: { y: 0.3227, x: [0.725, 0.85], side: 'r' },
-  rightArm: { y: 0.3227, x: [0.15, 0.275], side: 'l' },
-  waist: { y: 0.4051, x: [0.3, 0.7], side: 'l' },
-  hips: { y: 0.4845, x: [0.27, 0.73], side: 'r' },
-  leftThigh: { y: 0.5655, x: [0.51, 0.765], side: 'r' },
-  rightThigh: { y: 0.5655, x: [0.235, 0.49], side: 'l' },
-  leftCalf: { y: 0.7626, x: [0.598, 0.742], side: 'r' },
-  rightCalf: { y: 0.7626, x: [0.258, 0.402], side: 'l' },
-};
-const LABEL_H = 44;
-
-/** Label centres per side: next to their ring, pushed apart so they never overlap. */
-function labelRows(h: number): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const side of ['l', 'r'] as const) {
-    const keys = SITES.map((s) => s.key).filter((k) => TAPE[k].side === side).sort((a, b) => TAPE[a].y - TAPE[b].y);
-    const ys = keys.map((k) => TAPE[k].y * h);
-    for (let pass = 0; pass < 30; pass++) {
-      for (let i = 1; i < ys.length; i++) {
-        const over = LABEL_H + 2 - (ys[i] - ys[i - 1]);
-        if (over > 0) { ys[i - 1] -= over / 2; ys[i] += over / 2; }
-      }
-    }
-    keys.forEach((k, i) => { out[k] = ys[i]; });
-  }
-  return out;
-}
+import { colors, getActiveTheme, SURFACE_PRESETS, themedStyles } from '@/theme/tokens';
 
 /**
- * The trainer, front on, with a tape ring at every measured spot. With `values` each ring carries its
- * number at the side; without, it only shows where the `selected` tape goes.
+ * Where the tape goes, in the drawing's 724 x 1448 space, and where its label sits (fraction of the
+ * height). Mirror view: your left side is on the left. Arms and thighs lean, so their rings do too.
  */
-export function BodyFigure({ values, selected, onPress, height = 560 }: {
+interface Ring { cx: number; cy: number; rx: number; ry: number; rot: number; label: number; right?: boolean }
+const RINGS: Record<SiteKey, Ring> = {
+  neck: { cx: 362, cy: 284, rx: 45, ry: 13, rot: 0, label: 0.06, right: true },
+  shoulders: { cx: 362, cy: 345, rx: 180, ry: 26, rot: 0, label: 0.09 },
+  chest: { cx: 362, cy: 418, rx: 124, ry: 26, rot: 0, label: 0.185, right: true },
+  leftArm: { cx: 203, cy: 470, rx: 35, ry: 13, rot: 13, label: 0.23 },
+  rightArm: { cx: 521, cy: 470, rx: 35, ry: 13, rot: -13, label: 0.31, right: true },
+  waist: { cx: 362, cy: 560, rx: 100, ry: 23, rot: 0, label: 0.375 },
+  hips: { cx: 362, cy: 690, rx: 122, ry: 26, rot: 0, label: 0.6, right: true },
+  leftThigh: { cx: 296, cy: 822, rx: 62, ry: 19, rot: 3, label: 0.62 },
+  rightThigh: { cx: 428, cy: 822, rx: 62, ry: 19, rot: -3, label: 0.72, right: true },
+  leftCalf: { cx: 283, cy: 1105, rx: 43, ry: 14, rot: 0, label: 0.8 },
+  rightCalf: { cx: 441, cy: 1105, rx: 43, ry: 14, rot: 0, label: 0.84, right: true },
+};
+const KEYS = SITES.map((s) => s.key);
+const LABEL_H = 42;
+
+interface Box { x: number; y: number; w: number; h: number }
+const TOP = 92, TALL = 1310;
+
+/** Half of a ring: the front passes over the body, the back is drawn before it. */
+function half(r: Ring, front: boolean, scale = 1): string {
+  const t = (r.rot * Math.PI) / 180, a = r.rx * scale, b = r.ry * scale;
+  const dx = a * Math.cos(t), dy = a * Math.sin(t);
+  return `M${r.cx - dx} ${r.cy - dy}A${a} ${b} ${r.rot} 0 ${front ? 0 : 1} ${r.cx + dx} ${r.cy + dy}`;
+}
+/** The end of a ring on its label's side. */
+const tip = (r: Ring, scale = 1) => {
+  const t = (r.rot * Math.PI) / 180, k = (r.right ? 1 : -1) * r.rx * scale;
+  return { x: r.cx + k * Math.cos(t), y: r.cy + k * Math.sin(t) };
+};
+
+const SOFT = new Set(['hands', 'feet', 'head', 'knees', 'ankles', 'neck']);
+
+/** The body itself: every muscle shaded from the upper left. Memoised, since only the view box moves. */
+const Anatomy = memo(function Anatomy({ dark }: { dark: boolean }) {
+  const c = dark
+    ? { base: ['#4b4b53', '#34343a', '#1b1b1f'], muscle: ['#8f8f9a', '#62626b', '#3a3a41'], soft: ['#777781', '#3b3b42'], hair: '#1c1c20', shade: 0.42 }
+    : { base: ['#a9a9b3', '#92929d', '#777782'], muscle: ['#e6e6ec', '#c6c6cf', '#a0a0ab'], soft: ['#dcdce3', '#a9a9b4'], hair: '#5d5d68', shade: 0.2 };
+  return (
+    <G>
+      <Defs>
+        <LinearGradient id="bodyBase" x1="0" y1="0" x2="1" y2="0">
+          <Stop offset="0" stopColor={c.base[0]} /><Stop offset="0.45" stopColor={c.base[1]} /><Stop offset="1" stopColor={c.base[2]} />
+        </LinearGradient>
+        <RadialGradient id="bodyMuscle" cx="0.34" cy="0.26" r="0.85" fx="0.34" fy="0.26">
+          <Stop offset="0" stopColor={c.muscle[0]} /><Stop offset="0.5" stopColor={c.muscle[1]} /><Stop offset="1" stopColor={c.muscle[2]} />
+        </RadialGradient>
+        <RadialGradient id="bodySoft" cx="0.36" cy="0.3" r="0.8" fx="0.36" fy="0.3">
+          <Stop offset="0" stopColor={c.soft[0]} /><Stop offset="1" stopColor={c.soft[1]} />
+        </RadialGradient>
+        <LinearGradient id="bodySide" gradientUnits="userSpaceOnUse" x1="180" y1="0" x2="600" y2="0">
+          <Stop offset="0" stopColor="#fff" stopOpacity={0.07} /><Stop offset="0.45" stopColor="#000" stopOpacity={0} /><Stop offset="1" stopColor="#000" stopOpacity={c.shade} />
+        </LinearGradient>
+      </Defs>
+      <Path d={BODY_OUTLINE} fill="url(#bodyBase)" />
+      {BODY_PARTS.map((p) => <Path key={p.slug} d={p.d} fill={p.slug === 'hair' ? c.hair : SOFT.has(p.slug) ? 'url(#bodySoft)' : 'url(#bodyMuscle)'} />)}
+      <Path d={BODY_OUTLINE} fill="url(#bodySide)" />
+    </G>
+  );
+});
+
+export type RingTone = 'accent' | 'plain' | 'quiet';
+const toneColor = (t: RingTone) => (t === 'accent' ? colors.primary : t === 'plain' ? colors.text : colors.muted);
+const useDark = () => SURFACE_PRESETS[getActiveTheme().preset]?.dark ?? true;
+
+/**
+ * The whole body with a tape ring at every spot. With `values` each ring has its number at the side
+ * and both can be tapped; without, it only shows where the `selected` tape goes.
+ */
+export function BodyFigure({ values, tone, selected, onPress, height = 440 }: {
   values?: Partial<Record<SiteKey, string | null>>;
+  tone?: (key: SiteKey) => RingTone;
   selected?: SiteKey | null;
   onPress?: (key: SiteKey) => void;
   height?: number;
 }) {
+  const dark = useDark();
   const [w, setW] = useState(0);
-  const figW = height * RATIO;
-  const left = (w - figW) / 2;
-  const rows = labelRows(height);
+  // The hands may reach under the label columns a little, never past them.
+  const h = w ? Math.min(height, (w - (values ? 84 : 0)) / 0.51) : height;
+  const k = h / TALL, left = w / 2 - 362 * k;
+  const px = (x: number) => left + x * k, py = (y: number) => (y - TOP) * k;
+  const toneOf = (key: SiteKey): RingTone => (selected ? (selected === key ? 'accent' : 'quiet') : values?.[key] == null ? 'quiet' : tone?.(key) ?? 'plain');
+  const shown = values ? KEYS : KEYS.filter((s) => s === selected);
   return (
-    <View style={{ height }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+    <View style={{ height: h }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {w > 0 && (
         <>
-          <Image source={require('../../assets/figure/front.png')} style={{ position: 'absolute', left, width: figW, height }} accessibilityIgnoresInvertColors />
-          <Svg width={w} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
-            {SITES.map(({ key }) => {
-              const t = TAPE[key];
-              const on = selected ? selected === key : values?.[key] != null;
-              const x0 = left + t.x[0] * figW, x1 = left + t.x[1] * figW, y = t.y * height;
-              const rx = (x1 - x0) / 2, ry = Math.max(3, rx * 0.17);
-              const stroke = on ? colors.primary : colors.muted;
-              const ly = rows[key];
-              const edge = t.side === 'l' ? x0 : x1;
-              const tip = t.side === 'l' ? 62 : w - 62;
-              const from = t.side === 'l' ? Math.min(tip, edge) : Math.max(tip, edge);
-              if (selected && !on && !values) return <Path key={key} d={`M${x0} ${y}A${rx} ${ry} 0 0 0 ${x1} ${y}`} stroke={colors.muted} strokeOpacity={0.35} strokeWidth={1} fill="none" />;
-              return [
-                <Path key={`${key}b`} d={`M${x0} ${y}A${rx} ${ry} 0 0 1 ${x1} ${y}`} stroke={stroke} strokeOpacity={0.22} strokeWidth={1.5} fill="none" />,
-                <Path key={`${key}f`} d={`M${x0} ${y}A${rx} ${ry} 0 0 0 ${x1} ${y}`} stroke={stroke} strokeOpacity={on ? 1 : 0.6} strokeWidth={on ? 2.5 : 1.5} strokeLinecap="round" fill="none" />,
-                values && <Path key={`${key}l`} d={`M${from} ${ly}L${edge} ${y}`} stroke={colors.muted} strokeOpacity={0.55} strokeWidth={1} />,
-              ];
+          <Svg width={w} height={h}>
+            <Defs>
+              <RadialGradient id="bodyGlow" cx="0.5" cy="0.5" r="0.5" fx="0.5" fy="0.5">
+                <Stop offset="0" stopColor={dark ? '#2b2b31' : '#000'} stopOpacity={dark ? 1 : 0.07} /><Stop offset="1" stopColor={dark ? '#2b2b31' : '#000'} stopOpacity={0} />
+              </RadialGradient>
+            </Defs>
+            <Ellipse cx={w / 2} cy={h * 0.45} rx={Math.min(w / 2, h * 0.42)} ry={h * 0.5} fill="url(#bodyGlow)" />
+            <G transform={`translate(${left} ${-TOP * k}) scale(${k})`}>
+              {shown.map((s) => <Path key={s} d={half(RINGS[s], false)} fill="none" stroke={toneColor(toneOf(s))} strokeOpacity={0.45} strokeWidth={5} strokeLinecap="round" />)}
+              <Anatomy dark={dark} />
+              {shown.map((s) => (
+                <G key={s}>
+                  <Path d={half(RINGS[s], true)} transform="translate(0 7)" fill="none" stroke="#000" strokeOpacity={dark ? 0.35 : 0.14} strokeWidth={11} />
+                  <Path d={half(RINGS[s], true)} fill="none" stroke={toneColor(toneOf(s))} strokeWidth={selected ? 13 : 7} strokeLinecap="round" />
+                </G>
+              ))}
+            </G>
+            {values && KEYS.map((s) => {
+              const r = RINGS[s], t = tip(r);
+              return <Path key={s} d={`M${r.right ? w - 60 : 60} ${r.label * h + 6}L${px(t.x)} ${py(t.y)}`} stroke={colors.muted} strokeOpacity={0.6} strokeWidth={1} />;
             })}
+            {/* Wide, unseen strokes make the thin rings easy to hit. */}
+            {!!onPress && (
+              <G transform={`translate(${left} ${-TOP * k}) scale(${k})`}>
+                {KEYS.map((s) => <Path key={s} d={half(RINGS[s], true)} fill="none" stroke="#000" strokeOpacity={0.001} strokeWidth={80} onPress={() => onPress(s)} />)}
+              </G>
+            )}
           </Svg>
-          {values && SITES.map(({ key, label }) => {
-            const l = TAPE[key].side === 'l';
+          {values && KEYS.map((s) => {
+            const r = RINGS[s];
             return (
               <Pressable
-                key={key}
-                onPress={onPress && (() => onPress(key))}
+                key={s}
+                onPress={onPress && (() => onPress(s))}
+                hitSlop={4}
                 accessibilityRole="button"
-                accessibilityLabel={`${label}, ${values[key] ?? 'not measured'}`}
-                style={({ pressed }) => [styles.label, { top: rows[key] - LABEL_H / 2 }, l ? { left: 0 } : { right: 0, alignItems: 'flex-end' }, pressed && { opacity: 0.6 }]}
+                accessibilityLabel={`${siteLabel(s)}, ${values[s] ?? 'not measured'}`}
+                style={({ pressed }) => [styles.label, { top: r.label * h - LABEL_H / 2 }, r.right ? { right: 0, alignItems: 'flex-end' } : { left: 0 }, pressed && { opacity: 0.6 }]}
               >
-                <Text numberOfLines={1} style={[type.nav, { color: colors.muted }]}>{label}</Text>
-                <Text numberOfLines={1} style={[type.cardTitle, values[key] == null && { color: colors.muted }]}>{values[key] ?? '–'}</Text>
+                <Text numberOfLines={1} style={[type.nav, { color: colors.muted }]}>{siteLabel(s)}</Text>
+                <Text numberOfLines={1} style={[type.cardTitle, { color: toneColor(toneOf(s)) }]}>{values[s] ?? '–'}</Text>
               </Pressable>
             );
           })}
@@ -101,6 +152,94 @@ export function BodyFigure({ values, selected, onPress, height = 560 }: {
   );
 }
 
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/**
+ * The same body, zoomed to one spot. It glides in from the full figure, and from spot to spot when
+ * another ring is tapped. `before` adds a dotted ring for an earlier size; the gap is exaggerated,
+ * because half an inch would be too thin to see.
+ */
+export function BodyZoom({ site, value, before, onPick, height = 320 }: {
+  site: SiteKey;
+  value?: number | null;
+  before?: { value: number; size: string; date: string } | null;
+  onPick?: (key: SiteKey) => void;
+  height?: number;
+}) {
+  const dark = useDark();
+  const { animate } = useMotion();
+  const [w, setW] = useState(0);
+  const [box, setBox] = useState<Box | null>(null);
+  const now = useRef<Box | null>(null);
+  const r = RINGS[site];
+
+  useEffect(() => {
+    if (!w) return;
+    const vw = Math.min(600, Math.max(330, r.rx * 4.8));
+    const vh = (vw * height) / w;
+    const to: Box = { x: r.cx - vw / 2, y: r.cy - vh / 2, w: vw, h: vh };
+    const fullW = (TALL * w) / height;
+    const from = now.current ?? { x: 362 - fullW / 2, y: TOP, w: fullW, h: TALL };
+    const put = (b: Box) => { now.current = b; setBox(b); };
+    if (!animate) return put(to);
+    let frame = 0, start = 0;
+    const step = (t: number) => {
+      start ||= t;
+      const p = Math.min(1, (t - start) / 520), e = 1 - Math.pow(1 - p, 4);
+      // Zoom by ratio so it feels even, and keep the centre on a straight line.
+      const nw = from.w * Math.pow(to.w / from.w, e), nh = (nw * height) / w;
+      const cx = lerp(from.x + from.w / 2, to.x + to.w / 2, e), cy = lerp(from.y + from.h / 2, to.y + to.h / 2, e);
+      put({ x: cx - nw / 2, y: cy - nh / 2, w: nw, h: nh });
+      if (p < 1) frame = requestAnimationFrame(step);
+    };
+    put(from);
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [r, w, height, animate]);
+
+  const gap = before && value ? before.value / value - 1 : 0;
+  const scale = Math.abs(gap) < 0.003 ? null : 1 + Math.sign(gap) * Math.min(0.24, 0.07 + Math.abs(gap) * 1.4);
+  const k = box ? w / box.w : 1;
+  const end = tip(r, Math.max(1, scale ?? 1));
+  const chipX = box ? (end.x - box.x) * k : 0;
+  return (
+    <View style={{ height, overflow: 'hidden' }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {box && (
+        <Svg width={w} height={height} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} accessibilityLabel={`${siteLabel(site)} on the body`}>
+          <Defs>
+            <LinearGradient id="bodyFade" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={colors.bg} /><Stop offset="0.2" stopColor={colors.bg} stopOpacity={0} />
+              <Stop offset="0.78" stopColor={colors.bg} stopOpacity={0} /><Stop offset="1" stopColor={colors.bg} />
+            </LinearGradient>
+          </Defs>
+          {scale && <Path d={half(r, false, scale)} fill="none" stroke={colors.muted} strokeWidth={2 / k} strokeDasharray={[2.5 / k, 6 / k]} strokeLinecap="round" />}
+          <Path d={half(r, false)} fill="none" stroke={colors.primary} strokeOpacity={0.5} strokeWidth={6 / k} />
+          <Anatomy dark={dark} />
+          {KEYS.filter((s) => s !== site).map((s) => (
+            <Path key={s} d={half(RINGS[s], true)} fill="none" stroke={colors.text} strokeOpacity={0.35} strokeWidth={2 / k} strokeLinecap="round" />
+          ))}
+          <Path d={half(r, true)} transform={`translate(0 ${6 / k})`} fill="none" stroke="#000" strokeOpacity={dark ? 0.4 : 0.14} strokeWidth={13 / k} />
+          <Path d={half(r, true)} fill="none" stroke={colors.primary} strokeWidth={9 / k} strokeLinecap="round" />
+          {scale && <Path d={half(r, true, scale)} fill="none" stroke={colors.text} strokeWidth={2 / k} strokeDasharray={[2.5 / k, 6 / k]} strokeLinecap="round" />}
+          <Rect x={box.x - 1} y={box.y - 1} width={box.w + 2} height={box.h + 2} fill="url(#bodyFade)" />
+          {!!onPick && KEYS.filter((s) => s !== site).map((s) => (
+            <Path key={s} d={half(RINGS[s], true)} fill="none" stroke="#000" strokeOpacity={0.001} strokeWidth={40 / k} onPress={() => onPick(s)} />
+          ))}
+        </Svg>
+      )}
+      {box && before && scale && (
+        <View pointerEvents="none" style={[styles.chip, { top: (end.y - box.y) * k - 21 }, r.right || r.cx === 362 ? { left: Math.min(w - 82, Math.max(8, chipX0(r, scale, box, k) + 10)) } : { right: Math.min(w - 82, Math.max(8, w - chipX + 10)) }]}>
+          <Text style={[type.nav, { color: colors.muted }]}>{before.date}</Text>
+          <Text style={[type.cardTitle, { lineHeight: 20 }]}>{before.size}</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+/** Right-hand end of the wider ring, in points. */
+const chipX0 = (r: Ring, scale: number, box: Box, k: number) => (r.cx + r.rx * Math.max(1, scale) * Math.cos((r.rot * Math.PI) / 180) - box.x) * k;
+
 const styles = themedStyles(() => StyleSheet.create({
-  label: { position: 'absolute', width: 70, height: LABEL_H, justifyContent: 'center' },
+  label: { position: 'absolute', width: 74, height: LABEL_H, justifyContent: 'center' },
+  chip: { position: 'absolute', minWidth: 62, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: `${colors.bg}d9` },
 }));
