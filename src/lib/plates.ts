@@ -62,6 +62,7 @@ export function nextWeight(
   if (w <= 0 || last.some((s) => Math.abs(s.weight - w) > 0.05 || s.reps < goalReps)) return null;
   const jump = system === 'IMPERIAL' ? (lowerBody && w >= 100 ? 10 : 5) : lowerBody && w >= 45 ? 5 : 2.5;
   // Land on a loadable number even when last time's weight wasn't (e.g. converted from kg).
-  const next = Math.floor((w + 0.05) / jump) * jump + jump;
+  const step = system === 'IMPERIAL' ? 5 : 2.5;
+  const next = Math.floor((w + 0.05) / step) * step + jump;
   return Math.round(next * 100) / 100;
 }
