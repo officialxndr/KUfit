@@ -25,7 +25,7 @@ import { haptic } from '@/lib/haptics';
 import { pickAvatar, resolveAvatarUri } from '@/lib/avatar';
 import { openSupportFlow } from '@/lib/iap';
 import { useDonationStore } from '@/stores/donationStore';
-import { colors, PAGE_PADDING, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, PAGE_PADDING, radius, space, themedStyles, pageGlow } from '@/theme/tokens';
 import type { ActiveCalorieSource, ActivityLevel, GoalType, Sex, UnitSystem } from '@/types';
 
 const ACTIVITIES: ActivityLevel[] = ['SEDENTARY', 'LIGHT', 'MODERATE', 'ACTIVE', 'VERY_ACTIVE'];
@@ -276,7 +276,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+  screen: { flex: 1, backgroundColor: colors.bg, ...pageGlow() },
   header: { flexDirection: 'row', alignItems: 'center', gap: space[4], minHeight: 56, paddingHorizontal: PAGE_PADDING, paddingBottom: space[2] },
   bars: { flex: 1, flexDirection: 'row', gap: 5 },
   bar: { flex: 1, height: 5, borderRadius: 3, backgroundColor: colors.border },

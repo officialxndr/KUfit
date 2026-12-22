@@ -19,7 +19,7 @@ import { useNavStore } from '@/stores/navStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
 import { toDisplay, toKg, UNIT_LABELS } from '@/lib/units';
-import { colors, PAGE_PADDING, radius, space, tintBg, themedStyles } from '@/theme/tokens';
+import { colors, PAGE_PADDING, radius, space, tintBg, themedStyles, pageGlow } from '@/theme/tokens';
 
 /** A draggable unit in the editor: one solo exercise, or a contiguous superset run. */
 type Block = { key: string; group: string | null; items: DraftExercise[] };
@@ -480,7 +480,7 @@ function NumField({ label, value, onChange }: { label: string; value: number; on
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+  screen: { flex: 1, backgroundColor: colors.bg, ...pageGlow() },
   body: { paddingHorizontal: PAGE_PADDING, paddingTop: space[2], paddingBottom: 120, width: '100%', maxWidth: 720, alignSelf: 'center' },
   name: { fontSize: 36, lineHeight: 44, color: colors.text, paddingVertical: 4 },
   folder: { fontSize: 15, color: colors.text, paddingVertical: 8, marginBottom: space[3] },

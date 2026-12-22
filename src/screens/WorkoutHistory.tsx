@@ -167,7 +167,7 @@ const styles = themedStyles(() => StyleSheet.create({
   monthLabel: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   heat: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginBottom: space[4] },
   heatCell: { width: 26, height: 26, borderRadius: 8, backgroundColor: colors.surface },
-  item: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: 12, backgroundColor: colors.bg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  item: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   day: { width: 38 },
   filterBanner: {
     flexDirection: 'row', alignItems: 'center', gap: space[2], backgroundColor: colors.surface, borderRadius: radius.full,

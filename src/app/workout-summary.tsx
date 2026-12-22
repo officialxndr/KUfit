@@ -15,7 +15,7 @@ import { formatWeight } from '@/lib/units';
 import { useMotion } from '@/lib/useMotion';
 import { useNavStore } from '@/stores/navStore';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { colors, PAGE_PADDING, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, PAGE_PADDING, radius, space, themedStyles, pageGlow } from '@/theme/tokens';
 
 const DAY_MS = 86_400_000;
 
@@ -116,7 +116,7 @@ export default function WorkoutSummary() {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
+  root: { flex: 1, backgroundColor: colors.bg, ...pageGlow() },
   inner: { width: '100%', maxWidth: 720, alignSelf: 'center' },
   win: { backgroundColor: colors.primary, paddingHorizontal: PAGE_PADDING, paddingBottom: space[6], borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl },
   count: { fontSize: 128, lineHeight: 132, fontWeight: '300', color: colors.onPrimary, marginLeft: -4 },

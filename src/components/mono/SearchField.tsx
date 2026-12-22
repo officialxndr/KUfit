@@ -3,7 +3,7 @@ import { View, StyleSheet, Pressable, type StyleProp, type TextInputProps, type 
 import { Search, X } from 'lucide-react-native';
 
 import { TextInput } from '@/components/ui/Text';
-import { colors, radius, themedStyles } from '@/theme/tokens';
+import { colors, radius, themedStyles, veil } from '@/theme/tokens';
 
 /** The pill search box used everywhere, with a clear button once there's text. */
 export function SearchField({ value, onChangeText, placeholder, right, style, ...rest }: {
@@ -24,6 +24,6 @@ export function SearchField({ value, onChangeText, placeholder, right, style, ..
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  box: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderRadius: radius.full, backgroundColor: colors.surface, paddingHorizontal: 17 },
+  box: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderRadius: radius.full, backgroundColor: veil(), paddingHorizontal: 17 },
   input: { flex: 1, minWidth: 0, color: colors.text, paddingVertical: 11, fontSize: 16 },
 }));

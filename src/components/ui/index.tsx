@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronRight, type LucideIcon } from 'lucide-react-native';
 
 import { Text } from '@/components/ui/Text';
-import { colors, radius, space, tintBg, PAGE_PADDING, themedStyles } from '@/theme/tokens';
+import { colors, radius, space, tintBg, PAGE_PADDING, themedStyles, pageGlow, cardGlow, veil } from '@/theme/tokens';
 import { type } from '@/theme/text';
 import { PressableScale } from '@/components/anim/PressableScale';
 
@@ -240,7 +240,7 @@ export function IconButton({
   style?: StyleProp<ViewStyle>;
   disabled?: boolean;
 }) {
-  const [bg, fg] = { soft: [colors.surface, colors.text], ink: [colors.text, colors.bg], accent: [colors.primary, colors.onPrimary] }[tone];
+  const [bg, fg] = { soft: [veil(), colors.text], ink: [colors.text, colors.bg], accent: [colors.primary, colors.onPrimary] }[tone];
   return (
     <PressableScale
       onPress={onPress}
@@ -310,10 +310,11 @@ export function SectionHeader({ title, action }: { title: string; action?: React
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+  screen: { flex: 1, backgroundColor: colors.bg, ...pageGlow() },
   readable: { width: '100%', maxWidth: 680, alignSelf: 'center' },
   card: {
     backgroundColor: colors.surface,
+    ...cardGlow(),
     borderRadius: radius.lg,
     padding: 18,
   },
@@ -335,7 +336,7 @@ const styles = themedStyles(() => StyleSheet.create({
     paddingHorizontal: 15,
   },
   chipText: { fontSize: 14, lineHeight: 18, color: colors.text },
-  seg: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.md, padding: 4 },
+  seg: { flexDirection: 'row', backgroundColor: veil(), borderRadius: radius.md, padding: 4 },
   segItem: { flex: 1, minHeight: 36, borderRadius: 13, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   segOn: { backgroundColor: colors.border },
   segText: { fontSize: 14, lineHeight: 18, color: colors.muted },

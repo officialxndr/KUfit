@@ -12,7 +12,7 @@ import { useDonationStore } from '@/stores/donationStore';
 import { openSupport } from '@/lib/support';
 import { useMotion } from '@/lib/useMotion';
 import { haptic } from '@/lib/haptics';
-import { colors, PAGE_PADDING, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, PAGE_PADDING, radius, space, themedStyles, pageGlow } from '@/theme/tokens';
 
 /**
  * "Buy the dev a coffee" — the native StoreKit tip jar (iOS). Reached from the Dashboard
@@ -196,7 +196,7 @@ function UnsupportedBody() {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    screen: { flex: 1, backgroundColor: colors.bg },
+    screen: { flex: 1, backgroundColor: colors.bg, ...pageGlow() },
     center: { flex: 1, justifyContent: 'center', paddingHorizontal: PAGE_PADDING, paddingBottom: 60, width: '100%', maxWidth: 560, alignSelf: 'center' },
     body: { paddingHorizontal: PAGE_PADDING, paddingTop: space[6], paddingBottom: 60, width: '100%', maxWidth: 560, alignSelf: 'center' },
     tier: {

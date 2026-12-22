@@ -67,7 +67,7 @@ export default function SavedMealEditor() {
       </FsText>
       {items.map((it, i) => (
         <SwipeToDelete key={it.id} marginBottom={0} onDelete={() => removeItem(it)} confirmTitle="Remove it from this meal?" confirmMessage={`“${it.name}” will be taken out.`}>
-          <View style={{ backgroundColor: colors.bg }}>
+          <View>
             <Row
               first={i === 0}
               title={it.name}

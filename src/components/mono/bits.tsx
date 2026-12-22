@@ -9,7 +9,7 @@ import { useLayout } from '@/lib/useLayout';
 import { useMotion } from '@/lib/useMotion';
 import { CHART, EASE } from '@/theme/motion';
 import { type } from '@/theme/text';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, radius, space, themedStyles, cardGlow, accentFade } from '@/theme/tokens';
 
 /** Thin progress line. `tone` ink for supporting values, accent for the one that matters. */
 export function Meter({ value, tone = 'ink', height = 4, color }: { value: number; tone?: 'ink' | 'accent'; height?: number; color?: string }) {
@@ -22,7 +22,7 @@ export function Meter({ value, tone = 'ink', height = 4, color }: { value: numbe
   const fill = useAnimatedStyle(() => ({ width: `${p.value * 100}%` }));
   return (
     <View style={{ height, borderRadius: height, backgroundColor: colors.border, overflow: 'hidden' }}>
-      <Animated.View style={[{ height, borderRadius: height, backgroundColor: color ?? (tone === 'accent' ? colors.primary : colors.text) }, fill]} />
+      <Animated.View style={[{ height, borderRadius: height, backgroundColor: color ?? (tone === 'accent' ? colors.primary : colors.text) }, !color && tone === 'accent' && accentFade('across'), fill]} />
     </View>
   );
 }
@@ -70,7 +70,7 @@ export function Bars({ bars, height = 96, line, showLabels = true, onPress }: { 
             <GrowBar
               index={i}
               height={b.value > 0 ? Math.max((b.value / max) * height, 6) : 3}
-              style={{ borderRadius: bars.length > 20 ? 3 : 8, backgroundColor: b.value <= 0 ? colors.border : b.highlight ? colors.primary : colors.block3 }}
+              style={{ borderRadius: bars.length > 20 ? 3 : 8, backgroundColor: b.value <= 0 ? colors.border : b.highlight ? colors.primary : colors.block3, ...(b.value > 0 && b.highlight && accentFade('down')) }}
             />
           </Pressable>
         ))}
@@ -169,7 +169,7 @@ export function Columns({ left, right, ratio = 1 }: { left: ReactNode; right: Re
 
 const styles = themedStyles(() => StyleSheet.create({
   goalLine: { position: 'absolute', left: 0, right: 0, height: 0, borderTopWidth: 1, borderStyle: 'dashed', borderColor: colors.muted },
-  tile: { flexGrow: 1, flexBasis: '30%', minWidth: 96, backgroundColor: colors.surface, borderRadius: 20, paddingVertical: 14, paddingHorizontal: 16 },
-  plan: { backgroundColor: colors.surface, borderRadius: radius.xl, padding: 18, marginBottom: space[3] },
+  tile: { flexGrow: 1, flexBasis: '30%', minWidth: 96, backgroundColor: colors.surface, ...cardGlow(), borderRadius: 20, paddingVertical: 14, paddingHorizontal: 16 },
+  plan: { backgroundColor: colors.surface, ...cardGlow(), borderRadius: radius.xl, padding: 18, marginBottom: space[3] },
   loud: { backgroundColor: colors.primary, borderRadius: radius.xl, padding: 22, marginBottom: space[3] },
 }));

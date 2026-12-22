@@ -18,7 +18,7 @@ import { useServerStore } from '@/stores/serverStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useThemeStore } from '@/stores/themeStore';
 import { useTourStore } from '@/stores/tourStore';
-import { ACCENT_PRESETS, colors, radius, space, SURFACE_PRESETS, themedStyles } from '@/theme/tokens';
+import { ACCENT_PRESETS, colors, radius, space, SURFACE_PRESETS, themedStyles, veil } from '@/theme/tokens';
 
 interface Entry {
   key: string;
@@ -161,7 +161,7 @@ export function SettingsView() {
 
 const styles = themedStyles(() => StyleSheet.create({
   you: { flexDirection: 'row', alignItems: 'center', gap: space[4], marginTop: space[4] },
-  avatar: { width: 72, height: 72, borderRadius: radius.full, backgroundColor: colors.surface },
+  avatar: { width: 72, height: 72, borderRadius: radius.full, backgroundColor: veil() },
   blank: { alignItems: 'center', justifyContent: 'center' },
   right: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 }));

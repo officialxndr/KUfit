@@ -3,7 +3,7 @@ import { View, StyleSheet, Pressable, Modal, Animated, ScrollView, useWindowDime
 import { Gesture, GestureDetector, GestureHandlerRootView, type GestureType } from 'react-native-gesture-handler';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, radius, space, themedStyles, cardGlow } from '@/theme/tokens';
 
 /** Lets a scrolling area inside a sheet share its touches with the sheet's own drag. */
 interface SheetDrag { pan: RefObject<GestureType | undefined>; scroll: RefObject<GestureType | undefined>; offset: RefObject<number>; touched: RefObject<boolean> }
@@ -177,7 +177,7 @@ const styles = themedStyles(() => StyleSheet.create({
   backdropTouch: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   wrap: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
-    backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl,
+    backgroundColor: colors.surface, ...cardGlow(), borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl,
     paddingHorizontal: space[5],
   },
   floating: { width: 600, alignSelf: 'center' },

@@ -20,7 +20,7 @@ import { useSettingsStore, type NutrientGoal, type Profile } from '@/stores/sett
 import { NUTRIENT_DEFS } from '@/lib/offNutrients';
 import { toDisplay, toKg, formatWeight, UNIT_LABELS } from '@/lib/units';
 import { isoLocalDay, parseLocalDay, shortDate } from '@/lib/date';
-import { colors, space, radius, themedStyles } from '@/theme/tokens';
+import { colors, space, radius, themedStyles, cardGlow } from '@/theme/tokens';
 import { useLayout } from '@/lib/useLayout';
 import type { ActivityLevel, GoalMode, GoalPhase, GoalType } from '@/types';
 
@@ -397,7 +397,7 @@ function TrainingGoal({ profile }: { profile: Profile }) {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  phase: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 18, gap: 4, marginBottom: space[5] },
+  phase: { backgroundColor: colors.surface, ...cardGlow(), borderRadius: radius.lg, padding: 18, gap: 4, marginBottom: space[5] },
   split: { flexDirection: 'row', height: 40, gap: 3, marginBottom: space[2] },
   dot: { width: 10, height: 10, borderRadius: 5 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[2] },

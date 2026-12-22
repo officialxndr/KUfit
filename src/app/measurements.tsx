@@ -13,7 +13,7 @@ import { siteReadings, SITES, type SiteKey } from '@/lib/measureSites';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { inchesToCm } from '@/lib/units';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { colors, PAGE_PADDING, space, themedStyles } from '@/theme/tokens';
+import { colors, PAGE_PADDING, space, themedStyles, pageGlow } from '@/theme/tokens';
 import type { BodyMeasurement } from '@/types';
 
 /** Log today's measurements, by hand or straight from the Bluetooth tape. */
@@ -65,6 +65,6 @@ export default function MeasurementsScreen() {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+  screen: { flex: 1, backgroundColor: colors.bg, ...pageGlow() },
   body: { paddingHorizontal: PAGE_PADDING, paddingTop: space[2], paddingBottom: 80, width: '100%', maxWidth: 720, alignSelf: 'center' },
 }));

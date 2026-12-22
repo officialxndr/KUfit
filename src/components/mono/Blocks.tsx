@@ -6,7 +6,7 @@ import { Text } from '@/components/ui/Text';
 import { useLayout } from '@/lib/useLayout';
 import { useMotion } from '@/lib/useMotion';
 import { type } from '@/theme/text';
-import { colors, radius, space, themedStyles, tint } from '@/theme/tokens';
+import { colors, radius, space, themedStyles, tint, washAcross } from '@/theme/tokens';
 
 export interface Block {
   key: string;
@@ -45,6 +45,7 @@ export function Blocks({ blocks, onPress, height = 66 }: { blocks: Block[]; onPr
             layout={animate ? LinearTransition.duration(260) : undefined}
             style={[
               { flexGrow: grow, flexBasis: 0, minWidth: Math.min(68, Math.min(345, width - 24) / shown.length - 3), backgroundColor: bg, overflow: 'hidden' },
+              b.open ? washAcross(0.16, 0) : washAcross(0, 0.2),
               i === 0 && styles.first, i === shown.length - 1 && styles.last, i > 0 && i < shown.length - 1 && { borderRadius: 6 },
             ]}
           >

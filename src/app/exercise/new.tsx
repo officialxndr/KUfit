@@ -7,7 +7,7 @@ import { ModalHeader } from '@/components/ModalHeader';
 import { FsText, Button, Chip } from '@/components/ui';
 import { TextInput } from '@/components/ui/Text';
 import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
-import { colors, PAGE_PADDING, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, PAGE_PADDING, radius, space, themedStyles, pageGlow } from '@/theme/tokens';
 import type { Exercise } from '@/types';
 
 const COMMON_EQUIPMENT = ['Barbell', 'Dumbbell', 'Machine', 'Cable', 'Bodyweight', 'Kettlebell', 'Band', 'Smith Machine'];
@@ -71,7 +71,7 @@ function Pick({ label, value, onChange, options }: { label: string; value: strin
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+  screen: { flex: 1, backgroundColor: colors.bg, ...pageGlow() },
   body: { paddingHorizontal: PAGE_PADDING, paddingTop: space[2], paddingBottom: 120, width: '100%', maxWidth: 720, alignSelf: 'center' },
   name: { fontSize: 36, lineHeight: 44, color: colors.text, paddingVertical: 4 },
   label: { marginTop: space[6], marginBottom: space[3] },

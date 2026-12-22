@@ -12,6 +12,7 @@
  * re-applied synchronously at module load, so the very first paint is themed.
  */
 import { openDatabaseSync } from 'expo-sqlite';
+import { Platform, type ViewStyle } from 'react-native';
 
 export interface ThemeColors {
   bg: string;
@@ -152,6 +153,30 @@ export const tintBg = {
 
 /** A wash of the accent at the given strength. Call it inside `themedStyles`/render, never at module level. */
 export const tint = (alpha: number) => rgba(colors.primary, alpha);
+
+// ── gradients ─────────────────────────────────────────────────────────────────
+// Drawn by React Native itself (no library). Spread them into a style next to a plain
+// `backgroundColor`, which stays as the fallback. Same rule as `tint`: inside `themedStyles`/render only.
+const image = (css: string): ViewStyle =>
+  (Platform.OS === 'web' ? { backgroundImage: css } : { experimental_backgroundImage: css }) as ViewStyle;
+const isDark = () => (SURFACE_PRESETS[saved.preset] ?? SURFACE_PRESETS[DEFAULT_PRESET]).dark;
+
+/** The accent shining in from the top right corner of a page. */
+export const pageGlow = () => {
+  const [near, mid] = isDark() ? [0.42, 0.14] : [0.2, 0.07];
+  return image(`radial-gradient(110% 46% at 82% 0%, ${tint(near)} 0%, ${tint(mid)} 48%, ${tint(0)} 100%)`);
+};
+/** Fill for small controls that sit on the page itself: `surface`, but the glow shows through. */
+export const veil = () => (isDark() ? 'rgba(255,255,255,0.07)' : colors.surface);
+/** A card catching some of that light on its top right edge. */
+export const cardGlow = () => image(`linear-gradient(200deg, ${tint(isDark() ? 0.15 : 0.08)} 0%, ${tint(0)} 62%)`);
+/** A wash of accent across a block, left to right. */
+export const washAcross = (from: number, to: number) => image(`linear-gradient(90deg, ${tint(from)} 0%, ${tint(to)} 100%)`);
+/** Solid accent, light to deep. `down` for upright bars, `across` for progress lines. */
+export const accentFade = (dir: 'down' | 'across') => {
+  const deep = `rgba(${parseHex(colors.primary).map((c) => Math.round(c * 0.66)).join(',')},1)`;
+  return image(dir === 'down' ? `linear-gradient(180deg, ${colors.primaryHover} 0%, ${deep} 100%)` : `linear-gradient(90deg, ${deep} 0%, ${colors.primaryHover} 100%)`);
+};
 
 export const radius = {
   sm: 12, // chips, small tiles

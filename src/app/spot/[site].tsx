@@ -15,7 +15,7 @@ import { idealProportions } from '@/lib/proportions';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { signed, useLength } from '@/lib/useLength';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { colors, PAGE_PADDING, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, PAGE_PADDING, radius, space, themedStyles, pageGlow } from '@/theme/tokens';
 import type { BodyMeasurement } from '@/types';
 
 type Period = '1' | '3' | '6' | '12' | 'all';
@@ -164,7 +164,7 @@ export default function SpotScreen() {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+  screen: { flex: 1, backgroundColor: colors.bg, ...pageGlow() },
   body: { paddingHorizontal: PAGE_PADDING, width: '100%', maxWidth: 1000, alignSelf: 'center' },
   periods: { flexDirection: 'row', gap: 6 },
   period: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: radius.md, backgroundColor: colors.surface },

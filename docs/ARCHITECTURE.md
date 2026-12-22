@@ -728,6 +728,7 @@ intentionally **not** bottom sheets and keep their `animationType="fade"` modals
 
 ## Theming (`src/theme`)
 - `tokens.ts` — colors, radii, spacing, shadows (ported from `../../FitSelf Design System/colors_and_type.css`).
+  Also the gradients: `pageGlow`, `cardGlow`, `veil`, `washAcross`, `accentFade` (React Native's own background image, no library).
 - `text.ts` — the semantic type scale (`type.display`, `type.h1`, …); colour-free, so not themed.
 - `src/components/ui/index.tsx` — primitives: `Screen`, `Card`, `Button`, `Badge`, `Chip`,
   `FsText`, `SectionHeader`. Dark-first, one accent, lucide icons, no emoji in chrome.

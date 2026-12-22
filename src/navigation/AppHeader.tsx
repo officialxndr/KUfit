@@ -11,7 +11,7 @@ import { resolveAvatarUri } from '@/lib/avatar';
 import { haptic } from '@/lib/haptics';
 import { MAX_CONTENT, useLayout } from '@/lib/useLayout';
 import { type } from '@/theme/text';
-import { colors, radius, PAGE_PADDING, themedStyles } from '@/theme/tokens';
+import { colors, radius, PAGE_PADDING, themedStyles, veil } from '@/theme/tokens';
 import { SECTIONS, tabsFor, type SectionKey } from './config';
 
 /**
@@ -86,9 +86,9 @@ export function AppHeader({
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  header: { backgroundColor: colors.bg, paddingHorizontal: PAGE_PADDING, paddingBottom: 6, width: '100%', maxWidth: MAX_CONTENT, alignSelf: 'center' },
+  header: { paddingHorizontal: PAGE_PADDING, paddingBottom: 6, width: '100%', maxWidth: MAX_CONTENT, alignSelf: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 13, borderRadius: radius.full, backgroundColor: colors.surface },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 13, borderRadius: radius.full, backgroundColor: veil() },
   avatar: { width: 38, height: 38, borderRadius: radius.full, backgroundColor: colors.surfaceHigh },
   tabScroll: { flexGrow: 0, marginHorizontal: -PAGE_PADDING, marginTop: 4 },
   tabs: { gap: 22, paddingHorizontal: PAGE_PADDING },

@@ -181,7 +181,7 @@ export function HealthWeight() {
         const diff = prev ? e.weightKg - prev.weightKg : null;
         return (
           <SwipeToDelete key={e.id} marginBottom={0} onDelete={() => remove(e)} confirmTitle="Delete entry?" confirmMessage={`Remove the ${longDate(e.date)} weigh-in?`}>
-            <View style={{ backgroundColor: colors.bg }}>
+            <View>
               <Row
                 first={i === 0}
                 title={e.date === todayLocal() ? 'Today' : shortDate(e.date, { weekday: 'short', month: 'short', day: 'numeric' })}

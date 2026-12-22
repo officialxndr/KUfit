@@ -15,7 +15,7 @@ import { type ParsedNutrition } from '@/lib/nutritionOcr';
 import { scanLabel } from '@/lib/nutritionVision';
 import { isVisionConfigured, resolveAiConfig } from '@/lib/llm/visionProviders';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { colors, PAGE_PADDING, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, PAGE_PADDING, radius, space, themedStyles, cardGlow } from '@/theme/tokens';
 import type { MealType } from '@/types';
 import { todayLocal } from '@/lib/date';
 
@@ -258,7 +258,7 @@ export default function CustomFood() {
 
 const styles = themedStyles(() => StyleSheet.create({
   brand: { color: colors.text, fontSize: 18, paddingVertical: 6, paddingHorizontal: 0 },
-  scan: { flexDirection: 'row', alignItems: 'center', gap: space[4], backgroundColor: colors.surface, borderRadius: radius.lg, paddingHorizontal: 18, minHeight: 72, marginTop: space[3] },
+  scan: { flexDirection: 'row', alignItems: 'center', gap: space[4], backgroundColor: colors.surface, ...cardGlow(), borderRadius: radius.lg, paddingHorizontal: 18, minHeight: 72, marginTop: space[3] },
   tight: { paddingHorizontal: 14 },
   scanOverlay: { flex: 1, padding: PAGE_PADDING, alignItems: 'center' },
   processing: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: space[6] },

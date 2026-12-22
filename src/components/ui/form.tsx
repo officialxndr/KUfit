@@ -6,7 +6,7 @@ import { Check } from 'lucide-react-native';
 import { ModalHeader } from '@/components/ModalHeader';
 import { FsText, Row } from '@/components/ui';
 import { TextInput } from '@/components/ui/Text';
-import { colors, PAGE_PADDING, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, PAGE_PADDING, radius, space, themedStyles, pageGlow, cardGlow } from '@/theme/tokens';
 
 /** Modal page with a header, a scrolling body and an optional pinned bottom action. */
 export function FormPage({ title, onClose, right, footer, children, back }: {
@@ -166,10 +166,10 @@ export function ChoiceRow({ title, sub, selected, onPress, first, action }: {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+  screen: { flex: 1, backgroundColor: colors.bg, ...pageGlow() },
   body: { paddingHorizontal: PAGE_PADDING, paddingTop: space[2], width: '100%', maxWidth: 720, alignSelf: 'center' },
   foot: { paddingHorizontal: PAGE_PADDING, paddingTop: space[2], width: '100%', maxWidth: 720, alignSelf: 'center' },
-  tile: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.lg, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 8 },
+  tile: { flex: 1, backgroundColor: colors.surface, ...cardGlow(), borderRadius: radius.lg, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 8 },
   tileInput: { flex: 1, minWidth: 0, color: colors.text, paddingVertical: 2, paddingHorizontal: 0 },
   rowInput: {
     width: 104, height: 48, textAlign: 'center', fontSize: 22, color: colors.text,

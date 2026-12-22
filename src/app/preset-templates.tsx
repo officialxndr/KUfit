@@ -11,7 +11,7 @@ import { Text } from '@/components/ui/Text';
 import { PRESET_TEMPLATES, resolvePresetExercises, addPresetTemplate, type PresetTemplate } from '@/lib/presetTemplates';
 import { haptic } from '@/lib/haptics';
 import { type } from '@/theme/text';
-import { colors, PAGE_PADDING, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, PAGE_PADDING, radius, space, themedStyles, pageGlow, cardGlow } from '@/theme/tokens';
 import type { Exercise } from '@/types';
 
 export default function PresetTemplatesScreen() {
@@ -90,9 +90,9 @@ export default function PresetTemplatesScreen() {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+  screen: { flex: 1, backgroundColor: colors.bg, ...pageGlow() },
   body: { paddingHorizontal: PAGE_PADDING, paddingTop: space[1], paddingBottom: 48, width: '100%', maxWidth: 720, alignSelf: 'center' },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 18, marginBottom: space[2] },
+  card: { backgroundColor: colors.surface, ...cardGlow(), borderRadius: radius.lg, padding: 18, marginBottom: space[2] },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
   foot: { flexDirection: 'row', alignItems: 'center', marginTop: space[3] },
 }));

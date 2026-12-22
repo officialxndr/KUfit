@@ -33,7 +33,7 @@ import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { health } from '@/lib/health';
 import { caloriesBurnedFromDuration } from '@/lib/activities';
 import { buildSetSequence, nextSetCell, restAfterSet, supersetRuns, supersetLabels } from '@/lib/supersets';
-import { colors, radius, space, tintBg, themedStyles, tint, PAGE_PADDING } from '@/theme/tokens';
+import { colors, radius, space, tintBg, themedStyles, tint, PAGE_PADDING, pageGlow } from '@/theme/tokens';
 import type { LocalExercise, LocalSet } from '@/types';
 
 type Field = 'w' | 'r';
@@ -845,7 +845,7 @@ function Key({ label, icon, onPress }: { label?: string; icon?: React.ReactNode;
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+  screen: { flex: 1, backgroundColor: colors.bg, ...pageGlow() },
   header: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: PAGE_PADDING, paddingBottom: space[3] },
   content: { width: '100%', maxWidth: 680, alignSelf: 'center', paddingHorizontal: PAGE_PADDING, paddingTop: space[3] },
   closed: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: 12, minHeight: 64 },
@@ -883,7 +883,7 @@ const styles = themedStyles(() => StyleSheet.create({
     paddingVertical: 4, marginBottom: space[2],
   },
   gridHead: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4 },
-  setRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4, borderRadius: radius.md, backgroundColor: colors.bg },
+  setRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4, borderRadius: radius.md },
   setRowNow: { backgroundColor: colors.surface },
   colSet: { width: 38, paddingLeft: 10 },
   colPrev: { flex: 1.2, textAlign: 'center' },

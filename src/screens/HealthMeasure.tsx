@@ -106,7 +106,7 @@ export function HealthMeasure() {
               const filled = SITES.filter((s) => m[s.key] != null);
               return (
                 <SwipeToDelete key={m.id} marginBottom={0} onDelete={() => { healthRepo.deleteMeasurement(m.id); refresh(); }} confirmTitle="Delete these measurements?" confirmMessage={`Everything measured on ${longDate(m.date)} will be removed.`}>
-                  <View style={{ backgroundColor: colors.bg }}>
+                  <View>
                     <Row
                       first={i === 0}
                       title={longDate(m.date)}

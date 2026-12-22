@@ -15,7 +15,7 @@ import {
 import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { UNIT_LABELS, inchesToCm } from '@/lib/units';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { colors, PAGE_PADDING, space, themedStyles } from '@/theme/tokens';
+import { colors, PAGE_PADDING, space, themedStyles, pageGlow } from '@/theme/tokens';
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 const FRAME_LABEL: Record<Frame, string> = { small: 'Small frame', medium: 'Medium frame', large: 'Large frame' };
@@ -109,6 +109,6 @@ export default function Proportions() {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+  screen: { flex: 1, backgroundColor: colors.bg, ...pageGlow() },
   body: { paddingHorizontal: PAGE_PADDING, paddingTop: space[2], paddingBottom: 80, width: '100%', maxWidth: 900, alignSelf: 'center' },
 }));

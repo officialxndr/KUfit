@@ -14,7 +14,7 @@ import { formatVolume, formatWeight, toDisplay, UNIT_LABELS } from '@/lib/units'
 import { useLayout } from '@/lib/useLayout';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { type } from '@/theme/text';
-import { colors, PAGE_PADDING, space, themedStyles } from '@/theme/tokens';
+import { colors, PAGE_PADDING, space, themedStyles, pageGlow } from '@/theme/tokens';
 
 type History = ReturnType<typeof workoutRepo.getExerciseSessionHistory>;
 const day = (h: History[number]) => shortDate(isoLocalDay(new Date(h.date)));
@@ -126,7 +126,7 @@ export default function ExerciseProgress() {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+  screen: { flex: 1, backgroundColor: colors.bg, ...pageGlow() },
   body: { paddingHorizontal: PAGE_PADDING, paddingTop: space[2], paddingBottom: 60, width: '100%', maxWidth: 760, alignSelf: 'center' },
   legend: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: space[3] },
   swatch: { width: 10, height: 10, borderRadius: 3 },

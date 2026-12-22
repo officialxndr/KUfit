@@ -7,7 +7,7 @@ import { SearchField } from '@/components/mono';
 import { FsText, Row } from '@/components/ui';
 import { isoLocalDay, shortDate } from '@/lib/date';
 import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
-import { colors, PAGE_PADDING, space, themedStyles } from '@/theme/tokens';
+import { colors, PAGE_PADDING, space, themedStyles, pageGlow } from '@/theme/tokens';
 
 export default function ExerciseReports() {
   const router = useRouter();
@@ -48,6 +48,6 @@ export default function ExerciseReports() {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+  screen: { flex: 1, backgroundColor: colors.bg, ...pageGlow() },
   body: { paddingHorizontal: PAGE_PADDING, paddingTop: space[2], paddingBottom: 60, width: '100%', maxWidth: 720, alignSelf: 'center' },
 }));

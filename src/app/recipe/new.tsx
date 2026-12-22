@@ -13,7 +13,7 @@ import { FoodQuantitySheet, type SheetFood } from '@/components/FoodQuantityShee
 import { foodRepo } from '@/lib/repositories/FoodRepo';
 import { searchFood, ensureFoodItem, fromLocal, withServing, type FoodCandidate } from '@/lib/foodSearch';
 import { todayLocal } from '@/lib/date';
-import { colors, PAGE_PADDING, space, themedStyles } from '@/theme/tokens';
+import { colors, PAGE_PADDING, space, themedStyles, pageGlow } from '@/theme/tokens';
 import type { FoodItem } from '@/types';
 
 interface Ingredient {
@@ -228,7 +228,7 @@ export default function NewRecipe() {
             {ingredients.length === 0 && <Button title="Add ingredients" icon={Plus} variant="soft" onPress={() => setSearchOpen(true)} />}
             {ingredients.map((i, idx) => (
               <SwipeToDelete key={i.foodItem.id} marginBottom={0} onDelete={() => remove(i.foodItem.id)} confirmTitle="Take it out?" confirmMessage={`“${i.foodItem.name}” will be removed from this recipe.`}>
-                <View style={{ backgroundColor: colors.bg }}>
+                <View>
                   <Row first={idx === 0} title={i.foodItem.name} sub={fmtAmount(i)} value={String(Math.round(i.foodItem.calories * i.quantity))} onPress={() => setSheet(toCandidate(i.foodItem))} />
                 </View>
               </SwipeToDelete>
@@ -254,6 +254,6 @@ export default function NewRecipe() {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+  screen: { flex: 1, backgroundColor: colors.bg, ...pageGlow() },
   wide: { paddingHorizontal: PAGE_PADDING, width: '100%', maxWidth: 720, alignSelf: 'center' },
 }));

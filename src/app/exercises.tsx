@@ -16,7 +16,7 @@ import { useSessionStore } from '@/stores/sessionStore';
 import { useTemplateDraftStore } from '@/stores/templateDraftStore';
 import { haptic } from '@/lib/haptics';
 import { type } from '@/theme/text';
-import { colors, PAGE_PADDING, space, themedStyles } from '@/theme/tokens';
+import { colors, PAGE_PADDING, space, themedStyles, pageGlow } from '@/theme/tokens';
 import type { Exercise } from '@/types';
 
 const ANY = '__any';
@@ -175,7 +175,7 @@ export default function ExercisesScreen() {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+  screen: { flex: 1, backgroundColor: colors.bg, ...pageGlow() },
   column: { flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center' },
   chipsScroll: { flexGrow: 0, flexShrink: 0 },
   chips: { gap: 6, paddingHorizontal: PAGE_PADDING, paddingVertical: space[3], alignItems: 'center' },

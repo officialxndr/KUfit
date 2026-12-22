@@ -17,7 +17,7 @@ import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
 import { formatWeight } from '@/lib/units';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { MAX_CONTENT, useLayout } from '@/lib/useLayout';
-import { colors, PAGE_PADDING, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, PAGE_PADDING, radius, space, themedStyles, pageGlow } from '@/theme/tokens';
 import type { Exercise } from '@/types';
 
 export default function ExerciseDetail() {
@@ -161,7 +161,7 @@ export default function ExerciseDetail() {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+  screen: { flex: 1, backgroundColor: colors.bg, ...pageGlow() },
   body: { paddingHorizontal: PAGE_PADDING, paddingBottom: 72, width: '100%', maxWidth: MAX_CONTENT, alignSelf: 'center' },
   noteInput: { backgroundColor: colors.surface, borderRadius: radius.md, paddingHorizontal: 16, paddingVertical: 14, color: colors.text, fontSize: 15, lineHeight: 21, minHeight: 76, textAlignVertical: 'top' },
 }));

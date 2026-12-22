@@ -4,7 +4,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { Text } from '@/components/ui/Text';
 import { addDays, parseLocalDay, todayLocal, weekStartsOn } from '@/lib/date';
 import { type } from '@/theme/text';
-import { colors, space, themedStyles } from '@/theme/tokens';
+import { colors, space, themedStyles, veil } from '@/theme/tokens';
 
 /** First day of the week holding `day`, following the phone's region. */
 export function weekStart(day: string): string {
@@ -67,7 +67,7 @@ const styles = themedStyles(() => StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
   title: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   arrow: { paddingHorizontal: 8, paddingVertical: 6 },
-  day: { flex: 1, alignItems: 'center', gap: 4, paddingTop: 9, paddingBottom: 10, borderRadius: 16, backgroundColor: colors.surface },
+  day: { flex: 1, alignItems: 'center', gap: 4, paddingTop: 9, paddingBottom: 10, borderRadius: 16, backgroundColor: veil() },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'transparent' },
   track: { width: 26, maxWidth: '64%', height: 4, borderRadius: 2, overflow: 'hidden', marginTop: 1 },
 }));

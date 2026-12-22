@@ -12,7 +12,7 @@ import { composition, targetWeightForBodyFat } from '@/lib/bodyComposition';
 import { computeBodyFatView } from '@/lib/bodyFatResolve';
 import { syncBodyFatGoalWeight } from '@/lib/goalWeight';
 import { haptic } from '@/lib/haptics';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, radius, space, themedStyles, veil } from '@/theme/tokens';
 import type { WeightEntry, BodyMeasurement, UnitSystem, Sex } from '@/types';
 import { todayLocal } from '@/lib/date';
 
@@ -354,7 +354,7 @@ const styles = themedStyles(() => StyleSheet.create({
   mini: { width: '47%', flexGrow: 1 },
   empty: { alignItems: 'center', paddingVertical: space[8], gap: space[2] },
   emptyIcon: {
-    width: 56, height: 56, borderRadius: radius.full, backgroundColor: colors.surface,
+    width: 56, height: 56, borderRadius: radius.full, backgroundColor: veil(),
     alignItems: 'center', justifyContent: 'center', marginBottom: space[2],
   },
 }));

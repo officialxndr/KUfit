@@ -12,7 +12,7 @@ import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { safeRateWarning, MIN_SAFE_CALORIES } from '@/lib/tdee';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { toKg, formatWeight, UNIT_LABELS } from '@/lib/units';
-import { colors, radius, space, themedStyles } from '@/theme/tokens';
+import { colors, radius, space, themedStyles, cardGlow } from '@/theme/tokens';
 import type { GoalPhase, GoalType } from '@/types';
 import { parseLocalDay, shortDate, todayLocal } from '@/lib/date';
 
@@ -150,5 +150,5 @@ export function GoalPhasesPanel({ onBack }: { onBack: () => void }) {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  phase: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 18 },
+  phase: { backgroundColor: colors.surface, ...cardGlow(), borderRadius: radius.lg, padding: 18 },
 }));

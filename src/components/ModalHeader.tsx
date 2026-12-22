@@ -44,7 +44,6 @@ const styles = themedStyles(() => StyleSheet.create({
     gap: space[3],
     paddingHorizontal: PAGE_PADDING,
     paddingBottom: space[2],
-    backgroundColor: colors.bg,
   },
   title: { flex: 1 },
 }));

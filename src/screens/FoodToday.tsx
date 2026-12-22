@@ -540,7 +540,7 @@ const styles = themedStyles(() => StyleSheet.create({
   meal: { marginHorizontal: -10, paddingHorizontal: 10, borderWidth: 2, borderColor: 'transparent', borderRadius: radius.md, paddingBottom: 6 },
   mealHead: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 46, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   swatch: { width: 12, height: 12, borderRadius: 4 },
-  itemRow: { flexDirection: 'row', alignItems: 'baseline', paddingVertical: 7, backgroundColor: colors.bg, gap: space[2] },
+  itemRow: { flexDirection: 'row', alignItems: 'baseline', paddingVertical: 7, gap: space[2] },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: space[4] },
   calCard: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[5], width: '100%', maxWidth: 440 },
   copyRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[2] },

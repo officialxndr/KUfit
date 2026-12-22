@@ -14,7 +14,7 @@ import { useRenphoTape, type TapeStatus } from '@/lib/renphoTape';
 import { healthRepo } from '@/lib/repositories/HealthRepo';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { type } from '@/theme/text';
-import { colors, PAGE_PADDING, space, themedStyles } from '@/theme/tokens';
+import { colors, PAGE_PADDING, space, themedStyles, pageGlow } from '@/theme/tokens';
 
 const CONN: Record<TapeStatus, string> = {
   idle: 'Not connected', scanning: 'Searching', connecting: 'Connecting', connected: 'Connected', error: 'Not connected',
@@ -63,7 +63,7 @@ export function TapeMeasureView({ onBack, onChanged }: { onBack: () => void; onC
   const dim = colors.muted;
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg, ...pageGlow() }}>
       <ModalHeader
         title="Renpho tape"
         back

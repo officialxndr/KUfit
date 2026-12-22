@@ -280,7 +280,9 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
   numbers with a plain caption, hairline `Row` lists instead of stacked cards. The full accent panel
   (`LoudPanel`) is for wins only. Build from `components/mono` (Hero, Blocks, Meter, StatTile, Columns,
   AreaChart…), `components/ui` and `components/ui/form`. Font is Fredoka via `components/ui/Text`: import
-  `Text`/`TextInput` from there, never from react-native. Copy: sentence case, plain words, no "·", em
+  `Text`/`TextInput` from there, never from react-native. Pages carry a soft accent
+  glow: use `pageGlow`/`cardGlow`/`veil`/`washAcross`/`accentFade` from `theme/tokens.ts` (drawn by React Native, follow the
+  accent) and never a solid `colors.bg` behind a row or header, which shows as a dark box. Copy: sentence case, plain words, no "·", em
   dashes or emoji, "–" for empty, no red/green judging.
 - **Responsive**: `lib/useLayout.ts` (`wide` ≥ 600, `tiny` < 350). Never read `Dimensions` at module level.
 - **Design tokens**: `src/theme/tokens.ts` + `src/theme/text.ts` (ported from `../FitSelf Design System/colors_and_type.css`).

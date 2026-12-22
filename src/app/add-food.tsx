@@ -15,7 +15,7 @@ import { FoodQuantitySheet, type SheetFood } from '@/components/FoodQuantityShee
 import { searchFood, barcodeLookup, ensureFoodItem, fromLocal, withServing, type FoodCandidate } from '@/lib/foodSearch';
 import { recipeServing } from '@/lib/recipeWeight';
 import { foodRepo } from '@/lib/repositories/FoodRepo';
-import { colors, PAGE_PADDING, space, themedStyles } from '@/theme/tokens';
+import { colors, PAGE_PADDING, space, themedStyles, pageGlow } from '@/theme/tokens';
 import type { FoodItem, MealType, Recipe, SavedMeal } from '@/types';
 import { todayLocal } from '@/lib/date';
 
@@ -334,6 +334,6 @@ export default function AddFoodModal() {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+  screen: { flex: 1, backgroundColor: colors.bg, ...pageGlow() },
   scanOverlay: { flex: 1, padding: PAGE_PADDING },
 }));

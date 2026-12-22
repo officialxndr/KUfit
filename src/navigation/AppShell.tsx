@@ -1,7 +1,7 @@
 import { View, ScrollView, StyleSheet, RefreshControl } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { colors, space, PAGE_PADDING, themedStyles } from '@/theme/tokens';
+import { colors, space, PAGE_PADDING, themedStyles, pageGlow } from '@/theme/tokens';
 import { haptic } from '@/lib/haptics';
 import { useNavStore } from '@/stores/navStore';
 import { useRefreshStore } from '@/stores/refreshStore';
@@ -245,7 +245,7 @@ function SectionContent({ section, activeSub }: { section: SectionKey; activeSub
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
+  root: { flex: 1, backgroundColor: colors.bg, ...pageGlow() },
   scroll: { flex: 1 },
   content: {
     paddingHorizontal: PAGE_PADDING,
