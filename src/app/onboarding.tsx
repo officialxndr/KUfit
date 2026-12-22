@@ -11,6 +11,7 @@ import { ChoiceRow, NameInput, NumberTile, SwitchRow } from '@/components/ui/for
 import { MODELS, getModel } from '@/lib/llm/models';
 import { downloadModel, cancelDownload, isModelReady, useModelDownload } from '@/lib/llm/modelManager';
 import { AI_ENABLED, DEVICE_AI_SUPPORT } from '@/lib/aiConfig';
+import { appleAiProblem, appleAiStatus, useAppleAiStatus } from '@/lib/llm/appleAi';
 import { DateField } from '@/components/DateField';
 import { HeightField } from '@/components/HeightField';
 import { Confetti } from '@/components/anim/Confetti';
@@ -35,9 +36,11 @@ const PRIVACY_POINTS: [string, string][] = [
   ['Free', 'No subscription, and nothing locked away.'],
   ['One thing does go out', 'When you look up a food, its name or barcode goes to Open Food Facts. Nothing about you goes with it.'],
 ];
-// The on-device-AI step only exists in a build that includes AI (AI=1, the default).
-const STEPS = AI_ENABLED ? 8 : 7;
-const DONATE_STEP = AI_ENABLED ? 7 : 6;
+// The AI step needs something to offer: the iPhone's own model, or a build that can download one.
+const HAS_APPLE = !['missing', 'unsupported'].includes(appleAiStatus().state);
+const AI_STEP = AI_ENABLED || HAS_APPLE;
+const STEPS = AI_STEP ? 8 : 7;
+const DONATE_STEP = AI_STEP ? 7 : 6;
 const RAM_GB = Device.totalMemory ? Device.totalMemory / 1e9 : null;
 
 export default function Onboarding() {
@@ -61,6 +64,9 @@ export default function Onboarding() {
   const [activeCal, setActiveCal] = useState<ActiveCalorieSource>('off');
   const [showConfetti, setShowConfetti] = useState(false);
   const [aiModel, setAiModel] = useState<string | null>(null);
+  const apple = useAppleAiStatus();
+  // On by default where the iPhone has it ready: it's private and costs nothing.
+  const [useApple, setUseApple] = useState(apple.state === 'ready');
   const dl = useModelDownload();
 
   const next = () => { haptic.tap(); setStep((s) => Math.min(s + 1, STEPS - 1)); };
@@ -111,7 +117,7 @@ export default function Onboarding() {
       navyBodyFatEnabled: useNavy,
       activeCalorieSource: activeCal,
       aiModelId: aiModel,
-      aiProvider: aiModel ? 'device' : 'off',
+      aiProvider: aiModel ? 'device' : useApple ? 'apple' : 'off',
     });
     completeOnboarding();
     haptic.success();
@@ -212,12 +218,13 @@ export default function Onboarding() {
           </>
         )}
 
-        {AI_ENABLED && step === 6 && (
+        {AI_STEP && step === 6 && (
           <>
-            {page('Read labels with AI?', `Optional. It runs on your phone, so photos stay here. ${DEVICE_AI_SUPPORT}`)}
-            <ChoiceRow first title="Not now" sub="The basic label reader still works" selected={aiModel === null} onPress={() => setAiModel(null)} />
-            {MODELS.map((m) => (
-              <ChoiceRow key={m.id} title={m.label} sub={`${m.description} ${isModelReady(m) ? 'Already downloaded.' : `Downloads ${m.sizeLabel}.`}`} selected={aiModel === m.id} onPress={() => setAiModel(m.id)} />
+            {page('Read labels with AI?', HAS_APPLE ? 'Your iPhone can do this by itself. Photos stay on it.' : `Optional. It runs on your phone, so photos stay here. ${DEVICE_AI_SUPPORT}`)}
+            {HAS_APPLE && <ChoiceRow first title="Apple Intelligence" sub={appleAiProblem(apple.state) ?? 'Nothing to download'} selected={useApple && aiModel === null} onPress={() => { setUseApple(true); setAiModel(null); }} />}
+            <ChoiceRow first={!HAS_APPLE} title="Not now" sub="The basic label reader still works" selected={!useApple && aiModel === null} onPress={() => { setUseApple(false); setAiModel(null); }} />
+            {AI_ENABLED && MODELS.map((m) => (
+              <ChoiceRow key={m.id} title={m.label} sub={`${m.description} ${isModelReady(m) ? 'Already downloaded.' : `Downloads ${m.sizeLabel}.`}`} selected={aiModel === m.id} onPress={() => { setUseApple(false); setAiModel(m.id); }} />
             ))}
             {!!model && (
               <View style={{ marginTop: space[4], gap: space[2] }}>

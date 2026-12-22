@@ -7,6 +7,7 @@ import { ChevronRight, UserRound } from 'lucide-react-native';
 import { Columns, SearchField } from '@/components/mono';
 import { FsText, Row, SectionHeader, Segmented } from '@/components/ui';
 import { AI_ENABLED } from '@/lib/aiConfig';
+import { appleAiStatus } from '@/lib/llm/appleAi';
 import { resolveAvatarUri } from '@/lib/avatar';
 import { health, healthPlatformLabel } from '@/lib/health';
 import { openSupportFlow } from '@/lib/iap';
@@ -45,6 +46,7 @@ export function SettingsView() {
   const [taps, setTaps] = useState(0);
 
   const go = (page: string) => () => router.push(`/settings/${page}`);
+  const hasApple = !['missing', 'unsupported'].includes(appleAiStatus().state);
   const onOff = (on: boolean) => (on ? 'On' : 'Off');
   const activeReminders = Object.values(reminders).filter((r) => r.enabled).length;
   const accentName = ACCENT_PRESETS.find((a) => a.key === accent)?.label ?? 'Custom';
@@ -58,7 +60,7 @@ export function SettingsView() {
         { key: 'bodyfat', title: 'Body fat', value: profile.navyBodyFatEnabled ? 'Tape estimate on' : 'Measured only', words: 'body composition fat navy estimate dexa lean mass percentage tape measurement', open: go('bodyfat') },
         { key: 'water', title: 'Water', value: onOff(profile.trackWater), words: 'water hydration drink fluid glass bottle daily goal ml oz track', open: go('water') },
         { key: 'scale', title: 'Kitchen scale', words: 'devices bluetooth scale kitchen food weigh grams renpho etekcity connect tare', open: () => router.push('/scale') },
-        ...(AI_ENABLED ? [{ key: 'ai', title: 'AI', value: { off: 'Off', device: 'On your phone', remote: 'Your service' }[profile.aiProvider], words: 'ai scanning nutrition label meal estimate gemma model device vision llm download private scan api cloud', open: go('ai') }] : []),
+        ...(AI_ENABLED || hasApple ? [{ key: 'ai', title: 'AI', value: { off: 'Off', apple: 'Apple Intelligence', device: 'Downloaded model', remote: 'Your service' }[profile.aiProvider], words: 'ai scanning nutrition label meal estimate gemma apple intelligence model device vision llm download private scan api cloud', open: go('ai') }] : []),
       ],
     },
     {

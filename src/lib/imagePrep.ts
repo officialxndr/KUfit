@@ -7,8 +7,8 @@ import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
  * and, if it still fails, fall back to the original uri (best effort) rather than crashing
  * the whole scan.
  */
-export async function prepareVisionImage(uri: string): Promise<string> {
-  const widths = [1024, 768, 512];
+export async function prepareVisionImage(uri: string, width = 1024): Promise<string> {
+  const widths = [width, width * 0.75, width * 0.5];
   for (let i = 0; i < widths.length; i++) {
     try {
       const out = await manipulateAsync(uri, [{ resize: { width: widths[i] } }], { compress: 0.7, format: SaveFormat.JPEG });

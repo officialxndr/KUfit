@@ -474,6 +474,14 @@ and is guarded by an acknowledge `Switch` **plus** a `SwipeToConfirm` drag bar s
     entitlements via `app.config.js`) and `AI_ENABLED` hides every AI surface; `AI_MEM=1` adds the memory
     entitlements for local paid-team testing (see README + CLAUDE.md). Settings → "AI label scanning"; the
     profile carries `aiProvider` / `aiModelId` / `aiThinking` (with a migration from the old `aiVisionEnabled`).
+- `modules/hale-apple-ai/` + `lib/llm/appleAi.ts` — **Apple Intelligence** (`aiProvider: 'apple'`), the model built into
+  iPhone 15 Pro and newer. The Swift module has three calls: `status()` (ready / off / downloading / unsupported, and
+  whether it can see photos), `readLines()` (Vision's document reader: text + boxes) and `ask()` (prompt + optional photo +
+  a list of fields → JSON, guided by a schema built at run time, greedy so the same label gives the same answer). JS owns the
+  prompts and fields. `toRows` (pure) puts lines back into printed rows. With photo support (iOS 27, built with Xcode 27)
+  the photo and text both go; if that fails the text is tried alone, then the basic reader with `aiError`. The answer goes
+  through the same `parseVisionJson` / `parseMealJson`. `labelAddsUp` flags calories that can't match the macros, for every
+  AI reader. Onboarding picks it by default when it's ready; existing users keep their choice.
 - `lib/reminders.ts` + `lib/reminderStatus.ts` — the **reminders system** (driven by `remindersStore`).
   `reminders.ts` orchestrates `expo-notifications`: `configureNotifications()` (handler, called once at
   module load in `_layout.tsx`), `ensurePermission()`, and **`syncScheduledNotifications(reminders)`** which

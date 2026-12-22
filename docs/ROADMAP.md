@@ -633,6 +633,8 @@ Honest status of the rebuild. **Update this when features land or plans change.*
       entitlements). Model is a **~2 GB first-run download** (onboarding model-choice step or Settings), never
       bundled; needs the memory entitlements + a paid team + an **8 GB-class iPhone**. Provider enum is built to
       extend to API providers (Gemini key / self-hosted server) — see `docs/AI-Food-Scanning.md`.
+- [x] **Apple Intelligence** — reads labels (iOS 26) and guesses meals (iOS 27) with the model built into the iPhone, no
+      download. `modules/hale-apple-ai` + `lib/llm/appleAi.ts`. **Not yet compiled or tried on a phone.**
 - [x] **Reminders system** — **per-type interfaces** (a `mode` union in `remindersStore`): **measurements** =
       interval (every N days/weeks/months/years), **weight/workout** = weekdays + time (with an "Every day"
       shortcut), **food** = one+ daily times that **only fire if nothing's been logged that day** (smart;

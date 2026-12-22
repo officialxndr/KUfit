@@ -4,6 +4,7 @@ import { SCHEMA_HINT, NUTRITION_SCHEMA } from '@/lib/llm/nutritionSchema';
 import { getModel, type ModelDef } from '@/lib/llm/models';
 import { isModelReady } from '@/lib/llm/modelManager';
 import { describeImageJsonAny, isVisionConfigured, type AiVisionConfig } from '@/lib/llm/visionProviders';
+import { appleLabelJson } from '@/lib/llm/appleAi';
 import { AI_ENABLED } from '@/lib/aiConfig';
 
 /**
@@ -97,6 +98,17 @@ export function parseVisionJson(raw: string): ParsedNutrition {
   return out;
 }
 
+/**
+ * Pure: do the calories roughly match the macros? A misread digit usually breaks this. Fiber and
+ * sugar alcohols count for less than 4 kcal/g, so the low end leaves fiber out. True when unsure.
+ */
+export function labelAddsUp(p: ParsedNutrition): boolean {
+  if (p.calories == null || p.protein == null || p.carbs == null || p.fat == null) return true;
+  const high = p.protein * 4 + p.carbs * 4 + p.fat * 9;
+  const low = high - (p.fiber ?? 0) * 4;
+  return p.calories >= low * 0.75 - 25 && p.calories <= high * 1.25 + 25;
+}
+
 /** Resolve the user's chosen model if AI is in this build AND it's downloaded + ready. */
 export function readyVisionModel(modelId: string | null | undefined): ModelDef | null {
   if (!AI_ENABLED) return null;
@@ -119,6 +131,11 @@ export interface ScanResult {
 /** Vision-only path against a known-ready model. Throws on failure. Returns the
  *  parsed fields plus the raw model text (surfaced for on-device debugging). */
 async function scanWithVision(imageUri: string, cfg: ScanConfig): Promise<{ parsed: ParsedNutrition; raw: string }> {
+  if (cfg.provider === 'apple') {
+    // Bigger than the others get: small print has to survive for the text reader.
+    const raw = await appleLabelJson(await prepareVisionImage(imageUri, 2048));
+    return { parsed: parseVisionJson(raw), raw };
+  }
   const shrunkUri = await prepareVisionImage(imageUri);
   const raw = await describeImageJsonAny(cfg, {
     system: SYSTEM_PROMPT, instruction: INSTRUCTION, imageUri: shrunkUri, schema: NUTRITION_SCHEMA,

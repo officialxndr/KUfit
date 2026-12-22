@@ -8,7 +8,7 @@ import { FsText, Button, Segmented } from '@/components/ui';
 import { FormPage, NameInput, NumberTile } from '@/components/ui/form';
 import { foodRepo } from '@/lib/repositories/FoodRepo';
 import { estimateMeal } from '@/lib/mealVision';
-import { isVisionConfigured, resolveAiConfig } from '@/lib/llm/visionProviders';
+import { canEstimateMeals, resolveAiConfig } from '@/lib/llm/visionProviders';
 import { getModel } from '@/lib/llm/models';
 import { useMealSelection } from '@/lib/mealSelection';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -34,7 +34,7 @@ export default function EstimateMeal() {
   const date = params.date ?? today();
   const profile = useSettingsStore((s) => s.profile);
   const cfg = resolveAiConfig(profile);
-  const aiReady = profile.aiProvider !== 'off' && isVisionConfigured(cfg);
+  const aiReady = canEstimateMeals(cfg);
   const isThinking = profile.aiProvider === 'device' && getModel(profile.aiModelId)?.reasoning === 'always';
 
   const [meal, setMeal] = useMealSelection();
@@ -129,7 +129,7 @@ export default function EstimateMeal() {
           </View>
           <Segmented options={MEALS} value={meal} onChange={setMeal} />
           <FsText variant="caption" style={{ marginTop: space[3] }}>
-            It’s a guess from one photo, so change whatever looks off.{profile.aiProvider === 'device' ? ' The photo stayed on your phone.' : ''}
+            It’s a guess from one photo, so change whatever looks off.{profile.aiProvider !== 'remote' ? ' The photo stayed on your phone.' : ''}
           </FsText>
           <Button title="Use another photo" variant="ghost" onPress={() => { setPhase('capture'); setPhotoUri(null); }} style={{ marginTop: space[2] }} />
         </View>
@@ -139,7 +139,9 @@ export default function EstimateMeal() {
           <FsText variant="body" style={{ color: colors.muted, marginTop: space[2] }}>
             {aiReady
               ? 'One photo from above works best. You get a guess at the calories and macros, and can change it before it’s added.'
-              : 'Download one to your phone, or connect your own service, in Settings under AI.'}
+              : profile.aiProvider === 'apple'
+                ? 'Apple Intelligence can look at photos from iOS 27. Until then, download a model or connect your own service in Settings under AI.'
+                : 'Pick one in Settings under AI.'}
           </FsText>
         </View>
       )}

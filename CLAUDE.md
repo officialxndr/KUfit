@@ -100,6 +100,11 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
   `AI=0` (strips `llama.rn` + entitlements; see native-builds section). Model loading needs the memory
   entitlements + a paid team + an 8 GB-class iPhone. Settings → "AI label scanning"; onboarding has a
   model-choice step. Attribution (Gemma + llama.cpp) is in Settings → About & credits — keep it.
+- **Apple Intelligence** (`profile.aiProvider: 'apple'`): `modules/hale-apple-ai/` (Foundation Models + Vision) is a thin
+  bridge; **prompts and fields live in `src/lib/llm/appleAi.ts`**, so tune them with a JS reload, no rebuild. Its context is
+  ~4,000 tokens for everything: keep prompts short, never reuse the Gemma ones. Labels: Vision reads the lines, `toRows`
+  rebuilds the rows, the model sorts them (text only on iOS 26, photo + text on iOS 27). Meals need iOS 27. iOS 27 code is
+  behind `#if compiler(>=6.4)` (Xcode 27) + `#available`. No entitlement, no download, unaffected by `AI=0`.
 - **Health integration**: `src/lib/health.ts` is the cross-platform seam (Apple HealthKit / Android Health
   Connect; lazy-required native module, so it no-ops in Expo Go). `src/lib/healthSync.ts` **auto-imports
   weigh-ins** so a weight logged in Health lands in the app without re-tapping "Connect": `syncHealthWeights`
