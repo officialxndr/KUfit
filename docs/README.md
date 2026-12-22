@@ -212,6 +212,12 @@ Needs an **8 GB-class iPhone** (the model needs the RAM; the simulator has no Me
 **~2 GB runtime download** (onboarding / Settings), never in the binary. `AI=0` is the build-time off switch;
 Settings → "AI label scanning" → Off is the in-app runtime toggle (and the seam for future API providers).
 
+**Apple Intelligence.** Included in every iOS build, with no flag, entitlement or download. Reading labels needs an iPhone 15
+Pro or newer on iOS 26 with Apple Intelligence on. Looking at the photo itself, and guessing meals, needs iOS 27 **and** a build
+made with **Xcode 27** (an older Xcode still builds, and leaves that part out). Run `npx expo prebuild -p ios --clean` once after
+pulling so the new module is linked (check for `HaleAppleAi` in `ios/Podfile.lock`). Then: Settings → AI → Apple Intelligence,
+and Food → add → New food → Scan the label. Prompts are in `src/lib/llm/appleAi.ts` and reload like any other JS.
+
 ## Optional integrations
 - **iOS widget** (`@bacons/apple-targets`): the home/lock-screen widget target lives in `targets/widget/`
   (`index.swift` + `expo-target.config.js`) and is generated into the Xcode project by `expo prebuild`, so

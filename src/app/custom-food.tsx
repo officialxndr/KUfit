@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, Pressable, Alert, ActivityIndicator } from 'react-native';
+import { BlockLoader } from '@/components/anim/BlockLoader';
 import { TextInput } from '@/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -12,8 +13,9 @@ import { ScaleWeighBar } from '@/components/ScaleWeighBar';
 import { useScale } from '@/lib/scales/useScale';
 import { foodRepo } from '@/lib/repositories/FoodRepo';
 import { type ParsedNutrition } from '@/lib/nutritionOcr';
-import { scanLabel } from '@/lib/nutritionVision';
+import { labelAddsUp, scanLabel } from '@/lib/nutritionVision';
 import { isVisionConfigured, resolveAiConfig } from '@/lib/llm/visionProviders';
+import { appleAiProblem, appleAiStatus } from '@/lib/llm/appleAi';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { colors, PAGE_PADDING, radius, space, themedStyles, cardGlow } from '@/theme/tokens';
 import type { MealType } from '@/types';
@@ -63,6 +65,8 @@ export default function CustomFood() {
   const aiCfg = resolveAiConfig(profile);
   const visionReady = profile.aiProvider !== 'off' && isVisionConfigured(aiCfg);
   const isRemoteAi = profile.aiProvider === 'remote';
+  const isApple = profile.aiProvider === 'apple';
+  const reader = isRemoteAi ? 'your AI service' : isApple ? 'Apple Intelligence' : 'AI on your phone';
   // After a scan: which engine actually read the label (AI vs OCR) + any AI failure reason.
   const [scanNote, setScanNote] = useState<{ ok: boolean; text: string } | null>(null);
   // Processing overlay — the LLM runs after the camera closes, so show a blocking
@@ -115,7 +119,9 @@ export default function CustomFood() {
       const res = await scanLabel(shot.uri, aiCfg);
       const found = applyParsed(res.parsed);
       if (res.usedAi) {
-        setScanNote({ ok: true, text: isRemoteAi ? 'Read by your AI service. Give the numbers a quick look.' : 'Read by AI on your phone. Give the numbers a quick look.' });
+        setScanNote({ ok: true, text: labelAddsUp(res.parsed)
+          ? `Read by ${reader}. Give the numbers a quick look.`
+          : `Read by ${reader}, but the calories don’t match the macros. Check them against the label.` });
       } else if (visionReady && res.aiError) {
         // We expected AI (model downloaded + enabled) but it fell back — show why,
         // and surface the full reason in an alert so it's easy to read/screenshot.
@@ -189,8 +195,8 @@ export default function CustomFood() {
   }
 
   const scanHint = visionReady
-    ? (isRemoteAi ? 'The photo goes to your AI service' : 'Read by AI on your phone')
-    : 'Fills in the numbers from a photo';
+    ? (isRemoteAi ? 'The photo goes to your AI service' : `Read by ${reader}`)
+    : isApple ? `Using the basic reader. ${appleAiProblem(appleAiStatus().state)}` : 'Fills in the numbers from a photo';
   return (
     <View style={{ flex: 1 }}>
       <FormPage
@@ -243,11 +249,11 @@ export default function CustomFood() {
 
       {processing && (
         <View style={styles.processing}>
-          <ActivityIndicator size="large" color={colors.primary} />
+          <BlockLoader size={84} />
           <FsText variant="display" style={{ textAlign: 'center', marginTop: space[4] }}>Reading the label</FsText>
           {visionReady && (
             <FsText variant="body" style={{ color: colors.muted, textAlign: 'center', marginTop: space[2] }}>
-              {isRemoteAi ? 'Your AI service is on it.' : 'It happens on your phone, so it can take half a minute.'} {elapsed > 2 ? `${elapsed} s` : ''}
+              {isRemoteAi ? 'Your AI service is on it.' : isApple ? 'It happens on your phone.' : 'It happens on your phone, so it can take half a minute.'} {elapsed > 2 ? `${elapsed} s` : ''}
             </FsText>
           )}
         </View>

@@ -17,6 +17,7 @@ export function installPreviewHooks() {
     theme: () => require('@/stores/themeStore').useThemeStore,
     refresh: () => require('@/stores/refreshStore').useRefreshStore.getState().bump(),
     db: () => require('@/lib/db').db,
+    tape: (cm: number, confirmed = false) => require('@/lib/renphoTape').previewTape.feed?.({ cm, confirmed }),
     workouts: () => require('@/lib/repositories/WorkoutRepo').workoutRepo,
   };
 }

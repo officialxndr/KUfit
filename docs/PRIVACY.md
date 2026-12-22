@@ -36,8 +36,8 @@ and none of them send your personal information:
 - **Exercise demo media.** Exercise demonstration GIFs may be downloaded for the
   exercise library; these are plain media requests with no personal data.
 - **External AI vision endpoint (opt-in — off by default).** Hale can read nutrition labels
-  and estimate a meal from a photo with AI. The default is an **on-device** model, where the
-  photo never leaves your phone. If you instead open **Settings → AI vision → API / cloud** and
+  and estimate a meal from a photo with AI. Apple Intelligence and the downloadable models both run
+  **on your phone**, so the photo never leaves it. If you instead open **Settings → AI vision → API / cloud** and
   add an endpoint, then scanning a label or estimating a meal **sends that photo (plus a text
   prompt) to the endpoint you configured** — either a server you run yourself (e.g. Ollama, LM
   Studio, or OpenWebUI on your own network) or a third-party cloud service you choose (e.g.

@@ -3,10 +3,11 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Device from 'expo-device';
 
-import { Button, FsText, SectionHeader, Segmented } from '@/components/ui';
+import { Button, FsText, SectionHeader } from '@/components/ui';
 import { ChoiceRow, SwitchRow } from '@/components/ui/form';
 import { Meter } from '@/components/mono';
-import { DEVICE_AI_SUPPORT } from '@/lib/aiConfig';
+import { AI_ENABLED, DEVICE_AI_SUPPORT } from '@/lib/aiConfig';
+import { appleAiProblem, useAppleAiStatus } from '@/lib/llm/appleAi';
 import { cancelDownload, deleteModel, downloadModel, isModelReady, modelDiskBytes, useModelDownload } from '@/lib/llm/modelManager';
 import { getModel, MODELS } from '@/lib/llm/models';
 import { ensureRemoteAiConsent } from '@/lib/llm/remoteConsent';
@@ -18,6 +19,8 @@ export function AiPage() {
   const profile = useSettingsStore((s) => s.profile);
   const setProfile = useSettingsStore((s) => s.setProfile);
   const provider = profile.aiProvider;
+  const apple = useAppleAiStatus();
+  const hasApple = apple.state !== 'missing' && apple.state !== 'unsupported';
   const pick = async (key: typeof provider) => {
     if (key === 'remote' && !(await ensureRemoteAiConsent())) return;
     setProfile({ aiProvider: key });
@@ -25,9 +28,21 @@ export function AiPage() {
   return (
     <View style={{ gap: space[5] }}>
       <FsText variant="display">Let it read labels and guess meals</FsText>
-      <Segmented value={provider} onChange={pick} options={[{ key: 'off', label: 'Off' }, { key: 'device', label: 'On your phone' }, { key: 'remote', label: 'Your service' }]} />
-      {provider === 'off' && <FsText variant="body" style={{ color: colors.muted }}>Labels still scan with the basic reader. Guessing a meal from a photo needs one of the other two.</FsText>}
-      {provider === 'device' && <OnPhone />}
+      <View>
+        <ChoiceRow first title="Off" sub="Labels still scan with the basic reader" selected={provider === 'off' || (provider === 'apple' && !hasApple)} onPress={() => pick('off')} />
+        {hasApple && (
+          <ChoiceRow
+            title="Apple Intelligence"
+            sub={appleAiProblem(apple.state) ?? (apple.photos ? 'Built into your iPhone. Nothing to download, and photos stay on it.' : 'Built into your iPhone. Reads labels now, and guesses meals from iOS 27.')}
+            selected={provider === 'apple'}
+            onPress={() => pick('apple')}
+          />
+        )}
+        {AI_ENABLED && <ChoiceRow title="A downloaded model" sub="Also stays on your phone, but takes up a few GB" selected={provider === 'device'} onPress={() => pick('device')} />}
+        <ChoiceRow title="Your own service" sub="Photos go to the service you connect" selected={provider === 'remote'} onPress={() => pick('remote')} />
+      </View>
+      {apple.state === 'unsupported' && <FsText variant="caption">Apple Intelligence isn’t offered here. {appleAiProblem(apple.state)}</FsText>}
+      {AI_ENABLED && provider === 'device' && <OnPhone />}
       {provider === 'remote' && <Services />}
     </View>
   );

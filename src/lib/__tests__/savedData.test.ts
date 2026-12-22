@@ -117,3 +117,25 @@ test('weighing in again keeps the body fat, unless it is cleared', () => {
   healthRepo.upsertWeightEntry(DAY, 79);
   expect(bf()?.bodyFat).toBeNull();
 });
+
+test('a weighed batch counts what really went in, keeps track of leftovers, and leaves the recipe alone', () => {
+  const rice = foodRepo.upsertFoodItem({ name: 'Rice', servingSize: 100, servingUnit: 'g', calories: 130, protein: 3, carbs: 28, fat: 0, source: 'MANUAL', isCustom: true } as never) as unknown as string;
+  const id = foodRepo.createRecipe({ name: 'Bowl', servings: 2, ingredients: [{ foodItemLocalId: rice, quantity: 4, whole: true }] });
+  const recipe = foodRepo.getRecipes()[0];
+  expect(recipe.ingredients[0].whole).toBe(true);
+
+  const batch = foodRepo.createBatch(recipe, { date: DAY, servings: 2, weightG: 800, ingredients: [{ foodItemLocalId: rice, quantity: 5 }] });
+  foodRepo.addLog({ date: DAY, meal: 'LUNCH', recipeLocalId: batch, servingQty: 0.5 });
+  expect(foodRepo.getDayTotals(DAY).calories).toBeCloseTo(162.5);
+  expect(foodRepo.getLogs(DAY)[0].recipe).toMatchObject({ name: 'Bowl', batchOf: id, servingWeightG: 400 });
+  expect(foodRepo.getRecipes().map((r) => r.id)).toEqual([id]);
+  expect(foodRepo.getRecipes()[0].ingredients[0].quantity).toBe(4);
+
+  expect(foodRepo.getLeftovers(id, DAY)[0]).toMatchObject({ left: 1.5, date: DAY });
+  foodRepo.addLog({ date: DAY, meal: 'DINNER', recipeLocalId: batch, servingQty: 1.5 });
+  expect(foodRepo.getLeftovers(id, DAY)).toHaveLength(0);
+  const copy = exportData();
+  wipeAllData();
+  importData(JSON.parse(copy), 'replace');
+  expect(foodRepo.getDayTotals(DAY).calories).toBeCloseTo(650);
+});

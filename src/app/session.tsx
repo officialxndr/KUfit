@@ -12,12 +12,17 @@ import { FsText, Button, IconButton } from '@/components/ui';
 import { Ticks } from '@/components/mono';
 import { ExerciseInfoSheet } from '@/components/ExerciseInfoSheet';
 import { SwapSheet } from '@/components/session/SwapSheet';
+import { MOMENT, RestCountdown, SetMoment } from '@/components/session/SetMoments';
 import { WarmupSheet } from '@/components/session/WarmupSheet';
+import { epley1RM } from '@/lib/epley';
+import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
+import { useMotion } from '@/lib/useMotion';
 import { nextWeight } from '@/lib/plates';
 import { type } from '@/theme/text';
 import { KebabMenu } from '@/components/KebabMenu';
 import { AttachmentDropdown } from '@/components/AttachmentDropdown';
 import { PerArmDropdown } from '@/components/PerArmDropdown';
+import { canSplitSides } from '@/lib/unilateral';
 import { useSessionStore } from '@/stores/sessionStore';
 import { useRestStore } from '@/stores/restStore';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -48,6 +53,7 @@ function elapsed(startedAt: string | null): string {
 export default function SessionScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { animate } = useMotion();
   const unit = useSettingsStore((s) => s.profile.unitSystem);
   const weightLabel = UNIT_LABELS[unit].weight;
   const {
@@ -201,7 +207,22 @@ export default function SessionScreen() {
     ]);
   };
 
+  // The set that was just logged, while its row celebrates. It keeps its exercise open that long.
+  const [moment, setMoment] = useState<{ exId: string; setId: string; best: string | null } | null>(null);
+  useEffect(() => {
+    if (!moment) return;
+    const t = setTimeout(() => setMoment(null), moment.best ? MOMENT.best : MOMENT.logged);
+    return () => clearTimeout(t);
+  }, [moment]);
+  /** Better than every set before it, in the past and in this workout. A first time isn't a record. */
+  const isBest = (ex: LocalExercise, st: LocalSet) => {
+    const now = epley1RM(st.weightKg, st.reps);
+    const past = workoutRepo.getBestEpleyForExercise(ex.exerciseId, ex.attachment ?? null);
+    return past > 0 && now > Math.max(past, ...ex.sets.filter((s) => s.done && s.localId !== st.localId).map((s) => epley1RM(s.weightKg, s.reps))) + 0.01;
+  };
+
   const completeSet = (ex: LocalExercise, st: LocalSet) => {
+    if (animate && !st.done) setMoment({ exId: ex.localId, setId: st.localId, best: st.reps > 0 && isBest(ex, st) ? `${wDisp(st.weightKg)} × ${st.reps}` : null });
     updateSet(ex.localId, st.localId, { done: true });
     haptic.success();
     // Rest only after the last exercise of a superset round (always, for solo exercises).
@@ -210,6 +231,7 @@ export default function SessionScreen() {
   const toggleSet = (ex: LocalExercise, st: LocalSet) => {
     if (!st.done) { completeSet(ex, st); return; }
     updateSet(ex.localId, st.localId, { done: false });
+    setMoment(null);
     if (restSetId === st.localId) skipRest(); // un-checking the set that started the rest cancels it
   };
 
@@ -363,7 +385,7 @@ export default function SessionScreen() {
 
   const renderExercise = (ex: LocalExercise, label?: string) => {
     const done = ex.sets.filter((s) => s.done).length;
-    const open = ex.localId === nowEx?.localId || focus?.ex === ex.localId || ex.localId === peekEx;
+    const open = ex.localId === nowEx?.localId || focus?.ex === ex.localId || ex.localId === peekEx || ex.localId === moment?.exId;
     const title = (
       <>
         {!!label && <View style={styles.ssBadge}><Text style={[type.nav, { color: colors.onPrimary, fontWeight: '600' }]}>{label}</Text></View>}
@@ -419,11 +441,11 @@ export default function SessionScreen() {
         {done === 0 && <Button small variant="soft" icon={Flame} title="Warm up" onPress={() => setWarmEx(ex)} />}
         {done > 0 && /barbell|smith|bar$/i.test(ex.exercise.equipment ?? '') && <Button small variant="soft" icon={Weight} title="Plates" onPress={() => setWarmEx(ex)} />}
         <Button small variant="soft" icon={Timer} title={mmss(ex.restSeconds || 90)} onPress={() => { setRestEx({ id: ex.localId, seconds: ex.restSeconds || 90 }); setCustomRest(''); }} accessibilityLabel="Rest between sets" />
-        <PerArmDropdown
+        {canSplitSides(ex.exercise) && <PerArmDropdown
           unilateral={ex.exercise.unilateral}
           leadSide={ex.exercise.leadSide}
           onChange={(next) => applyPerArm(ex, next)}
-        />
+        />}
         <AttachmentDropdown
           equipment={ex.exercise.equipment}
           value={ex.attachment ?? null}
@@ -488,6 +510,7 @@ export default function SessionScreen() {
         const restHere = restSetId === st.localId && restRemaining > 0;
         return (
           <Fragment key={st.localId}>
+            <View style={moment?.setId === st.localId && { zIndex: 5 }}>
             <Swipeable renderRightActions={() => renderSwipeActions(ex, st)} overshootRight={false}>
               <View
                 ref={(n) => { if (n) rowRefs.current.set(st.localId, n as unknown as View); else rowRefs.current.delete(st.localId); }}
@@ -525,6 +548,8 @@ export default function SessionScreen() {
                 </View>
               </View>
             </Swipeable>
+            {moment?.setId === st.localId && <SetMoment best={moment.best} />}
+            </View>
             {nextSet && nextSet.setNumber !== st.setNumber && (restHere || st.restSeconds != null) && (
               <Pressable
                 style={styles.restDivider}
@@ -631,6 +656,8 @@ export default function SessionScreen() {
           )}
         </View>
       )}
+
+      <RestCountdown endsAt={restEndsAt} />
 
       {focus && (
         <View style={[styles.numpad, { paddingBottom: insets.bottom || space[3] }]}>

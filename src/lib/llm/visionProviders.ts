@@ -5,9 +5,12 @@ import { getModel } from './models';
 import { isModelReady, modelPaths } from './modelManager';
 import type { AiProvider, AiEndpoint } from '@/stores/settingsStore';
 import { ensureRemoteAiConsent } from './remoteConsent';
+import { appleAiStatus } from './appleAi';
 
 /**
  * One entry point for "describe this image as JSON", across every AI backend:
+ *   • apple  — the model built into the iPhone. It has its own short prompts, so it doesn't come
+ *              through here: see `appleAi.ts` and the callers (nutritionVision, mealVision).
  *   • device — on-device llama.rn (Gemma / Qwen3-VL), photo never leaves the phone.
  *   • remote — a saved endpoint, either OpenAI-compatible /chat/completions (Ollama,
  *              LM Studio, OpenWebUI, OpenAI, OpenRouter) or Google Gemini.
@@ -61,6 +64,7 @@ export function resolveAiConfig(p: {
 
 /** Is the selected provider actually usable (model downloaded / endpoint configured)? */
 export function isVisionConfigured(cfg: AiVisionConfig): boolean {
+  if (cfg.provider === 'apple') return appleAiStatus().state === 'ready';
   if (cfg.provider === 'device') {
     const d = getModel(cfg.modelId);
     return !!d && isModelReady(d);
@@ -71,6 +75,11 @@ export function isVisionConfigured(cfg: AiVisionConfig): boolean {
     return e.kind === 'gemini' ? !!e.apiKey.trim() : !!e.baseUrl.trim();
   }
   return false;
+}
+
+/** Guessing a meal needs a model that can see. Apple's can only from iOS 27. */
+export function canEstimateMeals(cfg: AiVisionConfig): boolean {
+  return isVisionConfigured(cfg) && (cfg.provider !== 'apple' || appleAiStatus().photos);
 }
 
 const readBase64 = (uri: string) => FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });

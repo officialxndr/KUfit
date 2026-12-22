@@ -21,6 +21,7 @@ export function StepperField({
   decimals = 0,
   big,
   note,
+  next,
 }: {
   value: number;
   onCommit: (n: number) => void;
@@ -33,6 +34,8 @@ export function StepperField({
   /** The main number on a page: giant, buttons at the edges, `note` underneath. */
   big?: boolean;
   note?: string;
+  /** What the buttons go to, when it isn't just one `step` away. */
+  next?: (value: number, dir: 1 | -1) => number;
 }) {
   const shown = String(Number(value.toFixed(decimals)));
   const [text, setText] = useState(shown);
@@ -46,7 +49,7 @@ export function StepperField({
     onCommit(clamp(n));
     setText(String(clamp(n)));
   };
-  const bump = (d: number) => onCommit(clamp(value + d));
+  const bump = (d: number) => onCommit(clamp(next ? next(value, d > 0 ? 1 : -1) : value + d));
 
   if (big) {
     return (

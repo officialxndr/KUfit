@@ -1,6 +1,7 @@
 import { prepareVisionImage } from '@/lib/imagePrep';
 import { MEAL_SCHEMA, MEAL_SCHEMA_HINT } from '@/lib/llm/nutritionSchema';
-import { describeImageJsonAny, isVisionConfigured, type AiVisionConfig } from '@/lib/llm/visionProviders';
+import { appleMealJson } from '@/lib/llm/appleAi';
+import { canEstimateMeals, describeImageJsonAny, type AiVisionConfig } from '@/lib/llm/visionProviders';
 
 /**
  * On-device AI estimate of a *prepared meal* from a photo (vs. nutritionVision.ts,
@@ -74,12 +75,12 @@ export interface MealEstimateResult {
 
 /** Run the on-device vision model against a meal photo. Never throws. */
 export async function estimateMeal(imageUri: string, cfg: AiVisionConfig): Promise<MealEstimateResult> {
-  if (cfg.provider === 'off' || !isVisionConfigured(cfg)) {
+  if (!canEstimateMeals(cfg)) {
     return { estimate: null, raw: '', error: 'No AI is set up yet. You can do that in Settings.' };
   }
   try {
     const shrunkUri = await prepareVisionImage(imageUri);
-    const raw = await describeImageJsonAny(cfg, { system: SYSTEM_PROMPT, instruction: INSTRUCTION, imageUri: shrunkUri, schema: MEAL_SCHEMA });
+    const raw = cfg.provider === 'apple' ? await appleMealJson(shrunkUri) : await describeImageJsonAny(cfg, { system: SYSTEM_PROMPT, instruction: INSTRUCTION, imageUri: shrunkUri, schema: MEAL_SCHEMA });
     return { estimate: parseMealJson(raw), raw };
   } catch (e) {
     return { estimate: null, raw: '', error: String((e as Error)?.message ?? e) };

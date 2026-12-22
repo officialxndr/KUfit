@@ -10,15 +10,15 @@ export { FEEDBACK_EMAIL, gatherDiagnostics, type Diagnostics };
  * Bump this whenever there's something new for testers to see. The What's-New sheet
  * shows once per version (tracked in `app_meta`). Keep the list short + tester-focused.
  */
-export const WHATS_NEW_VERSION = '1.1.0-b15';
+export const WHATS_NEW_VERSION = '1.1.0-b16';
 export const WHATS_NEW: { title: string; items: { title: string; text: string }[] } = {
   title: "What's new in this build",
   items: [
-    { title: 'Workouts survive a closed app', text: "A workout in progress is saved as you go, so it's still there if the app closes or your phone restarts." },
-    { title: 'Pick a unit with a dial', text: 'When you log a food, the unit is a dial next to the number. Every food can be logged in grams or in its own pieces.' },
-    { title: 'Past workouts as blocks', text: 'Each exercise is its own block. Tap one to see its sets.' },
-    { title: 'Body figure is back', text: 'Tap a spot on the figure in Body to zoom in on it.' },
-    { title: 'Smoother sheets and a new glow', text: 'Pull a sheet down from anywhere to close it. Pages and cards have a soft glow in your accent color.' },
+    { title: 'Weigh a recipe as you cook', text: 'Open a recipe and weigh each ingredient in any order. The ring turns green when you hit it, and leftovers are remembered.' },
+    { title: 'How hard was it?', text: 'Rate a workout when you finish, then watch it stack up and compare with last time.' },
+    { title: 'Measurements on a body', text: 'Slide the tape to your size, or press the button on a Renpho tape.' },
+    { title: 'Labels with Apple Intelligence', text: 'On an iPhone 15 Pro or newer with iOS 26, scan a nutrition label with nothing to download. Turn it on in Settings under AI.' },
+    { title: 'New animations', text: 'A water glass that fills, a day line, and more. Turn them off in Settings under Motion.' },
   ],
 };
 

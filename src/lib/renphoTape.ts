@@ -32,6 +32,9 @@ export interface TapeReading {
   confirmed: boolean;
 }
 
+/** Desktop preview only: stands in for the tape so the screen can be checked without one. */
+export const previewTape: { feed: ((r: TapeReading) => void) | null } = { feed: null };
+
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 function base64ToBytes(b64: string): Uint8Array {
   const clean = b64.replace(/[^A-Za-z0-9+/]/g, '');
@@ -177,6 +180,11 @@ export function useRenphoTape() {
     setError(null);
     setReading(null);
     closingRef.current = false;
+    if (Platform.OS === 'web') {
+      previewTape.feed = setReading;
+      setStatus('connected');
+      return;
+    }
     if (!(await requestPermissions())) {
       setError('Bluetooth permission was denied.');
       setStatus('error');

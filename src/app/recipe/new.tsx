@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, FlatList, ActivityIndicator, Alert, Keyboard, BackHandler } from 'react-native';
+import { View, StyleSheet, FlatList, Alert, Keyboard, BackHandler } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Check, Plus } from 'lucide-react-native';
 
+import { BlockLoader } from '@/components/anim/BlockLoader';
 import { ModalHeader } from '@/components/ModalHeader';
 import { Hero, MacroRow, SearchField } from '@/components/mono';
 import { StepperField } from '@/components/StepperField';
@@ -19,6 +20,7 @@ import type { FoodItem } from '@/types';
 interface Ingredient {
   foodItem: FoodItem;
   quantity: number;
+  whole?: boolean | null;
 }
 
 /** The stored `quantity` is a servings multiplier; show the resolved amount in the food's own unit. */
@@ -63,7 +65,7 @@ export default function NewRecipe() {
       setName(r.name);
       setServings(r.servings || 1);
       setServingWeight(r.servingWeightG != null ? String(r.servingWeightG) : '');
-      setIngredients(r.ingredients.map((ing) => ({ foodItem: ing.foodItem, quantity: ing.quantity })));
+      setIngredients(r.ingredients.map((ing) => ({ foodItem: ing.foodItem, quantity: ing.quantity, whole: ing.whole })));
     }
   }, [id]);
 
@@ -162,7 +164,7 @@ export default function NewRecipe() {
       name: name.trim(),
       servings: s,
       servingWeightG: servingWeight.trim() && weightG > 0 ? weightG : null,
-      ingredients: ingredients.map((i) => ({ foodItemLocalId: i.foodItem.id, quantity: i.quantity })),
+      ingredients: ingredients.map((i) => ({ foodItemLocalId: i.foodItem.id, quantity: i.quantity, whole: i.whole })),
     };
     if (editing && id) foodRepo.updateRecipe(id, payload);
     else foodRepo.createRecipe(payload);
@@ -197,7 +199,7 @@ export default function NewRecipe() {
                 />
               );
             }}
-            ListHeaderComponent={loading ? <ActivityIndicator color={colors.primary} style={{ marginVertical: space[3] }} /> : null}
+            ListHeaderComponent={loading ? <BlockLoader size={48} style={{ marginVertical: space[4], alignSelf: 'center' }} /> : null}
             ListEmptyComponent={loading ? null : (
               <FsText variant="body" style={{ color: colors.muted, marginTop: space[3] }}>
                 {query.trim().length >= 2 ? 'No matches. Try fewer words.' : 'Search for anything. Foods you’ve logged show up here.'}

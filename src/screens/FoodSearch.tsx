@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { View, ActivityIndicator, Keyboard } from 'react-native';
+import { View, Keyboard } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Plus, ScanLine } from 'lucide-react-native';
+import { ScanLine } from 'lucide-react-native';
 
 import { FsText, IconButton, Row, Segmented } from '@/components/ui';
 import { SearchField } from '@/components/mono';
+import { AddMark } from '@/components/anim/AddMark';
+import { BlockLoader } from '@/components/anim/BlockLoader';
 import { FoodQuantitySheet } from '@/components/FoodQuantitySheet';
 import { searchFood, ensureFoodItem, fromLocal, withServing, type FoodCandidate } from '@/lib/foodSearch';
 import { useMealSelection } from '@/lib/mealSelection';
@@ -15,6 +17,8 @@ import type { MealType } from '@/types';
 import { todayLocal } from '@/lib/date';
 
 const today = todayLocal;
+/** The same food whether it came from a search or was saved to the phone meanwhile. */
+const rowKey = (f: FoodCandidate) => f.barcode ?? `${f.name}|${f.brand ?? ''}`;
 const MEALS: { key: MealType; label: string }[] = [
   { key: 'BREAKFAST', label: 'Breakfast' },
   { key: 'LUNCH', label: 'Lunch' },
@@ -36,6 +40,9 @@ export function FoodSearch() {
   const [meal, setMeal] = useMealSelection();
   const [selected, setSelected] = useState<FoodCandidate | null>(null);
   const [favActive, setFavActive] = useState(false);
+  const [added, setAdded] = useState<string | null>(null);
+  const addedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (addedTimer.current) clearTimeout(addedTimer.current); }, []);
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Pagination state in refs so the scroll-end listener reads it without re-subscribing.
   const qRef = useRef('');
@@ -122,6 +129,10 @@ export function FoodSearch() {
     foodRepo.setFoodItemLastEntry(id, entry.amount, entry.unit);
     pickId.current++;
     setSelected(null);
+    // Its row shows a check for a moment.
+    setAdded(rowKey(selected));
+    if (addedTimer.current) clearTimeout(addedTimer.current);
+    addedTimer.current = setTimeout(() => setAdded(null), 2000);
   };
 
   return (
@@ -132,7 +143,7 @@ export function FoodSearch() {
       </View>
       <Segmented options={MEALS} value={meal} onChange={setMeal} style={{ marginBottom: space[4] }} />
 
-      {loading && <ActivityIndicator color={colors.primary} style={{ marginTop: space[4] }} />}
+      {loading && <BlockLoader style={{ marginTop: space[8], alignSelf: 'center' }} />}
       {q.trim().length < 2 && results.length > 0 && <FsText variant="caption" style={{ marginBottom: 2 }}>Recent</FsText>}
       {!loading && results.length === 0 && (
         <FsText variant="body" style={{ marginTop: space[4], color: colors.muted }}>
@@ -148,11 +159,11 @@ export function FoodSearch() {
           sub={[item.brand, `${item.servingSize} ${item.servingUnit}`, item.isCustom && 'yours'].filter(Boolean).join(', ')}
           value={String(Math.round(item.calories))}
           onPress={() => pick(item)}
-          right={<Plus color={colors.primary} size={20} />}
+          right={<AddMark done={added === rowKey(item)} />}
         />
       ))}
 
-      {loadingMore && <ActivityIndicator color={colors.primary} style={{ marginVertical: space[3] }} />}
+      {loadingMore && <BlockLoader size={36} style={{ marginVertical: space[4], alignSelf: 'center' }} />}
 
       <FoodQuantitySheet
         food={selected}

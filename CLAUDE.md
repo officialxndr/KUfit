@@ -100,6 +100,11 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
   `AI=0` (strips `llama.rn` + entitlements; see native-builds section). Model loading needs the memory
   entitlements + a paid team + an 8 GB-class iPhone. Settings → "AI label scanning"; onboarding has a
   model-choice step. Attribution (Gemma + llama.cpp) is in Settings → About & credits — keep it.
+- **Apple Intelligence** (`profile.aiProvider: 'apple'`): `modules/hale-apple-ai/` (Foundation Models + Vision) is a thin
+  bridge; **prompts and fields live in `src/lib/llm/appleAi.ts`**, so tune them with a JS reload, no rebuild. Its context is
+  ~4,000 tokens for everything: keep prompts short, never reuse the Gemma ones. Labels: Vision reads the lines, `toRows`
+  rebuilds the rows, the model sorts them (text only on iOS 26, photo + text on iOS 27). Meals need iOS 27. iOS 27 code is
+  behind `#if compiler(>=6.4)` (Xcode 27) + `#available`. No entitlement, no download, unaffected by `AI=0`.
 - **Health integration**: `src/lib/health.ts` is the cross-platform seam (Apple HealthKit / Android Health
   Connect; lazy-required native module, so it no-ops in Expo Go). `src/lib/healthSync.ts` **auto-imports
   weigh-ins** so a weight logged in Health lands in the app without re-tapping "Connect": `syncHealthWeights`
@@ -272,9 +277,14 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
   `node trainer/run.mjs` (must report `missing 0`), then `node trainer/build.mjs`. The look is flat: every material goes
   through `flat()` in `figure.js` (solid color, one hard shadow, no lights), and the face is drawn in its shader (`FACE`).
   It is an invented character (CC0 MakeHuman body and hair, credited in About): keep it so.
+  The figure owns every touch that starts on it (`Gesture.Manual` over the WebView, activated on touch-down, fingers sent
+  to the page as `touch` messages), so dragging it never scrolls the page or closes a sheet.
 - **Body figure**: `components/BodyFigure.tsx` is the shaded anatomy body (not the 3D trainer) with tape rings;
   tapping a spot opens `app/spot/[site].tsx`, which zooms in. Mirror view: the user's left is on the left.
 - **Food units**: `lib/foodUnits.ts` decides the units of a food (always grams); `components/UnitDial.tsx` shows them.
+- **Weighing a recipe**: `app/recipe/log.tsx` + `lib/recipeWeigh.ts` + `components/WeighRing.tsx`. A weighed one is a **batch**, a
+  hidden recipe row (`batchOf`); never list or edit those as recipes, and never change the recipe itself. The ring's green and
+  amber are the one place the app colors right and over (asked for); amber never blocks.
 - **Settings and goals**: `screens/SettingsView.tsx` is a searchable index; each page is
   `screens/settings/*Page.tsx`, routed by `app/settings/[page].tsx`. Goals live at `/goals?tab=weight|food|training`.
 - **Look (Mono)**: near-black, one accent used for data, solid light pill for the main action, giant light
@@ -334,6 +344,8 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
   into the full `exercises` list** (never rebuild from the filtered view — that drops hidden versions).
 - **Workout volume** counts two-arm dumbbell/kettlebell work ×2 via `loadFactor` (`exercise.perSide`,
   default by equipment). 1RM/top-weight stay per-hand. Compute volume from sets × factor, not a stored total.
+- **Who gets the per-arm choice**: `canSplitSides()` in `lib/unilateral.ts` (by name + equipment; custom exercises and
+  ones already split always do). After adding exercises, check theirs reads right.
 - **Per-arm + attachments**: per-arm/lead-side + load counting are **global per-exercise defaults**
   (`exercises.unilateral`/`leadSide`/`perSide`) — set once, reused on every add. A **cable attachment** is
   **per-performance** (`session_exercises.attachment`), and history/PRs/ghosts key on **(exercise +
@@ -349,6 +361,8 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
   summed). The inline selectors are the reusable `components/{Dropdown,PerArmDropdown,AttachmentDropdown,
   LoadDropdown}` — keep `Dropdown`'s visibility/position as separate state (so the menu doesn't flash to
   the corner on close; same for `KebabMenu`).
+- **Loading and empty**: use `BlockLoader` and `EmptyState` (`components/anim/`) for them, not a spinner or a gray icon.
+  In a worklet read shared values directly or through `useDerivedValue`: a helper function hides them and nothing moves.
 - **Exiting modal routes** pushed over `(tabs)` (session/workout-summary/template/new): set the section on
   `navStore` then **`router.back()`** — never `router.replace('/(tabs)')`, which stacks a second tabs
   screen → a double "wipe" transition. (Onboarding is the exception: it was *reached* via replace.)

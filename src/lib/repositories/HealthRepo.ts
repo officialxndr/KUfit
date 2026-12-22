@@ -3,6 +3,7 @@ import { db } from '@/lib/db';
 import type { BodyMeasurement, GoalPhase, GoalType, HealthStats, WeightEntry } from '@/types';
 import { todayLocal, longDate, isoLocalDay } from '@/lib/date';
 import { KCAL_PER_KG } from '@/lib/tdee';
+import { SITES, type SiteKey } from '@/lib/measureSites';
 
 // ── Mappers ───────────────────────────────────────────────────────────────────
 
@@ -453,6 +454,15 @@ export class HealthRepo {
     ) as any;
     if (existing) this.updateMeasurement(existing.localId, { [site as string]: cm });
     else this.addMeasurement({ date, [site]: cm } as Partial<Omit<BodyMeasurement, 'id' | 'createdAt'>> & { date: string });
+  }
+
+  /** Take one spot back off a day; a day left with nothing on it goes too. */
+  clearMeasurementSite(date: string, site: SiteKey): void {
+    const row = this.getMeasurements().find((m) => m.date === date);
+    if (!row) return;
+    const others = SITES.some((s) => s.key !== site && row[s.key] != null);
+    if (others || row.notes) this.updateMeasurement(row.id, { [site]: null });
+    else this.deleteMeasurement(row.id);
   }
 
   /** Patch individual sites (or notes/date) on a measurement; pass null to clear a site. */

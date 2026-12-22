@@ -17,6 +17,15 @@ Honest status of the rebuild. **Update this when features land or plans change.*
 - [x] **Lost-data fixes**: a workout survives the app closing, a second start can't overwrite it, deleted recipes keep
       their calories in past days, saved meals are in backups, and weighing in again keeps that day's body fat.
 - [x] **Soft accent glow**: pages, cards, sheets, meal blocks and bars fade with the accent color, dark and light themes.
+- [x] **Weigh a recipe** (`recipe/log`): as written, ingredient by ingredient in any order with a ring that closes on
+      the target, or one bowl out of a weighed pot. Servings chooser, whole pieces, leftovers. Not yet tried on a real scale.
+- [x] **Effort rating and a new finish page**: after a workout you pick 1 to 10 (or skip), then a block per exercise
+      stacks up over time, sets, effort, heart rate and a comparison with last time. Effort can be changed later.
+- [x] **Renpho tape on the body**: the tape wraps the spot being measured, its own button saves, with an undo.
+      Not yet tried on the real tape.
+- [x] **Animations round**: set check, new best, rest 3-2-1, exercise swap, water glass, tape ruler for measuring by
+      hand, food splitting into macros, day line, weigh-in drop, delete, stretching tabs, quick actions, week to month
+      bars, stacking loader, sleeping block on empty pages, barbell pull-to-refresh (iPhone). All follow Reduce Motion.
 - [ ] **Textures**: mockups shown, undecided for now.
 - [x] **Swap an exercise mid-workout**, **warm-up calculator with plates**, and a quiet **weight-increase hint**
       (Settings → Workouts turns it off).
@@ -633,6 +642,8 @@ Honest status of the rebuild. **Update this when features land or plans change.*
       entitlements). Model is a **~2 GB first-run download** (onboarding model-choice step or Settings), never
       bundled; needs the memory entitlements + a paid team + an **8 GB-class iPhone**. Provider enum is built to
       extend to API providers (Gemini key / self-hosted server) — see `docs/AI-Food-Scanning.md`.
+- [x] **Apple Intelligence** — reads labels (iOS 26) and guesses meals (iOS 27) with the model built into the iPhone, no
+      download. `modules/hale-apple-ai` + `lib/llm/appleAi.ts`. **Not yet compiled or tried on a phone.**
 - [x] **Reminders system** — **per-type interfaces** (a `mode` union in `remindersStore`): **measurements** =
       interval (every N days/weeks/months/years), **weight/workout** = weekdays + time (with an "Every day"
       shortcut), **food** = one+ daily times that **only fire if nothing's been logged that day** (smart;

@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, Pressable } from 'react-native';
 import { Pencil, Plus } from 'lucide-react-native';
 
-import { FsText, Button } from '@/components/ui';
+import { FsText, Button, Row } from '@/components/ui';
 import { NumberTile } from '@/components/ui/form';
 import { BottomSheet, SheetScroll } from '@/components/BottomSheet';
 import { ExerciseBlocks, exerciseVolume } from '@/components/ExerciseBlocks';
 import { HeartRatePanel } from '@/components/HeartRatePanel';
-import { sessionMinutes } from '@/components/WorkoutSummaryBody';
+import { EffortSteps } from '@/components/EffortSteps';
+import { effortWord } from '@/lib/effort';
+import { sessionMinutes } from '@/lib/workoutRecap';
 import { workoutRepo } from '@/lib/repositories/WorkoutRepo';
 import { ageFromBirthDate } from '@/lib/targets';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -35,6 +37,8 @@ export function WorkoutSummarySheet({ session, unit, onClose, onEdited }: {
   const [target, setTarget] = useState<EditTarget | null>(null);
   /** The exercise whose sets are shown; the first one until a block is tapped. */
   const [openId, setOpenId] = useState<string | null>(null);
+  /** The rating being changed; undefined while that sheet is closed. */
+  const [effort, setEffort] = useState<number | null | undefined>(undefined);
   const birthDate = useSettingsStore((st) => st.profile.birthDate);
   const dirty = useRef(false);
 
@@ -121,6 +125,10 @@ export function WorkoutSummarySheet({ session, unit, onClose, onEdited }: {
               {facts.map((f) => <FsText key={f} variant="body" style={{ color: colors.muted }}>{f}</FsText>)}
             </View>
 
+            <View style={styles.effort}>
+              <Row first title="Effort" value={s.effort != null ? `${s.effort}, ${effortWord(s.effort).toLowerCase()}` : 'Add'} chevron onPress={() => setEffort(s.effort ?? null)} />
+            </View>
+
             {open && (
               <View style={styles.card}>
                 <View style={styles.cardHead}>
@@ -166,6 +174,15 @@ export function WorkoutSummarySheet({ session, unit, onClose, onEdited }: {
         </>
       )}
 
+      <BottomSheet visible={effort !== undefined} onClose={() => setEffort(undefined)}>
+        <FsText variant="h1" style={{ marginBottom: space[3] }}>How hard was it?</FsText>
+        <EffortSteps value={effort ?? null} onChange={setEffort} />
+        <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[5] }}>
+          {s?.effort != null && <Button title="Remove" variant="soft" onPress={() => { workoutRepo.setSessionEffort(s.id, null); reload(); setEffort(undefined); }} style={{ flex: 1 }} />}
+          <Button title="Save" disabled={effort == null} onPress={() => { if (s && effort) { workoutRepo.setSessionEffort(s.id, effort); reload(); } setEffort(undefined); }} style={{ flex: 1 }} />
+        </View>
+      </BottomSheet>
+
       <BottomSheet visible={!!target} onClose={() => setTarget(null)}>
         <FsText variant="h1" style={{ marginBottom: space[4] }}>Fix this set</FsText>
         <View style={{ flexDirection: 'row', gap: space[2] }}>
@@ -187,6 +204,7 @@ const styles = themedStyles(() => StyleSheet.create({
   big: { fontSize: 72, lineHeight: 78, letterSpacing: -2, flexShrink: 1 },
   facts: { flexDirection: 'row', justifyContent: 'space-between', gap: space[3], marginBottom: space[4] },
   card: { backgroundColor: colors.surfaceHigh, borderRadius: radius.lg, paddingHorizontal: 16, paddingVertical: 10 },
+  effort: { backgroundColor: colors.surfaceHigh, borderRadius: radius.lg, paddingHorizontal: 16, marginBottom: space[2] },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 40 },
   setRow: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 44 },
   line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },

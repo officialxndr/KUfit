@@ -1,8 +1,9 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { View, Pressable, StyleSheet, Image, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Flame, UserRound, ChevronLeft, type LucideIcon } from 'lucide-react-native';
 
+import { SlidingHighlight } from '@/components/anim/SlidingHighlight';
 import { FsText, IconButton } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -34,6 +35,7 @@ export function AppHeader({
   const avatarUri = useMemo(() => resolveAvatarUri(storedAvatar), [storedAvatar]);
   const streak = useNavStore((s) => s.streak);
   const tabs = tabsFor(section);
+  const [spots, setSpots] = useState<Record<string, { from: number; size: number }>>({});
   const title = section === 'dashboard'
     ? new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
     : SECTIONS.find((s) => s.key === section)?.label ?? '';
@@ -64,11 +66,13 @@ export function AppHeader({
       </View>
       {tabs.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabScroll} contentContainerStyle={styles.tabs}>
+          <SlidingHighlight key={section} at={spots[`${section}:${activeTab}`] ?? null} style={styles.under} />
           {tabs.map((t) => {
             const on = t.key === activeTab;
             return (
               <Pressable
                 key={t.key}
+                onLayout={(e) => { const { x, width } = e.nativeEvent.layout; setSpots((s) => ({ ...s, [`${section}:${t.key}`]: { from: x, size: width } })); }}
                 onPress={() => { haptic.tap(); onTab(t.key); }}
                 hitSlop={{ top: 6, bottom: 8, left: 4, right: 4 }}
                 accessibilityRole="tab"
@@ -93,4 +97,5 @@ const styles = themedStyles(() => StyleSheet.create({
   tabScroll: { flexGrow: 0, marginHorizontal: -PAGE_PADDING, marginTop: 4 },
   tabs: { gap: 22, paddingHorizontal: PAGE_PADDING },
   tab: { minHeight: 34, justifyContent: 'center' },
+  under: { bottom: 0, height: 3, borderRadius: 2, backgroundColor: colors.primary },
 }));

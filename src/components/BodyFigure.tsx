@@ -1,6 +1,6 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, Ellipse, G, LinearGradient, Mask, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { Text } from '@/components/ui/Text';
 import { BODY_OUTLINE, BODY_PARTS } from '@/lib/anatomy';
@@ -44,6 +44,89 @@ const tip = (r: Ring, scale = 1) => {
   const t = (r.rot * Math.PI) / 180, k = (r.right ? 1 : -1) * r.rx * scale;
   return { x: r.cx + k * Math.cos(t), y: r.cy + k * Math.sin(t) };
 };
+
+const TAU = Math.PI * 2;
+/** Where the tape's white end sits: on the front, a little to the side. */
+const TAPE_START = Math.PI * 0.36;
+const tapeWidth = (r: Ring) => Math.min(22, Math.max(12, r.rx * 0.17));
+
+/** A measuring tape around one spot. `loose` 1 hangs open and 0 is snug; `wrap` is how far round it has gone. */
+interface TapePose { wrap: number; loose: number; roll: number }
+function tapeShape(r: Ring, { wrap, loose, roll }: TapePose) {
+  const t = (r.rot * Math.PI) / 180, W = tapeWidth(r);
+  const a = r.rx * (1 + 0.2 * loose), b = r.ry * (1 + 0.5 * loose);
+  const at = (q: number, off: number) => {
+    const x = a * Math.cos(q), y = b * Math.sin(q) + off;
+    return `${(r.cx + x * Math.cos(t) - y * Math.sin(t)).toFixed(1)} ${(r.cy + x * Math.sin(t) + y * Math.cos(t)).toFixed(1)}`;
+  };
+  const strip = (from: number, to: number, drop = 0) => {
+    if (to - from < 0.01) return '';
+    const n = Math.max(2, Math.ceil((to - from) / 0.12));
+    const top: string[] = [], low: string[] = [];
+    for (let i = 0; i <= n; i++) { const q = from + ((to - from) * i) / n; top.push(at(q, drop - W / 2)); low.unshift(at(q, drop + W / 2)); }
+    return `M${top.join('L')}L${low.join('L')}Z`;
+  };
+  // Angles grow from the front, round the left side, behind the body and back to the front.
+  const end = TAPE_START + TAU * wrap;
+  const pieces = (drop = 0) => strip(TAPE_START, Math.min(end, Math.PI), drop) + strip(TAU, end, drop);
+  let marks = '';
+  for (let k = 0; k < 72; k++) {
+    const q = TAPE_START + ((((k / 72) * TAU + roll) % TAU) + TAU) % TAU;
+    if (q > end || Math.sin(q) < 0.08) continue;
+    marks += `M${at(q, -W / 2)}L${at(q, -W / 2 + W * (k % 4 ? 0.34 : 0.62))}`;
+  }
+  const tab = wrap < 1 ? end : TAPE_START;
+  return {
+    W, front: pieces(), shadow: pieces(W * 0.45), marks,
+    back: strip(Math.PI, Math.min(end, TAU)),
+    tab: Math.sin(tab) > 0 && wrap > 0 ? `M${at(tab, -W / 2 - 2)}L${at(tab, W / 2 + 2)}` : '',
+    x1: r.cx - a, x2: r.cx + a,
+  };
+}
+
+/** Wraps the tape on whenever the spot changes, then lets it out or pulls it snug with a little give. */
+function useTapePose(site: SiteKey, loose: number | null, cm: number | null, animate: boolean): TapePose | null {
+  const [pose, setPose] = useState<TapePose>({ wrap: animate ? 0 : 1, loose: loose ?? 0, roll: 0 });
+  const live = useRef({ ...pose, v: 0, frame: 0, to: 0, rollTo: 0, wait: 0.25 });
+  const on = loose != null;
+  const run = useRef(() => {});
+  run.current = () => {
+    const s = live.current;
+    if (s.frame) return;
+    let last = 0;
+    const step = (now: number) => {
+      const dt = Math.min(0.032, last ? (now - last) / 1000 : 0.016);
+      last = now;
+      if (s.wait > 0) s.wait -= dt;
+      else s.wrap = Math.min(1, s.wrap + dt / 0.9);
+      s.v += (-170 * (s.loose - s.to) - 12 * s.v) * dt;
+      s.loose += s.v * dt;
+      s.roll += (s.rollTo - s.roll) * Math.min(1, dt * 9);
+      const still = s.wrap >= 1 && Math.abs(s.v) < 0.01 && Math.abs(s.loose - s.to) < 0.003 && Math.abs(s.rollTo - s.roll) < 0.003;
+      if (still) { s.loose = s.to; s.roll = s.rollTo; s.v = 0; }
+      setPose({ wrap: s.wrap * s.wrap * (3 - 2 * s.wrap), loose: s.loose, roll: s.roll });
+      s.frame = still ? 0 : requestAnimationFrame(step);
+    };
+    s.frame = requestAnimationFrame(step);
+  };
+  useLayoutEffect(() => {
+    if (!on || !animate) return;
+    Object.assign(live.current, { wrap: 0, wait: 0.25 });
+    setPose((p) => ({ ...p, wrap: 0 }));
+    run.current();
+  }, [site, on, animate]);
+  useEffect(() => {
+    if (loose == null) return;
+    const s = live.current;
+    s.to = loose;
+    // The markings slide along as the real tape is pulled.
+    if (cm != null) s.rollTo = -cm * 0.12;
+    if (animate) run.current();
+    else { Object.assign(s, { wrap: 1, loose, roll: s.rollTo, v: 0 }); setPose({ wrap: 1, loose, roll: s.rollTo }); }
+  }, [loose, cm, animate]);
+  useEffect(() => () => { cancelAnimationFrame(live.current.frame); live.current.frame = 0; }, []);
+  return on ? pose : null;
+}
 
 const SOFT = new Set(['hands', 'feet', 'head', 'knees', 'ankles', 'neck']);
 
@@ -157,17 +240,21 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /**
  * The same body, zoomed to one spot. It glides in from the full figure, and from spot to spot when
  * another ring is tapped. `before` adds a dotted ring for an earlier size; the gap is exaggerated,
- * because half an inch would be too thin to see.
+ * because half an inch would be too thin to see. `tape` draws a measuring tape instead of the ring:
+ * `loose` 1 to 0 pulls it snug, and its markings slide with `cm`.
  */
-export function BodyZoom({ site, value, before, onPick, height = 320 }: {
+export function BodyZoom({ site, value, before, onPick, tape, height = 320 }: {
   site: SiteKey;
   value?: number | null;
   before?: { value: number; size: string; date: string } | null;
   onPick?: (key: SiteKey) => void;
+  tape?: { loose: number; cm?: number | null };
   height?: number;
 }) {
   const dark = useDark();
   const { animate } = useMotion();
+  const uid = useId().replace(/\W/g, ''); // two of these can be on screen while a page slides in
+  const pose = useTapePose(site, tape ? tape.loose : null, tape?.cm ?? null, animate);
   const [w, setW] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
   const now = useRef<Box | null>(null);
@@ -201,27 +288,56 @@ export function BodyZoom({ site, value, before, onPick, height = 320 }: {
   const scale = Math.abs(gap) < 0.003 ? null : 1 + Math.sign(gap) * Math.min(0.24, 0.07 + Math.abs(gap) * 1.4);
   const k = box ? w / box.w : 1;
   const end = tip(r, Math.max(1, scale ?? 1));
+  const band = pose && tapeShape(r, pose);
   const chipX = box ? (end.x - box.x) * k : 0;
   return (
     <View style={{ height, overflow: 'hidden' }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {box && (
         <Svg width={w} height={height} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} accessibilityLabel={`${siteLabel(site)} on the body`}>
           <Defs>
-            <LinearGradient id="bodyFade" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={colors.bg} /><Stop offset="0.2" stopColor={colors.bg} stopOpacity={0} />
-              <Stop offset="0.78" stopColor={colors.bg} stopOpacity={0} /><Stop offset="1" stopColor={colors.bg} />
+            <LinearGradient id={`bodyFade${uid}`} x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor="#000" /><Stop offset="0.2" stopColor="#fff" />
+              <Stop offset="0.78" stopColor="#fff" /><Stop offset="1" stopColor="#000" />
             </LinearGradient>
+            {/* Fades the body itself, so the page's glow carries on behind it. */}
+            <Mask id={`bodyMask${uid}`} maskUnits="userSpaceOnUse" x={box.x} y={box.y} width={box.w} height={box.h}>
+              <Rect x={box.x} y={box.y} width={box.w} height={box.h} fill={`url(#bodyFade${uid})`} />
+            </Mask>
           </Defs>
+          <G mask={`url(#bodyMask${uid})`}>
           {scale && <Path d={half(r, false, scale)} fill="none" stroke={colors.muted} strokeWidth={2 / k} strokeDasharray={[2.5 / k, 6 / k]} strokeLinecap="round" />}
-          <Path d={half(r, false)} fill="none" stroke={colors.primary} strokeOpacity={0.5} strokeWidth={6 / k} />
+          {band ? (
+            <>
+              <Defs>
+                <LinearGradient id={`tapeShade${uid}`} gradientUnits="userSpaceOnUse" x1={band.x1} y1="0" x2={band.x2} y2="0">
+                  <Stop offset="0" stopColor="#000" stopOpacity={0.5} /><Stop offset="0.3" stopColor="#000" stopOpacity={0.08} />
+                  <Stop offset="0.45" stopColor="#fff" stopOpacity={0.12} /><Stop offset="0.7" stopColor="#000" stopOpacity={0.06} /><Stop offset="1" stopColor="#000" stopOpacity={0.55} />
+                </LinearGradient>
+              </Defs>
+              <Path d={band.back} fill={colors.primary} />
+              <Path d={band.back} fill="#000" fillOpacity={0.6} />
+            </>
+          ) : <Path d={half(r, false)} fill="none" stroke={colors.primary} strokeOpacity={0.5} strokeWidth={6 / k} />}
           <Anatomy dark={dark} />
           {KEYS.filter((s) => s !== site).map((s) => (
             <Path key={s} d={half(RINGS[s], true)} fill="none" stroke={colors.text} strokeOpacity={0.35} strokeWidth={2 / k} strokeLinecap="round" />
           ))}
-          <Path d={half(r, true)} transform={`translate(0 ${6 / k})`} fill="none" stroke="#000" strokeOpacity={dark ? 0.4 : 0.14} strokeWidth={13 / k} />
-          <Path d={half(r, true)} fill="none" stroke={colors.primary} strokeWidth={9 / k} strokeLinecap="round" />
+          {band ? (
+            <>
+              <Path d={band.shadow} fill="#000" fillOpacity={dark ? 0.4 : 0.16} />
+              <Path d={band.front} fill={colors.primary} />
+              <Path d={band.front} fill={`url(#tapeShade${uid})`} />
+              <Path d={band.marks} fill="none" stroke="#0a0a0b" strokeOpacity={0.8} strokeWidth={1.1} />
+              <Path d={band.tab} fill="none" stroke="#f6f6f7" strokeWidth={band.W * 0.55} strokeLinecap="round" />
+            </>
+          ) : (
+            <>
+              <Path d={half(r, true)} transform={`translate(0 ${6 / k})`} fill="none" stroke="#000" strokeOpacity={dark ? 0.4 : 0.14} strokeWidth={13 / k} />
+              <Path d={half(r, true)} fill="none" stroke={colors.primary} strokeWidth={9 / k} strokeLinecap="round" />
+            </>
+          )}
           {scale && <Path d={half(r, true, scale)} fill="none" stroke={colors.text} strokeWidth={2 / k} strokeDasharray={[2.5 / k, 6 / k]} strokeLinecap="round" />}
-          <Rect x={box.x - 1} y={box.y - 1} width={box.w + 2} height={box.h + 2} fill="url(#bodyFade)" />
+          </G>
           {!!onPick && KEYS.filter((s) => s !== site).map((s) => (
             <Path key={s} d={half(RINGS[s], true)} fill="none" stroke="#000" strokeOpacity={0.001} strokeWidth={40 / k} onPress={() => onPick(s)} />
           ))}

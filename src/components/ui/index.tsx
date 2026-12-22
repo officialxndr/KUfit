@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View, Pressable, StyleSheet, ScrollView,
   ViewStyle, StyleProp, TextStyle, ActivityIndicator, PressableProps,
@@ -10,6 +10,7 @@ import { Text } from '@/components/ui/Text';
 import { colors, radius, space, tintBg, PAGE_PADDING, themedStyles, pageGlow, cardGlow, veil } from '@/theme/tokens';
 import { type } from '@/theme/text';
 import { PressableScale } from '@/components/anim/PressableScale';
+import { SlidingHighlight } from '@/components/anim/SlidingHighlight';
 
 // ── Screen — page wrapper with safe area + scroll ─────────────────────────────
 
@@ -137,8 +138,12 @@ export function Segmented<K extends string>({
   onChange: (key: K) => void;
   style?: StyleProp<ViewStyle>;
 }) {
+  const [width, setWidth] = useState(0);
+  const each = (width - 8) / options.length;
+  const i = options.findIndex((o) => o.key === value);
   return (
-    <View style={[styles.seg, style]}>
+    <View style={[styles.seg, style]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      <SlidingHighlight at={width > 0 && i >= 0 ? { from: 4 + i * each, size: each } : null} style={styles.segOn} />
       {options.map((o) => {
         const on = o.key === value;
         return (
@@ -147,7 +152,7 @@ export function Segmented<K extends string>({
             onPress={() => onChange(o.key)}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
-            style={[styles.segItem, on && styles.segOn]}
+            style={styles.segItem}
           >
             <Text numberOfLines={1} style={[styles.segText, on && styles.segTextOn]}>{o.label}</Text>
           </Pressable>
@@ -338,7 +343,7 @@ const styles = themedStyles(() => StyleSheet.create({
   chipText: { fontSize: 14, lineHeight: 18, color: colors.text },
   seg: { flexDirection: 'row', backgroundColor: veil(), borderRadius: radius.md, padding: 4 },
   segItem: { flex: 1, minHeight: 36, borderRadius: 13, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  segOn: { backgroundColor: colors.border },
+  segOn: { top: 4, bottom: 4, borderRadius: 13, backgroundColor: colors.border },
   segText: { fontSize: 14, lineHeight: 18, color: colors.muted },
   segTextOn: { color: colors.text, fontWeight: '600' },
   btn: {

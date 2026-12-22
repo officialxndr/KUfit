@@ -474,6 +474,14 @@ and is guarded by an acknowledge `Switch` **plus** a `SwipeToConfirm` drag bar s
     entitlements via `app.config.js`) and `AI_ENABLED` hides every AI surface; `AI_MEM=1` adds the memory
     entitlements for local paid-team testing (see README + CLAUDE.md). Settings → "AI label scanning"; the
     profile carries `aiProvider` / `aiModelId` / `aiThinking` (with a migration from the old `aiVisionEnabled`).
+- `modules/hale-apple-ai/` + `lib/llm/appleAi.ts` — **Apple Intelligence** (`aiProvider: 'apple'`), the model built into
+  iPhone 15 Pro and newer. The Swift module has three calls: `status()` (ready / off / downloading / unsupported, and
+  whether it can see photos), `readLines()` (Vision's document reader: text + boxes) and `ask()` (prompt + optional photo +
+  a list of fields → JSON, guided by a schema built at run time, greedy so the same label gives the same answer). JS owns the
+  prompts and fields. `toRows` (pure) puts lines back into printed rows. With photo support (iOS 27, built with Xcode 27)
+  the photo and text both go; if that fails the text is tried alone, then the basic reader with `aiError`. The answer goes
+  through the same `parseVisionJson` / `parseMealJson`. `labelAddsUp` flags calories that can't match the macros, for every
+  AI reader. Onboarding picks it by default when it's ready; existing users keep their choice.
 - `lib/reminders.ts` + `lib/reminderStatus.ts` — the **reminders system** (driven by `remindersStore`).
   `reminders.ts` orchestrates `expo-notifications`: `configureNotifications()` (handler, called once at
   module load in `_layout.tsx`), `ensurePermission()`, and **`syncScheduledNotifications(reminders)`** which
@@ -519,6 +527,11 @@ and is guarded by an acknowledge `Switch` **plus** a `SwipeToConfirm` drag bar s
   sizes, tape view); `BodyZoom` glides in to one spot and adds a dotted ring for an earlier size.
 - `app/spot/[site].tsx` — one spot, opened by tapping it: size, `BodyZoom`, change per period, trend, goal, ideal.
 - `components/session/*` — `SwapSheet` (ranked by `lib/alternatives.ts`), `WarmupSheet` + `PlateBar` (`lib/plates.ts`).
+- `app/workout-summary.tsx` — asks for effort (`EffortSteps`, 1 to 10, stored on the session), then the recap:
+  `components/finish/BlockTower` + `CompareBars`, numbers from `lib/workoutRecap.ts` (last time = same name).
+- `components/MeasureSheet.tsx` + `TapeRuler.tsx` — measuring one spot by hand on a sliding tape. Each spot **saves
+  on its own** right away; `/measurements?site=waist` opens straight at one. `TapeMeasureView` is the Bluetooth
+  version: the tape's button saves on its rising edge, `clearMeasurementSite` takes a save back.
 - `components/ActivitySuggestions.tsx` — MET-based "how to hit it" options (`lib/activities.ts`).
 - `components/SwipeToDelete.tsx` — standard swipe-left → red Delete + confirm for user logs
   (food items, weight entries, measurements, history). Built on gesture-handler `ReanimatedSwipeable`;
@@ -553,6 +566,13 @@ and is guarded by an acknowledge `Switch` **plus** a `SwipeToConfirm` drag bar s
   ingredient. Android hardware-back closes the overlay (a `BackHandler`, since it's a plain `View` not a Modal). Edit mode passes `baselineQty` to strip the existing entry from the projection. It sits in the
   shared `BottomSheet`; embeds `FoodDetails` for OFF rich data. For
   a recipe with a `servingWeightG`, the sheet offers a `g` unit so recipes log by weight.
+- `app/recipe/log.tsx` — adding a recipe to a meal (opened from `add-food` with `from=add`, and from the Recipes tab).
+  Steps: pick a way → `weigh` (ingredients, any order) → `review`; or `pot` → `bowl`; or `left` (leftovers). The numbers
+  are pure functions in `lib/recipeWeigh.ts`; `lib/useWeigher.ts` is one weight from a scale or typed in;
+  `components/WeighRing.tsx` draws it. Whatever is weighed is saved as a **batch**: a hidden `recipes` row (`deleted = 1`,
+  `batchOf`, `batchDate`) holding the real amounts, logged through `recipeLocalId`, so totals, copies, saved meals and
+  backups need nothing special. What's left of a batch is its servings minus its logs (`getLeftovers`, 7 days).
+  `recipe_ingredients.whole` (null = guess by name) marks things with no exact weight to hit.
 - `components/FoodDetails.tsx` — `FoodBadgeRow` (diet/allergen badges + Nutri/NOVA/Eco score chips)
   and `FoodDetailSections` (expandable per-serving nutrient list + ingredients/additives), driven by
   a `FoodDetails` blob and scaled by the chosen servings.
@@ -681,6 +701,12 @@ A shared motion layer makes the app feel dynamic without one-off code per screen
 `useReducedMotion`) with the in-app toggles (`profile.animationsEnabled` / `confettiEnabled`, Settings →
 Motion). When `animate` is false, animated components render their final state instantly.
 - **Tokens:** `theme/motion.ts` — `DURATION` (fast/base/slow), `EASE`, `SPRING` (snappy/gentle).
+- **Playful pieces (`components/anim/`):** `SlidingHighlight` (the mark behind tabs, `Segmented` and the bottom bar;
+  leading edge first), `GlassWater` (spring row, runs only while moving), `SleepyBlock`/`EmptyState`, `BlockLoader`,
+  `BarbellRefresh` (iOS only: Android can't be pulled past its top and keeps its spinner), `AddMark`, `Burst`,
+  `DrawIn`/`WhenSeen`. `Bars` melts when the number of bars changes; `AreaChart` `drop` lands a new reading;
+  `SwipeToDelete` calls `onDelete` ~0.4 s after confirming, once the row is gone. `FoodQuantitySheet` waits ~0.8 s
+  before `onSubmit` when adding, and closing it in that time still adds the food.
 - **Primitives (`components/anim/`):** `AnimatedNumber` (rAF count-up; `animateOnMount` counts from 0),
   `PressableScale` (drop-in `Pressable` that springs on press — used by `ui` `Button` + tappable cards),
   `ScreenTransition` (keyed fade + directional slide; wraps `SectionContent` in `AppShell`), `GrowBar`

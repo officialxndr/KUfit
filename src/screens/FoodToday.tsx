@@ -13,6 +13,7 @@ import { isoLocalDay, parseLocalDay, addDays, shortDate } from '@/lib/date';
 import { KebabMenu, type KebabMenuItem } from '@/components/KebabMenu';
 import { MonthCalendar } from '@/components/MonthCalendar';
 import { SwipeToDelete } from '@/components/SwipeToDelete';
+import { DayLine } from '@/components/DayLine';
 import { FoodQuantitySheet, type SheetFood } from '@/components/FoodQuantitySheet';
 import { WaterCard } from '@/components/WaterCard';
 import { useMotion } from '@/lib/useMotion';
@@ -21,6 +22,7 @@ import { usePullRefresh } from '@/stores/refreshStore';
 import { DURATION } from '@/theme/motion';
 import { foodRepo, logCalories, type DayNutrients } from '@/lib/repositories/FoodRepo';
 import { recipeServing } from '@/lib/recipeWeight';
+import { servingsText } from '@/lib/recipeWeigh';
 import { MASS, neatAmount, normalUnit, VOLUME } from '@/lib/foodUnits';
 import { waterRepo } from '@/lib/repositories/WaterRepo';
 import { resolveBaseTargets, activeCaloriesForDisplay } from '@/lib/targets';
@@ -331,6 +333,7 @@ export function FoodToday() {
           ...(burned > 0 ? [{ label: 'Burned', value: Math.round(burned).toLocaleString() }] : []),
         ]}
       />
+      {goal > 0 && <DayLine key={date} value={totals.calories} goal={goal} />}
       {logs.length > 0 && <Blocks blocks={blocks} onPress={onBlock} />}
       <MacroRow items={[
         { label: 'Protein', value: totals.protein, target: targets.proteinTarget },
@@ -393,7 +396,7 @@ export function FoodToday() {
                   : `${+l.servingQty.toFixed(2)} × ${fi.servingSize} ${fi.servingUnit}`)
                 : l.custom
                   ? (l.servingQty > 1 ? `Quick add × ${l.servingQty}` : 'Quick add')
-                  : `${l.servingQty} serving${l.servingQty > 1 ? 's' : ''} of a recipe`;
+                  : `${servingsText(l.servingQty)}${l.recipe?.batchOf ? ', weighed' : ' of a recipe'}`;
               return (
                 <Animated.View
                   key={l.id}
@@ -514,7 +517,7 @@ export function FoodToday() {
         initialServings={editing?.servingQty ?? 1}
         baselineQty={editing?.servingQty ?? 0}
         submitLabel="Save"
-        favorite={editing?.foodItem || editing?.recipe ? { active: favActive, onToggle: toggleEditFav } : undefined}
+        favorite={editing?.foodItem || (editing?.recipe && !editing.recipe.batchOf) ? { active: favActive, onToggle: toggleEditFav } : undefined}
         onSubmit={saveEdit}
         onClose={() => setEditing(null)}
         onDelete={() => { if (editing) remove(editing.id); setEditing(null); }}

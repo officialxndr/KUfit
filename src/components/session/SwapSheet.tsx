@@ -3,6 +3,7 @@ import { ScrollView } from 'react-native';
 
 import { BottomSheet, SheetScroll } from '@/components/BottomSheet';
 import { ExerciseInfoSheet } from '@/components/ExerciseInfoSheet';
+import { TradePlaces } from '@/components/session/SetMoments';
 import { SearchField } from '@/components/mono';
 import { Chip, FsText, Row } from '@/components/ui';
 import { alternativesFor } from '@/lib/alternatives';
@@ -30,10 +31,16 @@ export function SwapSheet({ exercise, inWorkout, onPick, onClose }: {
     ? workoutRepo.searchExercises(q.trim()).slice(0, 40)
     : best.filter((e) => !gear || e.equipment === gear).slice(0, 14);
   const close = () => { setQ(''); setGear(null); onClose(); };
+  // The picked one, while the two trade places. Cleared when the sheet opens again.
+  const [trade, setTrade] = useState<Exercise | null>(null);
+  const [open, setOpen] = useState(!!exercise);
+  if (!!exercise !== open) { setOpen(!!exercise); if (exercise) setTrade(null); }
 
   return (
     <BottomSheet visible={!!exercise} onClose={close}>
       <FsText variant="caption">Swap</FsText>
+      {trade ? <TradePlaces from={last?.name ?? ''} to={trade.name} onDone={close} /> : (
+      <>
       <FsText variant="h1" numberOfLines={2} style={{ marginBottom: space[3] }}>{last?.name ?? ''}</FsText>
       <SearchField value={q} onChangeText={setQ} placeholder="Or search any exercise" style={{ backgroundColor: colors.surfaceHigh, marginBottom: space[3] }} />
       {!q.trim() && gears.length > 1 && (
@@ -45,10 +52,12 @@ export function SwapSheet({ exercise, inWorkout, onPick, onClose }: {
       <SheetScroll style={{ flexShrink: 1, minHeight: 280 }} keyboardShouldPersistTaps="handled">
         {list.length === 0 && <FsText variant="caption">{q.trim() ? 'Nothing found.' : 'No close match. Search for one above.'}</FsText>}
         {list.map((e, i) => (
-          <Row key={e.id} first={i === 0} title={e.name} sub={[e.equipment, e.musclesPrimary[0]].filter(Boolean).join(', ')} onPress={() => { onPick(e); close(); }} onLongPress={() => setInfo(e)} />
+          <Row key={e.id} first={i === 0} title={e.name} sub={[e.equipment, e.musclesPrimary[0]].filter(Boolean).join(', ')} onPress={() => { setTrade(e); onPick(e); }} onLongPress={() => setInfo(e)} />
         ))}
         <FsText variant="caption" style={{ marginVertical: space[4] }}>Hold an exercise to see how it’s done. Swapping changes this workout only. Sets you’ve finished stay logged.</FsText>
       </SheetScroll>
+      </>
+      )}
       <ExerciseInfoSheet exercise={info} onClose={() => setInfo(null)} />
     </BottomSheet>
   );

@@ -11,7 +11,7 @@ import type { RestEndHaptic } from '@/lib/haptics';
  *  'device' = on-device Gemma vision model (private, offline).
  *  Future:  'gemini' (cloud API key) | 'server' (self-hosted OpenAI-compatible endpoint).
  *  Adding a provider = a new value here + a case in `scanLabel` (lib/nutritionVision). */
-export type AiProvider = 'off' | 'device' | 'remote';
+export type AiProvider = 'off' | 'apple' | 'device' | 'remote';
 
 /** A saved remote AI vision endpoint — OpenAI-compatible (Ollama / LM Studio / OpenWebUI /
  *  OpenAI / OpenRouter) or Google Gemini. Each carries its own URL / key / model + nickname,
@@ -115,7 +115,7 @@ export interface Profile {
   /** Chosen on-device AI label-scanning model id (a `lib/llm/models` id), or null = none.
    *  The model *files* live on disk (see `lib/llm/modelManager`); this only records the pick. */
   aiModelId: string | null;
-  /** Which engine reads nutrition labels (off / on-device / future API providers). */
+  /** Who reads labels and guesses meals: nobody, the iPhone's own model, a downloaded one, or a service. */
   aiProvider: AiProvider;
   /** When true, the on-device vision model reasons before answering — more accurate on
    *  dense labels, but noticeably slower per scan. Off = fastest. */
@@ -280,7 +280,7 @@ export const useSettingsStore = create<SettingsState>()(
           profile.aiProvider = 'remote';
         }
         // Coerce any now-invalid persisted provider value.
-        if (!['off', 'device', 'remote'].includes(profile.aiProvider)) profile.aiProvider = 'off';
+        if (!['off', 'apple', 'device', 'remote'].includes(profile.aiProvider)) profile.aiProvider = 'off';
         return { ...current, ...p, profile };
       },
       onRehydrateStorage: () => (state) => {

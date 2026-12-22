@@ -1,9 +1,10 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { View, StyleSheet, Pressable } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { ImageIcon, Plus, Share2 } from 'lucide-react-native';
 
 import { Button, Card, FsText, IconButton, Row, Segmented } from '@/components/ui';
+import { EmptyState } from '@/components/anim/SleepyBlock';
 import { AreaChart, Columns, Hero, StatTile, TileGrid } from '@/components/mono';
 import { MilestoneProgressCard } from '@/components/MilestoneProgressCard';
 import { SwipeToDelete } from '@/components/SwipeToDelete';
@@ -44,12 +45,20 @@ export function HealthWeight() {
   const [period, setPeriod] = useState('30');
   const [showGoal, setShowGoal] = useState(false);
   const [sel, setSel] = useState<number | null>(null);
+  const newest = useRef<string | null>(null);
+  const [drop, setDrop] = useState(0);
 
   const refresh = useCallback(() => {
     // Phase endDate overrides the profile goal date when a goal phase is active.
     const effectiveGoalDate = healthRepo.getActiveGoalPhase()?.endDate ?? profile.goalDate;
     setStats(healthRepo.computeStats(profile.goalWeightKg, effectiveGoalDate));
-    setAllEntries(healthRepo.getWeightEntries('2000-01-01', todayLocal()));
+    const all = healthRepo.getWeightEntries('2000-01-01', todayLocal());
+    setAllEntries(all);
+    // Weighed in since this page was last looked at: drop the new dot onto the line.
+    const last = all[all.length - 1];
+    const now = last ? `${last.date} ${last.weightKg}` : '';
+    if (newest.current != null && last && now !== newest.current && last.date >= newest.current.slice(0, 10)) setDrop((n) => n + 1);
+    newest.current = now;
   }, [profile.goalWeightKg, profile.goalDate]);
 
   const toggleGoalDateMode = () =>
@@ -129,6 +138,7 @@ export function HealthWeight() {
         goal={showGoal || inView ? goalDisp : null}
         goalLabel="Goal"
         inspect={setSel}
+        drop={drop}
       />
       {windowed.length > 1 && (
         <View style={styles.axis}>
@@ -175,7 +185,7 @@ export function HealthWeight() {
 
       {/* Tap to edit weight / body fat, swipe to delete */}
       <FsText variant="h2" style={{ marginTop: space[3], marginBottom: 4 }}>Entries</FsText>
-      {recent.length === 0 && <FsText variant="caption">Your weigh-ins will show up here.</FsText>}
+      {recent.length === 0 && <EmptyState title="No weigh-ins yet" text="Log your weight and it shows up here." />}
       {recent.map((e, i) => {
         const prev = recent[i + 1];
         const diff = prev ? e.weightKg - prev.weightKg : null;
