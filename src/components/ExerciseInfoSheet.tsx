@@ -20,10 +20,10 @@ export function ExerciseInfoSheet({ exercise, onClose }: { exercise: Exercise | 
   return (
     <BottomSheet visible={!!exercise} onClose={onClose}>
       {last && (
-        <SheetScroll style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false}>
+        <SheetScroll style={{ flexShrink: 1, marginHorizontal: -space[5] }} contentContainerStyle={{ paddingHorizontal: space[5] }} showsVerticalScrollIndicator={false}>
           <FsText variant="h1" numberOfLines={2}>{last.name}</FsText>
           <FsText variant="caption">{[last.equipment, last.muscleGroup].filter(Boolean).join(', ')}</FsText>
-          <ExerciseDemo exercise={last} height={Math.min(340, height * 0.4)} style={{ marginVertical: space[2] }} />
+          <ExerciseDemo exercise={last} height={Math.min(340, height * 0.4)} style={{ marginVertical: space[2], marginHorizontal: -space[5] + 12 }} />
           <MuscleLine exercise={last} />
           {last.coachingNote && !last.coachingNoteHidden ? <FsText variant="body" style={{ marginTop: space[4] }}>{last.coachingNote}</FsText> : null}
           <View style={{ marginTop: space[5], marginBottom: space[4] }}><Steps steps={last.instructions} /></View>

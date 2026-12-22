@@ -861,16 +861,20 @@ function Viewer(el){
  D.render=()=>{const c=v(cos(D.ph)*sin(D.th),sin(D.ph),cos(D.ph)*cos(D.th)),r=D.r/D.zoom;C.position.copy(D.look).addScaledVector(c,r);if(C.position.y<.6)C.position.y=.6;C.lookAt(D.look);C.updateMatrixWorld();G.render(S,C)};
  D.size=(w,h,pr)=>{G.setPixelRatio(pr||Math.min(2,window.devicePixelRatio||1));G.setSize(w,h);C.aspect=w/h;C.updateProjectionMatrix();fit()};
  /* drag to turn, pinch to zoom, double tap to reset */
- const E=G.domElement,pt=new Map();let st=null,last=0;E.style.cssText+='display:block;touch-action:pan-y;outline:none';
- const snap=()=>{const a=[...pt.values()];st={th:D.th,ph:D.ph,z:D.zoom,x:a.reduce((s,q)=>s+q[0],0)/a.length,y:a.reduce((s,q)=>s+q[1],0)/a.length,d:a.length>1?Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]):0}};
- E.onpointerdown=e=>{pt.set(e.pointerId,[e.clientX,e.clientY]);try{E.setPointerCapture(e.pointerId)}catch{}snap();const n=performance.now();if(pt.size==1&&n-last<280)D.view('auto');last=n};
- E.onpointermove=e=>{if(!pt.has(e.pointerId))return;pt.set(e.pointerId,[e.clientX,e.clientY]);const a=[...pt.values()],x=a.reduce((s,q)=>s+q[0],0)/a.length,y=a.reduce((s,q)=>s+q[1],0)/a.length;D.th=st.th-(x-st.x)*.011;D.ph=clamp(st.ph+(y-st.y)*.006,-.05,1.45);if(a.length>1&&st.d)D.zoom=clamp(st.z*Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])/st.d,.7,3.2);fit();D.dirty=1};
- E.onpointerup=E.onpointercancel=e=>{pt.delete(e.pointerId);if(pt.size)snap()};
+ const E=G.domElement,pt=new Map();let st=null,last=0,ids='',moved=0;E.style.cssText+='display:block;touch-action:none;outline:none';
+ const mid=a=>({x:a.reduce((s,q)=>s+q[1],0)/a.length,y:a.reduce((s,q)=>s+q[2],0)/a.length,d:a.length>1?Math.hypot(a[0][1]-a[1][1],a[0][2]-a[1][2]):0});
+ /* every finger on the figure right now, as [id,x,y]. The phone app sends these itself (Trainer3D.tsx), a browser through the pointer events below. */
+ D.touch=a=>{const k=a.map(q=>q[0]).join();if(k!==ids){if(!ids&&a.length==1){const n=performance.now();if(n-last<280&&moved<10)D.view('auto');last=n;moved=0}ids=k;if(a.length)st={th:D.th,ph:D.ph,z:D.zoom,...mid(a)};return}
+  if(!a.length)return;const{x,y,d}=mid(a);moved=Math.max(moved,Math.hypot(x-st.x,y-st.y));D.th=st.th-(x-st.x)*.011;D.ph=clamp(st.ph+(y-st.y)*.006,-.05,1.45);if(d&&st.d)D.zoom=clamp(st.z*d/st.d,.7,3.2);fit();D.dirty=1};
+ const tell=()=>D.touch([...pt].map(([i,q])=>[i,...q]));
+ E.onpointerdown=e=>{pt.set(e.pointerId,[e.clientX,e.clientY]);try{E.setPointerCapture(e.pointerId)}catch{}tell()};
+ E.onpointermove=e=>{if(!pt.has(e.pointerId))return;pt.set(e.pointerId,[e.clientX,e.clientY]);tell()};
+ E.onpointerup=E.onpointercancel=e=>{pt.delete(e.pointerId);tell()};
  return D}
 /* ---- messages with the app ---- */
 const say=m=>{const s=JSON.stringify({hale:1,...m});if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(s);else if(parent!==window)parent.postMessage(s,'*')};
 (async()=>{try{geos(await unpack());const el=document.getElementById('stage'),D=Viewer(el);window.D=D;const fitWin=()=>{D.size(Math.max(1,innerWidth),Math.max(1,innerHeight));D.dirty=1};fitWin();addEventListener('resize',fitWin);
- window.HALE={load(o){if(o.accent)D.H.u.uAcc.value.copy(lin(o.accent));if(o.look)D.H.look(o.look);if(o.shirt!==undefined)D.H.tank(!!o.shirt);const ok=D.set(o);el.style.opacity=ok?1:0;D.play=o.play!==false;if(!D.play)D.t=(D.M&&(D.M.t||2.8)||2.8)*.5;D.dirty=1;say({type:'loaded',id:o.id,supported:ok});return ok},play(b){D.play=b},speed(x){D.speed=x},view(n){D.view(n)},accent(c){D.H.u.uAcc.value.copy(lin(c));D.dirty=1}};
+ window.HALE={load(o){if(o.accent)D.H.u.uAcc.value.copy(lin(o.accent));if(o.look)D.H.look(o.look);if(o.shirt!==undefined)D.H.tank(!!o.shirt);const ok=D.set(o);el.style.opacity=ok?1:0;D.play=o.play!==false;if(!D.play)D.t=(D.M&&(D.M.t||2.8)||2.8)*.5;D.dirty=1;say({type:'loaded',id:o.id,supported:ok});return ok},play(b){D.play=b},speed(x){D.speed=x},view(n){D.view(n)},touch(a){D.touch(a)},accent(c){D.H.u.uAcc.value.copy(lin(c));D.dirty=1}};
  const got=d=>{try{const m=typeof d=='string'?JSON.parse(d):d;if(m&&m.hale&&HALE[m.cmd])HALE[m.cmd](m.arg)}catch{}};addEventListener('message',e=>got(e.data));document.addEventListener('message',e=>got(e.data));
  let t0=0;const tick=t=>{requestAnimationFrame(tick);if(!D.M||window.TEST)return;const dt=Math.min(.05,(t-t0)/1000);t0=t;if(D.play)D.t+=dt*D.speed;if(D.play||D.dirty){D.dirty=0;D.draw()}};requestAnimationFrame(tick);
  document.addEventListener('visibilitychange',()=>{t0=performance.now()});window.ready=1;say({type:'ready'});if(window.HALE_START)HALE.load(window.HALE_START)}catch(e){window.fail=String(e.stack||e);say({type:'fail',error:String(e)})}})();

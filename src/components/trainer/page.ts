@@ -34,6 +34,9 @@ export function loadMessage(ex: TrainerExercise, playing: boolean): string {
     arg: { id: ex.id, name: ex.name, equipment: ex.equipment ?? '', primary, secondary: ex.musclesSecondary, accent: colors.primary, play: playing },
   });
 }
+/** The fingers on the figure right now, as [id, x, y]. An empty list means they all let go. */
+export type Finger = [number, number, number];
+export const touchMessage = (fingers: Finger[]) => JSON.stringify({ hale: 1, cmd: 'touch', arg: fingers });
 export const playMessage = (playing: boolean) => JSON.stringify({ hale: 1, cmd: 'play', arg: playing });
 
 /** Acts on a message from the page. */

@@ -277,6 +277,8 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
   `node trainer/run.mjs` (must report `missing 0`), then `node trainer/build.mjs`. The look is flat: every material goes
   through `flat()` in `figure.js` (solid color, one hard shadow, no lights), and the face is drawn in its shader (`FACE`).
   It is an invented character (CC0 MakeHuman body and hair, credited in About): keep it so.
+  The figure owns every touch that starts on it (`Gesture.Manual` over the WebView, activated on touch-down, fingers sent
+  to the page as `touch` messages), so dragging it never scrolls the page or closes a sheet.
 - **Body figure**: `components/BodyFigure.tsx` is the shaded anatomy body (not the 3D trainer) with tape rings;
   tapping a spot opens `app/spot/[site].tsx`, which zooms in. Mirror view: the user's left is on the left.
 - **Food units**: `lib/foodUnits.ts` decides the units of a food (always grams); `components/UnitDial.tsx` shows them.
