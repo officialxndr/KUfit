@@ -319,6 +319,7 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
 - **Bottom sheets** (`components/BottomSheet.tsx`) pull down from anywhere. Vertical scrolling inside one must
   use **`SheetScroll`**, never a plain `ScrollView`. Start the content at the top: the grab strip is the only
   top spacing. In gesture callbacks share values through a **ref**, never a `let` (the worklets plugin copies it).
+  Inside an auto-height box use `flexGrow: 1`, not `flex: 1`: a phone measures that as no height and cuts off the end (a browser does not show it).
 - Calorie/macro targets resolve via `resolveTargets(profile)` (active GoalPhase → profile → TDEE). The TDEE
   **base** is the Mifflin formula unless `profile.calorieBasis === 'adaptive'`, in which case `resolveBaseTargets`
   substitutes the cached empirical maintenance (`profile.adaptiveMaintenanceKcal`, refreshed by

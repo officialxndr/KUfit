@@ -139,3 +139,12 @@ test('a weighed batch counts what really went in, keeps track of leftovers, and 
   importData(JSON.parse(copy), 'replace');
   expect(foodRepo.getDayTotals(DAY).calories).toBeCloseTo(650);
 });
+
+test('a food you just made is in the recent list before it is ever logged', () => {
+  const food = { name: 'Soup', servingSize: 100, servingUnit: 'g', calories: 60, protein: 2, carbs: 8, fat: 2, source: 'MANUAL', isCustom: true } as never;
+  const id = foodRepo.createCustomFoodItem(food);
+  expect(foodRepo.getRecentFoodItems(5).map((f) => f.id)).toEqual([id]);
+  foodRepo.addLog({ date: DAY, meal: 'LUNCH', foodItemLocalId: id, servingQty: 1 });
+  foodRepo.addLog({ date: DAY, meal: 'DINNER', foodItemLocalId: id, servingQty: 1 });
+  expect(foodRepo.getRecentFoodItems(5).map((f) => f.id)).toEqual([id]);
+});

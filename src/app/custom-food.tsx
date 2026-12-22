@@ -23,9 +23,9 @@ import { todayLocal } from '@/lib/date';
 
 export default function CustomFood() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ meal?: MealType; date?: string }>();
+  const params = useLocalSearchParams<{ meal?: MealType; date?: string; name?: string }>();
 
-  const [name, setName] = useState('');
+  const [name, setName] = useState(params.name ?? '');
   const [brand, setBrand] = useState('');
   const [servingSize, setServingSize] = useState('100');
   const [servingUnit, setServingUnit] = useState('g');

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Keyboard } from 'react-native';
-import { useRouter } from 'expo-router';
-import { ScanLine } from 'lucide-react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { Plus, ScanLine } from 'lucide-react-native';
 
-import { FsText, IconButton, Row, Segmented } from '@/components/ui';
+import { FsText, Button, IconButton, Row, Segmented } from '@/components/ui';
 import { SearchField } from '@/components/mono';
 import { AddMark } from '@/components/anim/AddMark';
 import { BlockLoader } from '@/components/anim/BlockLoader';
@@ -74,6 +74,17 @@ export function FoodSearch() {
     setFavActive((v) => !v);
   };
 
+  // Opens on what was typed, and looks again on the way back so the new food is in the list.
+  const [visit, setVisit] = useState(0);
+  const making = useRef(false);
+  const newFood = () => {
+    making.current = true;
+    router.push({ pathname: '/custom-food', params: { meal, date: today(), name: q.trim() } });
+  };
+  useFocusEffect(useCallback(() => {
+    if (making.current) { making.current = false; setVisit((v) => v + 1); }
+  }, []));
+
   // Live, debounced search (page 1). Recent foods show while the query is too short.
   useEffect(() => {
     if (debounce.current) clearTimeout(debounce.current);
@@ -98,7 +109,7 @@ export function FoodSearch() {
       setLoading(false);
     }, 350);
     return () => { if (debounce.current) clearTimeout(debounce.current); };
-  }, [q]);
+  }, [q, visit]);
 
   // Infinite scroll: append the next OFF page when the shell scroll nears the bottom.
   const loadMore = useCallback(async () => {
@@ -139,16 +150,20 @@ export function FoodSearch() {
     <>
       <View style={{ flexDirection: 'row', gap: space[2], marginBottom: space[3] }}>
         <SearchField value={q} onChangeText={setQ} placeholder="Search foods" style={{ flex: 1 }} />
-        <IconButton icon={ScanLine} label="Scan a barcode" tone="ink" size={48} onPress={() => router.push({ pathname: '/add-food', params: { meal, date: today(), scan: '1' } })} />
+        <IconButton icon={ScanLine} label="Scan a barcode" size={48} onPress={() => router.push({ pathname: '/add-food', params: { meal, date: today(), scan: '1' } })} />
+        <IconButton icon={Plus} label="New food" tone="ink" size={48} onPress={newFood} />
       </View>
       <Segmented options={MEALS} value={meal} onChange={setMeal} style={{ marginBottom: space[4] }} />
 
       {loading && <BlockLoader style={{ marginTop: space[8], alignSelf: 'center' }} />}
       {q.trim().length < 2 && results.length > 0 && <FsText variant="caption" style={{ marginBottom: 2 }}>Recent</FsText>}
       {!loading && results.length === 0 && (
-        <FsText variant="body" style={{ marginTop: space[4], color: colors.muted }}>
-          {q.trim().length < 2 ? 'Search for any food. The ones you use show up here.' : 'No matches. Try fewer words, or scan the barcode.'}
-        </FsText>
+        <View style={{ marginTop: space[4], gap: space[4] }}>
+          <FsText variant="body" style={{ color: colors.muted }}>
+            {q.trim().length < 2 ? 'Search for any food. The ones you use show up here.' : 'No matches. Try fewer words, scan the barcode, or make it a new food.'}
+          </FsText>
+          {q.trim().length >= 2 && <Button title="New food" icon={Plus} onPress={newFood} style={{ alignSelf: 'flex-start' }} />}
+        </View>
       )}
 
       {!loading && results.map((item, i) => (

@@ -583,6 +583,8 @@ and is guarded by an acknowledge `Switch` **plus** a `SwipeToConfirm` drag bar s
   quick-add pills (glass/bottle) + undo, reloaded in `FoodToday`'s `refresh()` on focus. Converts to fl oz at
   the display edge (`units.ts` `mlToDisplay`/`toMl`/`FL_OZ_ML`, `UNIT_LABELS.volume`). Settings →
   **Water tracking** card toggles it + sets the goal. Included in backup (`backup.ts` `TABLES`) + the data-wipe.
+- **New food** (`custom-food`): the + beside the barcode button in Food > Search and in `add-food`. It takes the search text as `name`,
+  and `getRecentFoodItems` lists a food you made before its first log.
 - **Logging shortcuts** (all in `FoodRepo` + `FoodToday`/`add-food`): a `food_log` row is a food item,
   a recipe, **or** a **quick-add** custom entry (nullable `food_logs.custom*` columns — a bare
   calorie + optional macros with no food, for restaurant meals; reached from the Food FAB / add-food →
