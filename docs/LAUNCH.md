@@ -67,7 +67,8 @@ you, and the donation setup. See also **[PRIVACY.md](./PRIVACY.md)**.
 ## 2. Pre-submission checklist
 - [ ] Complete the App Store Connect IAP setup for the tip jar (see [IAP-TipJar.md](./IAP-TipJar.md)) —
       Paid Apps Agreement active, three consumables created, submitted **with** the next binary.
-- [ ] Confirm the Android Ko-fi `SUPPORT_URL` in `src/lib/support.ts` points at the live page.
+- [x] Rights to use the ExerciseDB / AscendAPI data: confirmed by the owner, December 23, 2026. Keep the credit in the app.
+- [ ] Confirm the Android Ko-fi link in `src/lib/support.android.ts` points at the live page.
 - [ ] Confirm the dev menu is gated behind `__DEV__` (it is) — invisible in production.
 - [ ] Host `PRIVACY.md` at a public URL; add it in App Store Connect + Play Console.
 - [ ] App icon + screenshots (run demo data first) for all required device sizes.
@@ -152,13 +153,13 @@ because Apple and Google have opposite rules for tips:
   donations for nonprofits. The tip **unlocks nothing**, so StoreKit 2 verifies on-device and
   **no server/receipt backend** is needed. Code: `src/lib/iap.ts` (`useTipJar`) + `src/app/tip.tsx`.
   **Manual App Store Connect setup is required — see [IAP-TipJar.md](./IAP-TipJar.md).**
-- **Android — external Ko-fi link** (`SUPPORT_URL` in `src/lib/support.ts`, opened in the
+- **Android — external Ko-fi link** (the link in `src/lib/support.android.ts`, opened in the
   browser). Google Play **bars** Play Billing for pure tips (they're peer-to-peer payments),
   so the external link is the compliant, **0%-fee** path. Frame as "buy me a coffee," not a
   charitable donation.
 
 `openSupportFlow()` (`src/lib/iap.ts`) is the single entry point used by the Dashboard nudge,
-Settings → Buy the dev a coffee, and the final onboarding step; it branches on `tipJarSupported`.
+Settings → Buy the dev a coffee, and the final onboarding step; it branches on the platform.
 
 > ⚠️ Apple takes ~15–30% of each IAP tip. The post-2025 US external-link allowance pays 0% but
 > is **US-storefront-only** — not worth the cross-storefront rejection risk for a tip jar.

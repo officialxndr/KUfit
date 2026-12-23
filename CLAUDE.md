@@ -250,9 +250,9 @@ for backup + Home Assistant / **MCP** access (`serverStore` is null by default).
   **StoreKit consumable tip jar** (`lib/iap.ts` `useTipJar` wraps **`expo-iap`** — three consumables
   `…hale.tip.{small,medium,large}` at $1.99/$4.99/$9.99; the `app/tip.tsx` modal renders coffee tiers with
   **store-localized** prices, confetti on success). **Android** keeps the external **Ko-fi** browser link
-  (`lib/support.ts`) — Google Play *bars* Play Billing for pure tips, so the link is the compliant 0%-fee
+  (`lib/support.android.ts`; its address must never be in iOS code, Apple rejected 1.0 for it) — Google Play *bars* Play Billing for pure tips, so the link is the compliant 0%-fee
   path there. `openSupportFlow()` (in `lib/iap.ts`) is the single entry point — it branches on
-  `tipJarSupported` (iOS && not Expo Go) to push `/tip` or open Ko-fi, and snoozes the nudge. **Compliance
+  the platform: Android opens Ko-fi and snoozes the nudge, everything else pushes `/tip`. **Compliance
   is load-bearing:** Apple guideline **3.1.1 permits IAP *tips to the developer*** but **3.2.2 bars the word
   "donation"** for non-nonprofits — so all user-facing copy says **"tip"/"coffee"/"support"**, never
   "donation"/"charity". A consumable unlocks nothing → StoreKit 2 verifies on-device, **no server/receipt

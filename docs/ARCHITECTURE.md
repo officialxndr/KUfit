@@ -676,8 +676,8 @@ in `AppHeader` on the tab that fits the section.
   `measurements`, `template/new`, `recipe/new`, `exercise/new` (custom exercise),
   `goal-phases`, `exercise-reports`, `exercise-progress`, `reminders`, `tip`.
 - `tip` — the iOS **"Buy the dev a coffee"** StoreKit tip jar (`lib/iap.ts` `useTipJar` → `expo-iap`
-  consumables; coffee tiers + confetti). Opened via `openSupportFlow()` (which branches on
-  `tipJarSupported` — iOS && not Expo Go — else opens the Android Ko-fi link). Tips unlock nothing and
+  consumables; coffee tiers + confetti). Opened via `openSupportFlow()` (which opens the Ko-fi link on
+  Android only, from `support.android.ts`; iOS code never contains it). Tips unlock nothing and
   need no server; see `docs/IAP-TipJar.md`. Wording is "tip"/"coffee", never "donation" (Apple 3.1.1 vs 3.2.2).
 - `custom-food` — manual food create; its **"Scan nutrition label"** action opens an in-screen
   `CameraView` capture overlay → `lib/nutritionOcr.ts` → prefills the form fields (Feature: on-device OCR).

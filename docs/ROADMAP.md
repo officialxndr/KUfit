@@ -3,7 +3,7 @@
 Honest status of the rebuild. **Update this when features land or plans change.**
 
 ## Done
-- [x] **The redesign (1.1.0, branch `redesign`)** — dark Mono look with Fredoka Light on every screen, watch app,
+- [x] **The redesign (1.1.0, now `main`; the old look is on `old-design`)** — dark Mono look with Fredoka Light on every screen, watch app,
       widgets and Live Activity; sections always at the bottom; Settings split into small pages; Goals as its own
       page; two columns from 600pt wide. Choices made on the way: [REDESIGN-QUESTIONS.md](REDESIGN-QUESTIONS.md).
 - [x] **3D demo for every exercise** — one figure, working muscles lit through his clothes (`trainer/`).
@@ -437,8 +437,8 @@ Honest status of the rebuild. **Update this when features land or plans change.*
 - [x] **Native StoreKit tip jar ("Buy the dev a coffee")** — replaced the iOS external Ko-fi link with
       **`expo-iap`** consumable IAPs (`lib/iap.ts` `useTipJar` + `app/tip.tsx`; three tiers
       `…hale.tip.{small,medium,large}` $1.99/$4.99/$9.99, store-localized prices, confetti on success).
-      **Android keeps the Ko-fi link** (`lib/support.ts`) — Play bars Billing for tips. `openSupportFlow()`
-      branches on `tipJarSupported`. Wording is **"tip"/"coffee"**, never "donation" (Apple 3.1.1 permits IAP
+      **Android keeps the Ko-fi link** (`lib/support.android.ts`, not in the iOS app since Dec 23, 2026) — Play bars Billing for tips. `openSupportFlow()`
+      branches on the platform. Wording is **"tip"/"coffee"**, never "donation" (Apple 3.1.1 permits IAP
       tips; 3.2.2 bars the charitable word). No server (StoreKit 2 on-device verify), no IAP entitlement to
       strip, `ios.deploymentTarget` pinned to 16.4. Manual App Store Connect setup: `docs/IAP-TipJar.md`.
 - [x] **Optional-donation flow** — `stores/donationStore.ts` + `components/DonationBanner.tsx` (Dashboard) +

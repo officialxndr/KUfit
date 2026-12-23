@@ -3,7 +3,7 @@
 The iOS support flow is a **native StoreKit consumable tip jar** (`expo-iap`). This is the
 bench/bring-up guide: the manual App Store Connect work, local testing, and what to do if a
 purchase won't go through. Android is unaffected (it keeps the external Ko-fi link in
-`src/lib/support.ts`).
+`src/lib/support.android.ts`, which is never in the iOS app).
 
 > **Why IAP, not the old external link:** Apple guideline **3.1.1** explicitly permits *"in-app
 > purchase … to 'tip' the developer."* An external payment link is a review-rejection risk outside
@@ -17,7 +17,7 @@ purchase won't go through. Android is unaffected (it keeps the external Ko-fi li
 |-------|------|
 | Hook + tier config + `openSupportFlow()` | `src/lib/iap.ts` |
 | Tip modal screen (coffee tiers, confetti) | `src/app/tip.tsx` (route `/tip`) |
-| Android external link | `src/lib/support.ts` |
+| Android external link | `src/lib/support.android.ts` |
 | Snooze/dismiss state | `src/stores/donationStore.ts` (internal name kept) |
 | Local StoreKit test config | `storekit/Hale.storekit` |
 | Config plugin + deployment target | `app.json` (`expo-iap` plugin, `ios.deploymentTarget: 16.4`) |
@@ -75,8 +75,8 @@ point the run scheme at it manually:
 3. `npx expo run:ios --device` (or simulator — StoreKit testing works in the simulator, unlike most
    native features). Tips complete instantly against the local config; no sandbox account needed.
 
-Needs a **dev/prod build** (no Expo Go — `tipJarSupported` is false there, so the screen falls back to
-the Ko-fi link). `eas build` runs prebuild, so the pod + plugin ship automatically.
+Needs a **dev/prod build** (no Expo Go — `tipJarSupported` is false there, so the screen says tips
+aren't available). `eas build` runs prebuild, so the pod + plugin ship automatically.
 
 ## If a tip won't go through
 

@@ -57,19 +57,17 @@ export const tipJarSupported =
   Platform.OS === 'ios' && Constants.executionEnvironment !== 'storeClient';
 
 /**
- * Single entry point for "support Hale" taps (Dashboard nudge, Settings). Snoozes the nudge,
- * then opens the native tip jar on iOS or the external Ko-fi link everywhere else.
+ * Single entry point for "support Hale" taps (Today nudge, Settings, setup): the outside link on
+ * Android, the tip screen everywhere else. iOS must never open an outside payment page.
  */
 export function openSupportFlow() {
-  if (tipJarSupported) {
-    // iOS: open the native tip jar. Don't snooze the nudge just for opening — only an actual tip
-    // (markDonated in app/tip.tsx) or the explicit Remind/Dismiss controls should snooze it.
-    router.push('/tip');
-  } else {
-    // Android / Expo Go: we can't observe whether the external Ko-fi tip completed, so snooze on
-    // open (matches the original external-link behavior).
+  if (Platform.OS === 'android') {
+    // We can't see whether a tip went through there, so snooze the nudge on open.
     useDonationStore.getState().markDonated();
     openSupport();
+  } else {
+    // Only a finished tip (app/tip.tsx) or Remind/Dismiss snoozes the nudge, not opening this.
+    router.push('/tip');
   }
 }
 

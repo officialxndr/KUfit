@@ -9,22 +9,21 @@ import { LoudPanel } from '@/components/mono';
 import { Confetti } from '@/components/anim/Confetti';
 import { useTipJar, tipJarSupported, type TipTier } from '@/lib/iap';
 import { useDonationStore } from '@/stores/donationStore';
-import { openSupport } from '@/lib/support';
 import { useMotion } from '@/lib/useMotion';
 import { haptic } from '@/lib/haptics';
 import { colors, PAGE_PADDING, radius, space, themedStyles, pageGlow } from '@/theme/tokens';
 
 /**
  * "Buy the dev a coffee" — the native StoreKit tip jar (iOS). Reached from the Dashboard
- * support nudge and Settings → Buy the dev a coffee. Android never opens this (it uses the
- * Ko-fi link); if it's somehow reached without IAP support, it falls back to that link.
+ * support nudge and Settings → Buy the dev a coffee. Android never opens this (it uses an
+ * outside link). Without In-App Purchase it says so and offers nothing else: no outside link on iOS.
  */
 export default function TipScreen() {
   const router = useRouter();
   return (
     <View style={styles.screen}>
       <ModalHeader title="Buy the dev a coffee" onClose={() => router.back()} />
-      {tipJarSupported ? <TipJarBody /> : <UnsupportedBody />}
+      {tipJarSupported ? <TipJarBody /> : <UnavailableBody />}
     </View>
   );
 }
@@ -168,27 +167,6 @@ function UnavailableBody() {
       </FsText>
       <View style={{ alignSelf: 'stretch', marginTop: space[4] }}>
         <Button title="Close" variant="ghost" onPress={() => router.back()} />
-      </View>
-    </View>
-  );
-}
-
-/** Reached on a platform/build without the native tip jar (Expo Go, etc.) — fall back to Ko-fi. */
-function UnsupportedBody() {
-  const router = useRouter();
-  return (
-    <View style={styles.center}>
-      <Intro />
-      <View style={{ alignSelf: 'stretch', marginTop: space[4], gap: space[2] }}>
-        <Button
-          title="Buy me a coffee"
-          onPress={() => {
-            useDonationStore.getState().markDonated();
-            openSupport();
-            router.back();
-          }}
-        />
-        <Button title="Maybe later" variant="ghost" onPress={() => router.back()} />
       </View>
     </View>
   );
